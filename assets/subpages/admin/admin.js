@@ -2138,8 +2138,12 @@ const initAdminDashboard = () => {
                 renderTable(fullTable, filteredFallback);
                 renderTable(recentTable, fallbackAdmissions, 5);
             } else {
-                if (fullTable) fullTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">Failed to load applications. Make sure server.js is running.</td></tr>`;
-                if (recentTable) recentTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">Failed to load applications.</td></tr>`;
+                const isAuthErr = err && String(err.message || '').includes('401');
+                const errText = isAuthErr
+                    ? 'Session expired or unauthorized. Please log out and log in again.'
+                    : 'Failed to load applications from server. Please refresh or check server logs.';
+                if (fullTable) fullTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${errText}</td></tr>`;
+                if (recentTable) recentTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${isAuthErr ? 'Session expired.' : 'Failed to load applications.'}</td></tr>`;
             }
 
             if (typeof updateAdmissionNotificationsUI === 'function') {
@@ -6244,26 +6248,26 @@ const initAdminDashboard = () => {
     </div >
 </body >
 </html > `;
-const printWindow = window.open('', '_blank', 'height=800,width=900');
-if (!printWindow) {
-    alert("Popup blocker prevented printing. Please allow popups and try again.");
-    return;
-}
-printWindow.document.write(memoHTML);
-printWindow.document.close();
-printWindow.focus();
-setTimeout(function () { printWindow.print(); }, 450);
-return;
+                            const printWindow = window.open('', '_blank', 'height=800,width=900');
+                            if (!printWindow) {
+                                alert("Popup blocker prevented printing. Please allow popups and try again.");
+                                return;
+                            }
+                            printWindow.document.write(memoHTML);
+                            printWindow.document.close();
+                            printWindow.focus();
+                            setTimeout(function () { printWindow.print(); }, 450);
+                            return;
                         } else {
-    contentHTML = `
+                            contentHTML = `
     < div style = "border:1px dashed #dc3545; background:#fff8f8; color:#721c24; padding:20px; text-align:center; border-radius:6px; margin:20px 0; font-weight:600;" >
-        No examination results published for enrollment number: ${ enroll }
+        No examination results published for enrollment number: ${enroll}
                                 </div >
     `;
-}
+                        }
                     } else {
-    // PRINT PROFILE
-    contentHTML = `
+                        // PRINT PROFILE
+                        contentHTML = `
     < div class="section-ribbon" >
                                 <span>1. BASIC IDENTIFICATION</span>
                                 <span class="ml-title">അടിസ്ഥാന വിവരങ്ങൾ</span>
@@ -6305,15 +6309,15 @@ return;
                                 </tbody>
                             </table>
 `;
-}
+                    }
 
-const printWindow = window.open('', '_blank', 'height=650,width=900');
-if (!printWindow) {
-    alert("Popup blocker prevented printing. Please allow popups and try again.");
-    return;
-}
+                    const printWindow = window.open('', '_blank', 'height=650,width=900');
+                    if (!printWindow) {
+                        alert("Popup blocker prevented printing. Please allow popups and try again.");
+                        return;
+                    }
 
-const docHTML = `< !DOCTYPE html >
+                    const docHTML = `< !DOCTYPE html >
     <html>
         <head>
             <title>Print - ${enroll}</title>
@@ -6528,605 +6532,605 @@ const docHTML = `< !DOCTYPE html >
         </body>
     </html>`;
 
-printWindow.document.write(docHTML);
-printWindow.document.close();
-printWindow.focus();
-setTimeout(function () { printWindow.print(); }, 400);
+                    printWindow.document.write(docHTML);
+                    printWindow.document.close();
+                    printWindow.focus();
+                    setTimeout(function () { printWindow.print(); }, 400);
                 };
 
-const printModal = new bootstrap.Modal(printModalElement);
-printModal.show();
+                const printModal = new bootstrap.Modal(printModalElement);
+                printModal.show();
 
-const btnProfile = document.getElementById('printProfileOptionBtn');
-const btnMarks = document.getElementById('printMarksOptionBtn');
-const btnHallTicket = document.getElementById('printHallTicketOptionBtn');
+                const btnProfile = document.getElementById('printProfileOptionBtn');
+                const btnMarks = document.getElementById('printMarksOptionBtn');
+                const btnHallTicket = document.getElementById('printHallTicketOptionBtn');
 
-const newBtnProfile = btnProfile ? btnProfile.cloneNode(true) : null;
-const newBtnMarks = btnMarks ? btnMarks.cloneNode(true) : null;
-const newBtnHallTicket = btnHallTicket ? btnHallTicket.cloneNode(true) : null;
+                const newBtnProfile = btnProfile ? btnProfile.cloneNode(true) : null;
+                const newBtnMarks = btnMarks ? btnMarks.cloneNode(true) : null;
+                const newBtnHallTicket = btnHallTicket ? btnHallTicket.cloneNode(true) : null;
 
-if (btnProfile && newBtnProfile) btnProfile.parentNode.replaceChild(newBtnProfile, btnProfile);
-if (btnMarks && newBtnMarks) btnMarks.parentNode.replaceChild(newBtnMarks, btnMarks);
-if (btnHallTicket && newBtnHallTicket) btnHallTicket.parentNode.replaceChild(newBtnHallTicket, btnHallTicket);
+                if (btnProfile && newBtnProfile) btnProfile.parentNode.replaceChild(newBtnProfile, btnProfile);
+                if (btnMarks && newBtnMarks) btnMarks.parentNode.replaceChild(newBtnMarks, btnMarks);
+                if (btnHallTicket && newBtnHallTicket) btnHallTicket.parentNode.replaceChild(newBtnHallTicket, btnHallTicket);
 
-if (newBtnProfile) newBtnProfile.addEventListener('click', () => { printModal.hide(); executePrint(false); });
-if (newBtnMarks) newBtnMarks.addEventListener('click', () => { printModal.hide(); executePrint(true); });
-if (newBtnHallTicket) newBtnHallTicket.addEventListener('click', () => {
-    printModal.hide();
-    const sCourse = getStudentProp(student, ['Course', 'course', 'Class', 'class']);
-    const sYear = getStudentProp(student, ['CurrentYear', 'Year', 'year', 'Class', 'class']) || '1';
-    const assignedSubjects = getAssignedSubjectsForStudent(sCourse, sYear);
-    const studentTimetable = buildTimetableForSubjects(assignedSubjects);
-    printHallTickets([student], { examName: 'Annual Examination 2026', academicYear: '2025 - 2026', examCenter: 'Anwariyya Main Exam Hall' }, studentTimetable);
-});
+                if (newBtnProfile) newBtnProfile.addEventListener('click', () => { printModal.hide(); executePrint(false); });
+                if (newBtnMarks) newBtnMarks.addEventListener('click', () => { printModal.hide(); executePrint(true); });
+                if (newBtnHallTicket) newBtnHallTicket.addEventListener('click', () => {
+                    printModal.hide();
+                    const sCourse = getStudentProp(student, ['Course', 'course', 'Class', 'class']);
+                    const sYear = getStudentProp(student, ['CurrentYear', 'Year', 'year', 'Class', 'class']) || '1';
+                    const assignedSubjects = getAssignedSubjectsForStudent(sCourse, sYear);
+                    const studentTimetable = buildTimetableForSubjects(assignedSubjects);
+                    printHallTickets([student], { examName: 'Annual Examination 2026', academicYear: '2025 - 2026', examCenter: 'Anwariyya Main Exam Hall' }, studentTimetable);
+                });
             }
         }
 
-// Handle Delete Gallery Image
-if (deleteGalleryBtn) {
-    const id = deleteGalleryBtn.getAttribute('data-id');
-    if (confirm('Are you sure you want to delete this gallery image?')) {
-        try {
-            const res = await fetch(getApiUrl(`/ api / admin / gallery / ${ id } `), { method: 'DELETE' });
-            const result = await res.json();
-            if (result.success) {
-                window.showSnackbar(result.message);
-                loadAdminGallery();
-            } else {
-                window.showSnackbar(result.message || 'Failed to delete gallery image.');
+        // Handle Delete Gallery Image
+        if (deleteGalleryBtn) {
+            const id = deleteGalleryBtn.getAttribute('data-id');
+            if (confirm('Are you sure you want to delete this gallery image?')) {
+                try {
+                    const res = await fetch(getApiUrl(`/ api / admin / gallery / ${id} `), { method: 'DELETE' });
+                    const result = await res.json();
+                    if (result.success) {
+                        window.showSnackbar(result.message);
+                        loadAdminGallery();
+                    } else {
+                        window.showSnackbar(result.message || 'Failed to delete gallery image.');
+                    }
+                } catch (err) {
+                    window.showSnackbar('Error deleting gallery image.');
+                }
             }
-        } catch (err) {
-            window.showSnackbar('Error deleting gallery image.');
         }
-    }
-}
 
-// Handle Edit Custom Content Section
-if (editContentBtn) {
-    const id = editContentBtn.getAttribute('data-id');
-    const contents = JSON.parse(sessionStorage.getItem('anwariyya_all_contents_cache')) || [];
-    const section = contents.find(c => c.id === id);
-    if (section) {
-        document.getElementById('customContentId').value = id;
-        document.getElementById('customContentTitle').value = section.title;
-        document.getElementById('customContentDesc').value = section.description;
+        // Handle Edit Custom Content Section
+        if (editContentBtn) {
+            const id = editContentBtn.getAttribute('data-id');
+            const contents = JSON.parse(sessionStorage.getItem('anwariyya_all_contents_cache')) || [];
+            const section = contents.find(c => c.id === id);
+            if (section) {
+                document.getElementById('customContentId').value = id;
+                document.getElementById('customContentTitle').value = section.title;
+                document.getElementById('customContentDesc').value = section.description;
 
-        const imagePreview = document.getElementById('customContentImagePreview');
-        const currentImageData = document.getElementById('customContentCurrentImageData');
-        const removeImageBtn = document.getElementById('removeCustomContentImageBtn');
+                const imagePreview = document.getElementById('customContentImagePreview');
+                const currentImageData = document.getElementById('customContentCurrentImageData');
+                const removeImageBtn = document.getElementById('removeCustomContentImageBtn');
 
-        if (section.image) {
-            imagePreview.src = section.image;
-            imagePreview.style.display = 'block';
-            currentImageData.value = section.image;
-            removeImageBtn.style.display = 'block';
-        } else {
-            imagePreview.style.display = 'none';
-            currentImageData.value = '';
-            removeImageBtn.style.display = 'none';
-        }
-        document.getElementById('customContentImage').value = ''; // Clear file input
-        document.getElementById('addContentModalLabel').innerText = 'Edit Custom Section';
-        document.getElementById('addContentModalSubmitBtn').innerText = 'Save Changes';
-        new bootstrap.Modal(document.getElementById('addContentModal')).show();
-    }
-}
-// Handle Drop Custom Content Section
-if (deleteContentBtn) {
-    const id = deleteContentBtn.getAttribute('data-id');
-    if (confirm('Are you sure you want to delete this section?')) {
-        try {
-            const res = await fetch(getApiUrl(`/ api / admin / content / ${ id } `), { method: 'DELETE' });
-            const result = await res.json();
-            if (result.success) {
-                window.showSnackbar(result.message);
-                if (typeof loadAdminContents === 'function') loadAdminContents();
-            } else {
-                window.showSnackbar(result.message || 'Failed to delete content section.');
+                if (section.image) {
+                    imagePreview.src = section.image;
+                    imagePreview.style.display = 'block';
+                    currentImageData.value = section.image;
+                    removeImageBtn.style.display = 'block';
+                } else {
+                    imagePreview.style.display = 'none';
+                    currentImageData.value = '';
+                    removeImageBtn.style.display = 'none';
+                }
+                document.getElementById('customContentImage').value = ''; // Clear file input
+                document.getElementById('addContentModalLabel').innerText = 'Edit Custom Section';
+                document.getElementById('addContentModalSubmitBtn').innerText = 'Save Changes';
+                new bootstrap.Modal(document.getElementById('addContentModal')).show();
             }
-        } catch (err) {
-            window.showSnackbar('Error deleting content section.');
         }
-    }
-}
-// Handle Delete Subject
-if (deleteSubjectBtn) {
-    const id = deleteSubjectBtn.getAttribute('data-id');
-    let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-    const idx = mappings.findIndex(m => m.id === id);
-    if (idx > -1) {
-        const deletedMap = mappings.splice(idx, 1)[0];
-        localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
-        if (typeof window.loadSubjectAssignments === 'function') window.loadSubjectAssignments();
-        try {
-            fetch(getApiUrl('/api/admin/sync'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ subjectMappings: mappings })
-            });
-        } catch (e) { }
-        window.showSnackbar(`Subjects deleted for ${ deletedMap.course } Year / Class ${ deletedMap.year }.`, () => {
-            let currentMappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-            currentMappings.splice(idx, 0, deletedMap);
-            localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(currentMappings));
-            if (typeof window.loadSubjectAssignments === 'function') window.loadSubjectAssignments();
+        // Handle Drop Custom Content Section
+        if (deleteContentBtn) {
+            const id = deleteContentBtn.getAttribute('data-id');
+            if (confirm('Are you sure you want to delete this section?')) {
+                try {
+                    const res = await fetch(getApiUrl(`/ api / admin / content / ${id} `), { method: 'DELETE' });
+                    const result = await res.json();
+                    if (result.success) {
+                        window.showSnackbar(result.message);
+                        if (typeof loadAdminContents === 'function') loadAdminContents();
+                    } else {
+                        window.showSnackbar(result.message || 'Failed to delete content section.');
+                    }
+                } catch (err) {
+                    window.showSnackbar('Error deleting content section.');
+                }
+            }
+        }
+        // Handle Delete Subject
+        if (deleteSubjectBtn) {
+            const id = deleteSubjectBtn.getAttribute('data-id');
+            let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+            const idx = mappings.findIndex(m => m.id === id);
+            if (idx > -1) {
+                const deletedMap = mappings.splice(idx, 1)[0];
+                localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
+                if (typeof window.loadSubjectAssignments === 'function') window.loadSubjectAssignments();
+                try {
+                    fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ subjectMappings: mappings })
+                    });
+                } catch (e) { }
+                window.showSnackbar(`Subjects deleted for ${deletedMap.course} Year / Class ${deletedMap.year}.`, () => {
+                    let currentMappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+                    currentMappings.splice(idx, 0, deletedMap);
+                    localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(currentMappings));
+                    if (typeof window.loadSubjectAssignments === 'function') window.loadSubjectAssignments();
+                    try {
+                        fetch(getApiUrl('/api/admin/sync'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ subjectMappings: currentMappings })
+                        });
+                    } catch (e) { }
+                    window.showSnackbar('Subject deletion undone.');
+                });
+            }
+        }
+
+        // Handle Delete Master Subject
+        if (deleteMasterSubjectBtn) {
+            const subjectToDelete = deleteMasterSubjectBtn.getAttribute('data-subject');
+            let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+            pool = pool.filter(s => s !== subjectToDelete);
+            localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+            if (typeof window.loadMasterSubjects === 'function') window.loadMasterSubjects();
             try {
                 fetch(getApiUrl('/api/admin/sync'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ subjectMappings: currentMappings })
+                    body: JSON.stringify({ masterSubjects: pool })
                 });
             } catch (e) { }
-            window.showSnackbar('Subject deletion undone.');
-        });
-    }
-}
-
-// Handle Delete Master Subject
-if (deleteMasterSubjectBtn) {
-    const subjectToDelete = deleteMasterSubjectBtn.getAttribute('data-subject');
-    let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-    pool = pool.filter(s => s !== subjectToDelete);
-    localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
-    if (typeof window.loadMasterSubjects === 'function') window.loadMasterSubjects();
-    try {
-        fetch(getApiUrl('/api/admin/sync'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ masterSubjects: pool })
-        });
-    } catch (e) { }
-    window.showSnackbar(`Subject "${subjectToDelete}" removed from master pool.`);
-}
-
-// Handle Download Specific Class Template
-if (downloadClassTemplateBtn) {
-    const course = downloadClassTemplateBtn.getAttribute('data-course');
-    const year = downloadClassTemplateBtn.getAttribute('data-year');
-
-    const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-    const mapping = mappings.find(m => m.course === course && String(m.year).toLowerCase() === String(year).toLowerCase());
-
-    let subjectCols = ["Subject 1", "Subject 2", "Subject 3"];
-
-    if (mapping && mapping.subjects && mapping.subjects.length > 0) {
-        subjectCols = mapping.subjects;
-    }
-
-    const headerRow = ["EnrollNo", "Name", ...subjectCols];
-
-    const ws_data = [headerRow];
-    const ws = XLSX.utils.aoa_to_sheet(ws_data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Results Template");
-
-    XLSX.writeFile(wb, `Results_Template_${ course }_${ year }.xlsx`);
-}
-
-// Handle Download Specific Class Exam Timetable Template
-if (downloadClassTimetableBtn) {
-    const course = downloadClassTimetableBtn.getAttribute('data-course');
-    const year = downloadClassTimetableBtn.getAttribute('data-year');
-    if (typeof window.downloadExamTimetableTemplate === 'function') {
-        window.downloadExamTimetableTemplate(course, year);
-    }
-}
-    });
-
-// Handle Student Photo preview & base64 conversion
-const modalStudentPhoto = document.getElementById('modalStudentPhoto');
-if (modalStudentPhoto) {
-    modalStudentPhoto.addEventListener('change', function (e) {
-        const file = e.target.files[0];
-        const previewContainer = document.getElementById('modalStudentPhotoPreviewContainer');
-        const previewImg = document.getElementById('modalStudentPhotoPreview');
-        const photoDataInput = document.getElementById('modalStudentPhotoData');
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                if (previewImg) previewImg.src = event.target.result;
-                if (previewContainer) previewContainer.style.display = 'block';
-                if (photoDataInput) photoDataInput.value = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        } else {
-            if (previewContainer) previewContainer.style.display = 'none';
-            if (photoDataInput) photoDataInput.value = '';
+            window.showSnackbar(`Subject "${subjectToDelete}" removed from master pool.`);
         }
-    });
-}
 
-// Toggle Muthawal track container on modalStudentCourse change
-const modalStudentCourseSelect = document.getElementById('modalStudentCourse');
-if (modalStudentCourseSelect) {
-    modalStudentCourseSelect.addEventListener('change', function () {
-        const trackContainer = document.getElementById('modalStudentMuthawalTrackContainer');
-        if (trackContainer) {
-            if (String(this.value).toLowerCase().includes('muthaw')) {
-                trackContainer.style.display = 'block';
-            } else {
-                trackContainer.style.display = 'none';
+        // Handle Download Specific Class Template
+        if (downloadClassTemplateBtn) {
+            const course = downloadClassTemplateBtn.getAttribute('data-course');
+            const year = downloadClassTemplateBtn.getAttribute('data-year');
+
+            const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+            const mapping = mappings.find(m => m.course === course && String(m.year).toLowerCase() === String(year).toLowerCase());
+
+            let subjectCols = ["Subject 1", "Subject 2", "Subject 3"];
+
+            if (mapping && mapping.subjects && mapping.subjects.length > 0) {
+                subjectCols = mapping.subjects;
+            }
+
+            const headerRow = ["EnrollNo", "Name", ...subjectCols];
+
+            const ws_data = [headerRow];
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Results Template");
+
+            XLSX.writeFile(wb, `Results_Template_${course}_${year}.xlsx`);
+        }
+
+        // Handle Download Specific Class Exam Timetable Template
+        if (downloadClassTimetableBtn) {
+            const course = downloadClassTimetableBtn.getAttribute('data-course');
+            const year = downloadClassTimetableBtn.getAttribute('data-year');
+            if (typeof window.downloadExamTimetableTemplate === 'function') {
+                window.downloadExamTimetableTemplate(course, year);
             }
         }
     });
-}
 
-// Handle Add / Edit Student Form Submission
-const studentDataForm = document.getElementById('studentDataForm');
-if (studentDataForm) {
-    studentDataForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
+    // Handle Student Photo preview & base64 conversion
+    const modalStudentPhoto = document.getElementById('modalStudentPhoto');
+    if (modalStudentPhoto) {
+        modalStudentPhoto.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            const previewContainer = document.getElementById('modalStudentPhotoPreviewContainer');
+            const previewImg = document.getElementById('modalStudentPhotoPreview');
+            const photoDataInput = document.getElementById('modalStudentPhotoData');
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    if (previewImg) previewImg.src = event.target.result;
+                    if (previewContainer) previewContainer.style.display = 'block';
+                    if (photoDataInput) photoDataInput.value = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                if (previewContainer) previewContainer.style.display = 'none';
+                if (photoDataInput) photoDataInput.value = '';
+            }
+        });
+    }
 
-        const originalEnroll = document.getElementById('modalStudentOriginalEnroll').value;
-        const enroll = document.getElementById('modalStudentEnroll').value.trim();
-        const courseVal = document.getElementById('modalStudentCourse').value;
-        const trackVal = document.getElementById('modalStudentMuthawalTrack')?.value || '';
+    // Toggle Muthawal track container on modalStudentCourse change
+    const modalStudentCourseSelect = document.getElementById('modalStudentCourse');
+    if (modalStudentCourseSelect) {
+        modalStudentCourseSelect.addEventListener('change', function () {
+            const trackContainer = document.getElementById('modalStudentMuthawalTrackContainer');
+            if (trackContainer) {
+                if (String(this.value).toLowerCase().includes('muthaw')) {
+                    trackContainer.style.display = 'block';
+                } else {
+                    trackContainer.style.display = 'none';
+                }
+            }
+        });
+    }
 
-        const studentData = {
-            EnrollNo: enroll,
-            Name: document.getElementById('modalStudentName').value.trim(),
-            Course: courseVal,
-            MuthawalTrack: String(courseVal).toLowerCase().includes('muthaw') ? trackVal : '',
-            CurrentYear: parseInt(document.getElementById('modalStudentYear').value),
-            Status: document.getElementById('modalStudentStatus').value,
-            photo: document.getElementById('modalStudentPhotoData').value,
-            photoZoom: parseFloat(document.getElementById('modalStudentPhotoZoom')?.value || 1),
-            photoPosY: parseInt(document.getElementById('modalStudentPhotoPosY')?.value || 50),
-            photoPosX: parseInt(document.getElementById('modalStudentPhotoPosX')?.value || 50),
-            houseName: document.getElementById('modalStudentHouseName').value.trim(),
-            FatherName: document.getElementById('modalStudentFather').value.trim(),
-            fatherOccupation: document.getElementById('modalStudentFatherOccupation').value.trim(),
-            motherName: document.getElementById('modalStudentMother').value.trim(),
-            Contact: document.getElementById('modalStudentContact').value.trim(),
-            Email: document.getElementById('modalStudentEmail').value.trim(),
-            DOB: document.getElementById('modalStudentDOB').value,
-            aadhar: document.getElementById('modalStudentAadhar').value.trim(),
-            Address: document.getElementById('modalStudentAddress').value.trim(),
-            madrasa5Name: document.getElementById('modalStudentMadrasa5').value.trim(),
-            madrasa7Name: document.getElementById('modalStudentMadrasa7').value.trim(),
-            schoolName: document.getElementById('modalStudentSchool').value.trim(),
-            darsName: document.getElementById('modalStudentDars').value.trim(),
-            learnedKithabs: document.getElementById('modalStudentKithabs').value.trim(),
+    // Handle Add / Edit Student Form Submission
+    const studentDataForm = document.getElementById('studentDataForm');
+    if (studentDataForm) {
+        studentDataForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const originalEnroll = document.getElementById('modalStudentOriginalEnroll').value;
+            const enroll = document.getElementById('modalStudentEnroll').value.trim();
+            const courseVal = document.getElementById('modalStudentCourse').value;
+            const trackVal = document.getElementById('modalStudentMuthawalTrack')?.value || '';
+
+            const studentData = {
+                EnrollNo: enroll,
+                Name: document.getElementById('modalStudentName').value.trim(),
+                Course: courseVal,
+                MuthawalTrack: String(courseVal).toLowerCase().includes('muthaw') ? trackVal : '',
+                CurrentYear: parseInt(document.getElementById('modalStudentYear').value),
+                Status: document.getElementById('modalStudentStatus').value,
+                photo: document.getElementById('modalStudentPhotoData').value,
+                photoZoom: parseFloat(document.getElementById('modalStudentPhotoZoom')?.value || 1),
+                photoPosY: parseInt(document.getElementById('modalStudentPhotoPosY')?.value || 50),
+                photoPosX: parseInt(document.getElementById('modalStudentPhotoPosX')?.value || 50),
+                houseName: document.getElementById('modalStudentHouseName').value.trim(),
+                FatherName: document.getElementById('modalStudentFather').value.trim(),
+                fatherOccupation: document.getElementById('modalStudentFatherOccupation').value.trim(),
+                motherName: document.getElementById('modalStudentMother').value.trim(),
+                Contact: document.getElementById('modalStudentContact').value.trim(),
+                Email: document.getElementById('modalStudentEmail').value.trim(),
+                DOB: document.getElementById('modalStudentDOB').value,
+                aadhar: document.getElementById('modalStudentAadhar').value.trim(),
+                Address: document.getElementById('modalStudentAddress').value.trim(),
+                madrasa5Name: document.getElementById('modalStudentMadrasa5').value.trim(),
+                madrasa7Name: document.getElementById('modalStudentMadrasa7').value.trim(),
+                schoolName: document.getElementById('modalStudentSchool').value.trim(),
+                darsName: document.getElementById('modalStudentDars').value.trim(),
+                learnedKithabs: document.getElementById('modalStudentKithabs').value.trim(),
+            };
+
+            const response = await fetch(getApiUrl('/api/admin/student'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ studentData, originalEnroll })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                loadStudentsTable();
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('studentModal'));
+                if (modalInstance) modalInstance.hide();
+                window.showSnackbar(originalEnroll ? 'Student updated successfully!' : 'New student added successfully!');
+            } else {
+                window.showSnackbar(`Error: ${result.message} `);
+            }
+        });
+    }
+
+    // Handle Edit Result Form Submission
+    const editResultForm = document.getElementById('editResultForm');
+    if (editResultForm) {
+        editResultForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const enroll = document.getElementById('editResultEnrollNo').value;
+            if (!enroll) return;
+
+            try {
+                const res = await fetch(getApiUrl('/api/admin/data'));
+                const data = await res.json();
+                let resultsDb = data.results || [];
+                const resultIndex = resultsDb.findIndex(r => getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) === enroll);
+
+                if (resultIndex > -1) {
+                    const inputs = document.querySelectorAll('#editResultFieldsContainer input');
+                    const existingEditedSubjects = resultsDb[resultIndex].editedSubjects || [];
+                    const updatedEditedSubjects = [...existingEditedSubjects];
+
+                    inputs.forEach(input => {
+                        const subject = input.getAttribute('data-subject');
+                        if (subject) {
+                            const oldVal = resultsDb[resultIndex][subject] !== undefined ? String(resultsDb[resultIndex][subject]) : '';
+                            const newVal = String(input.value || '');
+                            if (oldVal.trim() !== newVal.trim()) {
+                                if (!updatedEditedSubjects.includes(subject)) {
+                                    updatedEditedSubjects.push(subject);
+                                }
+                            }
+                            resultsDb[resultIndex][subject] = input.value;
+                        }
+                    });
+
+                    resultsDb[resultIndex].isEdited = true;
+                    resultsDb[resultIndex].edited = true;
+                    resultsDb[resultIndex].editedAt = new Date().toISOString();
+                    resultsDb[resultIndex].editedSubjects = updatedEditedSubjects;
+
+                    // Update student's permanent progressCard
+                    let studentsDb = data.students || [];
+                    let progressCards = data.progressCards || {};
+                    const cleanEnroll = String(enroll).trim().toLowerCase();
+                    const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
+                    const cardYear = String(resultsDb[resultIndex].CurrentYear || resultsDb[resultIndex].Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
+
+                    if (sIndex > -1) {
+                        if (!Array.isArray(studentsDb[sIndex].progressCard)) studentsDb[sIndex].progressCard = [];
+                        const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                        if (existingIdx > -1) {
+                            studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...resultsDb[resultIndex] };
+                        } else {
+                            studentsDb[sIndex].progressCard.push({ ...resultsDb[resultIndex] });
+                        }
+                    }
+
+                    const isResFailed = window.isResultFailed ? window.isResultFailed(resultsDb[resultIndex]) : false;
+                    resultsDb[resultIndex].Status = isResFailed ? 'Fail' : 'Pass';
+                    if (sIndex > -1) {
+                        studentsDb[sIndex].Status = isResFailed ? 'Failed' : 'Active';
+                    }
+
+                    if (!progressCards[cleanEnroll]) progressCards[cleanEnroll] = [];
+                    const pcIdx = progressCards[cleanEnroll].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                    if (pcIdx > -1) {
+                        progressCards[cleanEnroll][pcIdx] = { ...progressCards[cleanEnroll][pcIdx], ...resultsDb[resultIndex] };
+                    } else {
+                        progressCards[cleanEnroll].push({ ...resultsDb[resultIndex] });
+                    }
+
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
+                    });
+
+                    const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
+                    if (modalInstance) modalInstance.hide();
+
+                    loadResultsTable(true);
+                    if (typeof loadStudentsTable === 'function') {
+                        loadStudentsTable();
+                    }
+                    updateResultsCount();
+                    window.showSnackbar(`Result for ${enroll} updated & marked as Edited!`);
+                } else {
+                    const inputs = document.querySelectorAll('#editResultFieldsContainer input');
+                    const newResult = {
+                        EnrollNo: enroll,
+                        isEdited: true,
+                        edited: true,
+                        editedAt: new Date().toISOString(),
+                        editedSubjects: []
+                    };
+                    const studentDetails = (data.students || []).find(s => getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) === enroll);
+                    if (studentDetails) {
+                        newResult.Name = studentDetails.Name;
+                        newResult.Course = studentDetails.Course;
+                        newResult.CurrentYear = studentDetails.CurrentYear;
+                    }
+                    inputs.forEach(input => {
+                        const subject = input.getAttribute('data-subject');
+                        if (subject) {
+                            newResult[subject] = input.value;
+                            newResult.editedSubjects.push(subject);
+                        }
+                    });
+                    const isResFailed = window.isResultFailed ? window.isResultFailed(newResult) : false;
+                    newResult.Status = isResFailed ? 'Fail' : 'Pass';
+                    resultsDb.push(newResult);
+
+                    // Update student's permanent progressCard
+                    let studentsDb = data.students || [];
+                    let progressCards = data.progressCards || {};
+                    const cleanEnroll = String(enroll).trim().toLowerCase();
+                    const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
+                    const cardYear = String(newResult.CurrentYear || newResult.Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
+
+                    if (sIndex > -1) {
+                        if (!Array.isArray(studentsDb[sIndex].progressCard)) studentsDb[sIndex].progressCard = [];
+                        const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                        if (existingIdx > -1) {
+                            studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...newResult };
+                        } else {
+                            studentsDb[sIndex].progressCard.push({ ...newResult });
+                        }
+                    }
+
+                    if (!progressCards[cleanEnroll]) progressCards[cleanEnroll] = [];
+                    const pcIdx = progressCards[cleanEnroll].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                    if (pcIdx > -1) {
+                        progressCards[cleanEnroll][pcIdx] = { ...progressCards[cleanEnroll][pcIdx], ...newResult };
+                    } else {
+                        progressCards[cleanEnroll].push({ ...newResult });
+                    }
+
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
+                    });
+
+                    const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
+                    if (modalInstance) modalInstance.hide();
+
+                    loadResultsTable(true);
+                    if (typeof loadStudentsTable === 'function') {
+                        loadStudentsTable();
+                    }
+                    updateResultsCount();
+                    window.showSnackbar(`Result for ${enroll} saved & marked as Edited!`);
+                }
+            } catch (err) {
+                window.showSnackbar(`Error updating result: ${err.message} `);
+            }
+        });
+    }
+
+    // Handle Export Student Data
+    const exportStudentDataBtn = document.getElementById('exportStudentDataBtn');
+    if (exportStudentDataBtn) {
+        exportStudentDataBtn.addEventListener('click', async () => {
+            const allStudents = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
+            if (allStudents.length === 0) {
+                window.showSnackbar("No student data available to export.");
+                return;
+            }
+
+            // Exclude large fields like photo base64 strings before exporting
+            const exportData = allStudents.map(({ photo, ...rest }) => rest);
+
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Students Data");
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `Anwariyya_Students_Export_${dateStr}.xlsx`);
+        });
+    }
+
+    // Handle Download Student Template
+    const downloadStudentTemplateBtn = document.getElementById('downloadStudentTemplateBtn');
+    if (downloadStudentTemplateBtn) {
+        downloadStudentTemplateBtn.addEventListener('click', () => {
+            const ws_data = [
+                ["Enrollment Number", "Full Name", "Course", "Current Year", "Status", "Login Password", "House Name", "Father's Name", "Father's Occupation", "Mother's Name", "Permanent Address", "Pincode", "Mobile Number", "Email Address", "Date of Birth", "Age", "Aadhar Number", "Madrasa 5 Name", "Madrasa 5 Reg No", "Madrasa 5 Mark", "Madrasa 5 Year", "Madrasa 7 Name", "Madrasa 7 Reg No", "Madrasa 7 Mark", "Madrasa 7 Year", "School Name", "Dars Name", "Usthath Name", "Learned Kithabs", "Physical Education"]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Students Template");
+            XLSX.writeFile(wb, "Student_Upload_Template.xlsx");
+        });
+    }
+
+    // --- Custom Student Export Logic ---
+    const customExportModal = document.getElementById('customExportModal');
+    if (customExportModal) {
+        const updateSelectedCount = () => {
+            const countEl = document.getElementById('customExportSelectedCount');
+            if (!countEl) return;
+            const checkedCount = document.querySelectorAll('.custom-export-field:checked').length;
+            const totalCount = document.querySelectorAll('.custom-export-field').length;
+            countEl.innerText = `${checkedCount} / ${totalCount} Fields Selected`;
         };
 
-        const response = await fetch(getApiUrl('/api/admin/student'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ studentData, originalEnroll })
-        });
+        const formatKeyLabel = (key) => {
+            const map = {
+                EnrollNo: 'Enrollment Number',
+                enrollNo: 'Enrollment Number',
+                Name: 'Student Name',
+                StudentName: 'Student Name',
+                photo: 'Student Photo',
+                Photo: 'Student Photo',
+                CurrentYear: 'Current Year / Class',
+                Course: 'Course',
+                Status: 'Student Status',
+                BloodGroup: 'Blood Group',
+                ResidenceStatus: 'Residence Status',
+                Place: 'Place / City',
+                District: 'District',
+                State: 'State',
+                Pincode: 'Pincode',
+                Address: 'Permanent Address',
+                AltContact: 'Alternative Phone',
+                houseName: 'House Name',
+                FatherName: "Father's Name",
+                fatherOccupation: "Father's Occupation",
+                motherName: "Mother's Name",
+                Contact: 'Mobile / Phone',
+                Email: 'Email Address',
+                DOB: 'Date of Birth',
+                aadhar: 'Aadhar Number',
+                madrasa5Name: 'Madrasa 5 Name',
+                madrasa7Name: 'Madrasa 7 Name',
+                schoolName: 'School Name',
+                darsName: 'Dars Name',
+                learnedKithabs: 'Learned Kithabs'
+            };
+            if (map[key]) return map[key];
+            return key.replace(/([A-Z])/g, ' $1').trim();
+        };
 
-        const result = await response.json();
-
-        if (result.success) {
-            loadStudentsTable();
-            const modalInstance = bootstrap.Modal.getInstance(document.getElementById('studentModal'));
-            if (modalInstance) modalInstance.hide();
-            window.showSnackbar(originalEnroll ? 'Student updated successfully!' : 'New student added successfully!');
-        } else {
-            window.showSnackbar(`Error: ${ result.message } `);
-        }
-    });
-}
-
-// Handle Edit Result Form Submission
-const editResultForm = document.getElementById('editResultForm');
-if (editResultForm) {
-    editResultForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const enroll = document.getElementById('editResultEnrollNo').value;
-        if (!enroll) return;
-
-        try {
-            const res = await fetch(getApiUrl('/api/admin/data'));
-            const data = await res.json();
-            let resultsDb = data.results || [];
-            const resultIndex = resultsDb.findIndex(r => getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) === enroll);
-
-            if (resultIndex > -1) {
-                const inputs = document.querySelectorAll('#editResultFieldsContainer input');
-                const existingEditedSubjects = resultsDb[resultIndex].editedSubjects || [];
-                const updatedEditedSubjects = [...existingEditedSubjects];
-
-                inputs.forEach(input => {
-                    const subject = input.getAttribute('data-subject');
-                    if (subject) {
-                        const oldVal = resultsDb[resultIndex][subject] !== undefined ? String(resultsDb[resultIndex][subject]) : '';
-                        const newVal = String(input.value || '');
-                        if (oldVal.trim() !== newVal.trim()) {
-                            if (!updatedEditedSubjects.includes(subject)) {
-                                updatedEditedSubjects.push(subject);
-                            }
+        const getCustomExportStudents = async () => {
+            let list = [];
+            try {
+                list = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
+            } catch (e) { }
+            if (!Array.isArray(list) || list.length === 0) {
+                try {
+                    list = JSON.parse(localStorage.getItem('anwariyya_students_db')) || [];
+                } catch (e) { }
+            }
+            if (!Array.isArray(list) || list.length === 0) {
+                try {
+                    const res = await fetch(getApiUrl('/api/admin/data'));
+                    if (res.ok) {
+                        const data = await res.json();
+                        list = data.students || [];
+                        if (list.length > 0) {
+                            sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(list));
                         }
-                        resultsDb[resultIndex][subject] = input.value;
                     }
-                });
-
-                resultsDb[resultIndex].isEdited = true;
-                resultsDb[resultIndex].edited = true;
-                resultsDb[resultIndex].editedAt = new Date().toISOString();
-                resultsDb[resultIndex].editedSubjects = updatedEditedSubjects;
-
-                // Update student's permanent progressCard
-                let studentsDb = data.students || [];
-                let progressCards = data.progressCards || {};
-                const cleanEnroll = String(enroll).trim().toLowerCase();
-                const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
-                const cardYear = String(resultsDb[resultIndex].CurrentYear || resultsDb[resultIndex].Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
-
-                if (sIndex > -1) {
-                    if (!Array.isArray(studentsDb[sIndex].progressCard)) studentsDb[sIndex].progressCard = [];
-                    const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                    if (existingIdx > -1) {
-                        studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...resultsDb[resultIndex] };
-                    } else {
-                        studentsDb[sIndex].progressCard.push({ ...resultsDb[resultIndex] });
-                    }
-                }
-
-                const isResFailed = window.isResultFailed ? window.isResultFailed(resultsDb[resultIndex]) : false;
-                resultsDb[resultIndex].Status = isResFailed ? 'Fail' : 'Pass';
-                if (sIndex > -1) {
-                    studentsDb[sIndex].Status = isResFailed ? 'Failed' : 'Active';
-                }
-
-                if (!progressCards[cleanEnroll]) progressCards[cleanEnroll] = [];
-                const pcIdx = progressCards[cleanEnroll].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                if (pcIdx > -1) {
-                    progressCards[cleanEnroll][pcIdx] = { ...progressCards[cleanEnroll][pcIdx], ...resultsDb[resultIndex] };
-                } else {
-                    progressCards[cleanEnroll].push({ ...resultsDb[resultIndex] });
-                }
-
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
-                });
-
-                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
-                if (modalInstance) modalInstance.hide();
-
-                loadResultsTable(true);
-                if (typeof loadStudentsTable === 'function') {
-                    loadStudentsTable();
-                }
-                updateResultsCount();
-                window.showSnackbar(`Result for ${ enroll } updated & marked as Edited!`);
-            } else {
-                const inputs = document.querySelectorAll('#editResultFieldsContainer input');
-                const newResult = {
-                    EnrollNo: enroll,
-                    isEdited: true,
-                    edited: true,
-                    editedAt: new Date().toISOString(),
-                    editedSubjects: []
-                };
-                const studentDetails = (data.students || []).find(s => getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) === enroll);
-                if (studentDetails) {
-                    newResult.Name = studentDetails.Name;
-                    newResult.Course = studentDetails.Course;
-                    newResult.CurrentYear = studentDetails.CurrentYear;
-                }
-                inputs.forEach(input => {
-                    const subject = input.getAttribute('data-subject');
-                    if (subject) {
-                        newResult[subject] = input.value;
-                        newResult.editedSubjects.push(subject);
-                    }
-                });
-                const isResFailed = window.isResultFailed ? window.isResultFailed(newResult) : false;
-                newResult.Status = isResFailed ? 'Fail' : 'Pass';
-                resultsDb.push(newResult);
-
-                // Update student's permanent progressCard
-                let studentsDb = data.students || [];
-                let progressCards = data.progressCards || {};
-                const cleanEnroll = String(enroll).trim().toLowerCase();
-                const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
-                const cardYear = String(newResult.CurrentYear || newResult.Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
-
-                if (sIndex > -1) {
-                    if (!Array.isArray(studentsDb[sIndex].progressCard)) studentsDb[sIndex].progressCard = [];
-                    const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                    if (existingIdx > -1) {
-                        studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...newResult };
-                    } else {
-                        studentsDb[sIndex].progressCard.push({ ...newResult });
-                    }
-                }
-
-                if (!progressCards[cleanEnroll]) progressCards[cleanEnroll] = [];
-                const pcIdx = progressCards[cleanEnroll].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                if (pcIdx > -1) {
-                    progressCards[cleanEnroll][pcIdx] = { ...progressCards[cleanEnroll][pcIdx], ...newResult };
-                } else {
-                    progressCards[cleanEnroll].push({ ...newResult });
-                }
-
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
-                });
-
-                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
-                if (modalInstance) modalInstance.hide();
-
-                loadResultsTable(true);
-                if (typeof loadStudentsTable === 'function') {
-                    loadStudentsTable();
-                }
-                updateResultsCount();
-                window.showSnackbar(`Result for ${ enroll } saved & marked as Edited!`);
+                } catch (e) { }
             }
-        } catch (err) {
-            window.showSnackbar(`Error updating result: ${ err.message } `);
-        }
-    });
-}
+            return Array.isArray(list) ? list : [];
+        };
 
-// Handle Export Student Data
-const exportStudentDataBtn = document.getElementById('exportStudentDataBtn');
-if (exportStudentDataBtn) {
-    exportStudentDataBtn.addEventListener('click', async () => {
-        const allStudents = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
-        if (allStudents.length === 0) {
-            window.showSnackbar("No student data available to export.");
-            return;
-        }
+        customExportModal.addEventListener('show.bs.modal', async () => {
+            const fieldsContainer = document.getElementById('customExportFieldsContainer');
+            const searchInput = document.getElementById('customExportSearchInput');
+            if (searchInput) searchInput.value = '';
 
-        // Exclude large fields like photo base64 strings before exporting
-        const exportData = allStudents.map(({ photo, ...rest }) => rest);
-
-        const ws = XLSX.utils.json_to_sheet(exportData);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Students Data");
-
-        const dateStr = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `Anwariyya_Students_Export_${ dateStr }.xlsx`);
-    });
-}
-
-// Handle Download Student Template
-const downloadStudentTemplateBtn = document.getElementById('downloadStudentTemplateBtn');
-if (downloadStudentTemplateBtn) {
-    downloadStudentTemplateBtn.addEventListener('click', () => {
-        const ws_data = [
-            ["Enrollment Number", "Full Name", "Course", "Current Year", "Status", "Login Password", "House Name", "Father's Name", "Father's Occupation", "Mother's Name", "Permanent Address", "Pincode", "Mobile Number", "Email Address", "Date of Birth", "Age", "Aadhar Number", "Madrasa 5 Name", "Madrasa 5 Reg No", "Madrasa 5 Mark", "Madrasa 5 Year", "Madrasa 7 Name", "Madrasa 7 Reg No", "Madrasa 7 Mark", "Madrasa 7 Year", "School Name", "Dars Name", "Usthath Name", "Learned Kithabs", "Physical Education"]
-        ];
-        const ws = XLSX.utils.aoa_to_sheet(ws_data);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Students Template");
-        XLSX.writeFile(wb, "Student_Upload_Template.xlsx");
-    });
-}
-
-// --- Custom Student Export Logic ---
-const customExportModal = document.getElementById('customExportModal');
-if (customExportModal) {
-    const updateSelectedCount = () => {
-        const countEl = document.getElementById('customExportSelectedCount');
-        if (!countEl) return;
-        const checkedCount = document.querySelectorAll('.custom-export-field:checked').length;
-        const totalCount = document.querySelectorAll('.custom-export-field').length;
-        countEl.innerText = `${ checkedCount } / ${totalCount} Fields Selected`;
-    };
-
-const formatKeyLabel = (key) => {
-    const map = {
-        EnrollNo: 'Enrollment Number',
-        enrollNo: 'Enrollment Number',
-        Name: 'Student Name',
-        StudentName: 'Student Name',
-        photo: 'Student Photo',
-        Photo: 'Student Photo',
-        CurrentYear: 'Current Year / Class',
-        Course: 'Course',
-        Status: 'Student Status',
-        BloodGroup: 'Blood Group',
-        ResidenceStatus: 'Residence Status',
-        Place: 'Place / City',
-        District: 'District',
-        State: 'State',
-        Pincode: 'Pincode',
-        Address: 'Permanent Address',
-        AltContact: 'Alternative Phone',
-        houseName: 'House Name',
-        FatherName: "Father's Name",
-        fatherOccupation: "Father's Occupation",
-        motherName: "Mother's Name",
-        Contact: 'Mobile / Phone',
-        Email: 'Email Address',
-        DOB: 'Date of Birth',
-        aadhar: 'Aadhar Number',
-        madrasa5Name: 'Madrasa 5 Name',
-        madrasa7Name: 'Madrasa 7 Name',
-        schoolName: 'School Name',
-        darsName: 'Dars Name',
-        learnedKithabs: 'Learned Kithabs'
-    };
-    if (map[key]) return map[key];
-    return key.replace(/([A-Z])/g, ' $1').trim();
-};
-
-const getCustomExportStudents = async () => {
-    let list = [];
-    try {
-        list = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
-    } catch (e) { }
-    if (!Array.isArray(list) || list.length === 0) {
-        try {
-            list = JSON.parse(localStorage.getItem('anwariyya_students_db')) || [];
-        } catch (e) { }
-    }
-    if (!Array.isArray(list) || list.length === 0) {
-        try {
-            const res = await fetch(getApiUrl('/api/admin/data'));
-            if (res.ok) {
-                const data = await res.json();
-                list = data.students || [];
-                if (list.length > 0) {
-                    sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(list));
-                }
+            if (fieldsContainer) {
+                fieldsContainer.innerHTML = '<div class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading export fields...</div>';
             }
-        } catch (e) { }
-    }
-    return Array.isArray(list) ? list : [];
-};
 
-customExportModal.addEventListener('show.bs.modal', async () => {
-    const fieldsContainer = document.getElementById('customExportFieldsContainer');
-    const searchInput = document.getElementById('customExportSearchInput');
-    if (searchInput) searchInput.value = '';
+            const allStudents = await getCustomExportStudents();
 
-    if (fieldsContainer) {
-        fieldsContainer.innerHTML = '<div class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Loading export fields...</div>';
-    }
+            if (!allStudents || allStudents.length === 0) {
+                if (fieldsContainer) {
+                    fieldsContainer.innerHTML = '<div class="text-center text-muted py-4">No student data available to determine fields.</div>';
+                }
+                updateSelectedCount();
+                return;
+            }
 
-    const allStudents = await getCustomExportStudents();
+            const allKeys = new Set();
+            const priorityKeys = [
+                'EnrollNo', 'Name', 'photo', 'Course', 'CurrentYear', 'Status',
+                'Contact', 'Email', 'DOB', 'FatherName', 'fatherOccupation', 'motherName',
+                'houseName', 'Address', 'Place', 'District', 'State', 'Pincode',
+                'BloodGroup', 'Aadhaar', 'ResidenceStatus', 'schoolName', 'madrasa5Name',
+                'madrasa7Name', 'darsName', 'learnedKithabs'
+            ];
+            priorityKeys.forEach(k => allKeys.add(k));
 
-    if (!allStudents || allStudents.length === 0) {
-        if (fieldsContainer) {
-            fieldsContainer.innerHTML = '<div class="text-center text-muted py-4">No student data available to determine fields.</div>';
-        }
-        updateSelectedCount();
-        return;
-    }
-
-    const allKeys = new Set();
-    const priorityKeys = [
-        'EnrollNo', 'Name', 'photo', 'Course', 'CurrentYear', 'Status',
-        'Contact', 'Email', 'DOB', 'FatherName', 'fatherOccupation', 'motherName',
-        'houseName', 'Address', 'Place', 'District', 'State', 'Pincode',
-        'BloodGroup', 'Aadhaar', 'ResidenceStatus', 'schoolName', 'madrasa5Name',
-        'madrasa7Name', 'darsName', 'learnedKithabs'
-    ];
-    priorityKeys.forEach(k => allKeys.add(k));
-
-    allStudents.forEach(student => {
-        if (student && typeof student === 'object') {
-            Object.keys(student).forEach(key => {
-                const lk = key.toLowerCase();
-                if (!['password', 'pin', '_id', 'id', 'isedited', 'edited', 'editedat', 'editedsubjects'].includes(lk)) {
-                    allKeys.add(key);
+            allStudents.forEach(student => {
+                if (student && typeof student === 'object') {
+                    Object.keys(student).forEach(key => {
+                        const lk = key.toLowerCase();
+                        if (!['password', 'pin', '_id', 'id', 'isedited', 'edited', 'editedat', 'editedsubjects'].includes(lk)) {
+                            allKeys.add(key);
+                        }
+                    });
                 }
             });
-        }
-    });
 
-    const sortedKeys = Array.from(allKeys).sort((a, b) => {
-        const idxA = priorityKeys.indexOf(a);
-        const idxB = priorityKeys.indexOf(b);
-        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-        if (idxA !== -1) return -1;
-        if (idxB !== -1) return 1;
-        return a.localeCompare(b);
-    });
+            const sortedKeys = Array.from(allKeys).sort((a, b) => {
+                const idxA = priorityKeys.indexOf(a);
+                const idxB = priorityKeys.indexOf(b);
+                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                if (idxA !== -1) return -1;
+                if (idxB !== -1) return 1;
+                return a.localeCompare(b);
+            });
 
-    if (fieldsContainer) {
-        fieldsContainer.innerHTML = sortedKeys.map(key => {
-            const label = formatKeyLabel(key);
-            return `
+            if (fieldsContainer) {
+                fieldsContainer.innerHTML = sortedKeys.map(key => {
+                    const label = formatKeyLabel(key);
+                    return `
                     <div class="col-12 col-sm-6 col-md-4 export-field-col" data-key="${key.toLowerCase()}" data-label="${label.toLowerCase()}">
                         <label class="form-check p-2 px-3 rounded-3 border bg-white d-flex align-items-center gap-2 mb-0 shadow-sm-hover" style="cursor: pointer;">
                             <input class="form-check-input custom-export-field mt-0" type="checkbox" value="${key}" id="export-check-${key}" checked>
@@ -7134,74 +7138,74 @@ customExportModal.addEventListener('show.bs.modal', async () => {
                         </label>
                     </div>
                     `;
-        }).join('');
+                }).join('');
 
-        // Checkbox change listener for counter update
-        fieldsContainer.querySelectorAll('.custom-export-field').forEach(cb => {
-            cb.addEventListener('change', updateSelectedCount);
-        });
-    }
-
-    updateSelectedCount();
-});
-
-// Search Field Filtering
-const searchInput = document.getElementById('customExportSearchInput');
-if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-        const q = e.target.value.toLowerCase().trim();
-        const cols = document.querySelectorAll('.export-field-col');
-        cols.forEach(col => {
-            const k = col.getAttribute('data-key') || '';
-            const l = col.getAttribute('data-label') || '';
-            if (k.includes(q) || l.includes(q)) {
-                col.style.display = '';
-            } else {
-                col.style.display = 'none';
+                // Checkbox change listener for counter update
+                fieldsContainer.querySelectorAll('.custom-export-field').forEach(cb => {
+                    cb.addEventListener('change', updateSelectedCount);
+                });
             }
+
+            updateSelectedCount();
         });
-    });
-}
 
-const selectAllBtn = document.getElementById('customExportSelectAll');
-if (selectAllBtn) {
-    selectAllBtn.addEventListener('click', () => {
-        document.querySelectorAll('.custom-export-field').forEach(cb => cb.checked = true);
-        updateSelectedCount();
-    });
-}
+        // Search Field Filtering
+        const searchInput = document.getElementById('customExportSearchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                const q = e.target.value.toLowerCase().trim();
+                const cols = document.querySelectorAll('.export-field-col');
+                cols.forEach(col => {
+                    const k = col.getAttribute('data-key') || '';
+                    const l = col.getAttribute('data-label') || '';
+                    if (k.includes(q) || l.includes(q)) {
+                        col.style.display = '';
+                    } else {
+                        col.style.display = 'none';
+                    }
+                });
+            });
+        }
 
-const deselectAllBtn = document.getElementById('customExportDeselectAll');
-if (deselectAllBtn) {
-    deselectAllBtn.addEventListener('click', () => {
-        document.querySelectorAll('.custom-export-field').forEach(cb => cb.checked = false);
-        updateSelectedCount();
-    });
-}
+        const selectAllBtn = document.getElementById('customExportSelectAll');
+        if (selectAllBtn) {
+            selectAllBtn.addEventListener('click', () => {
+                document.querySelectorAll('.custom-export-field').forEach(cb => cb.checked = true);
+                updateSelectedCount();
+            });
+        }
 
-const exportCustomDataToPdf = (headers, exportData, filename) => {
-    const dateStr = new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const deselectAllBtn = document.getElementById('customExportDeselectAll');
+        if (deselectAllBtn) {
+            deselectAllBtn.addEventListener('click', () => {
+                document.querySelectorAll('.custom-export-field').forEach(cb => cb.checked = false);
+                updateSelectedCount();
+            });
+        }
 
-    const tableHeadersHtml = headers.map(h => `<th style="border:1px solid #105321; background-color:#105321; color:#ffffff; padding:7px 10px; font-size:11px; text-transform:uppercase; text-align:left;">${formatKeyLabel(h)}</th>`).join('');
+        const exportCustomDataToPdf = (headers, exportData, filename) => {
+            const dateStr = new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-    const tableRowsHtml = exportData.map((row, idx) => {
-        const bg = idx % 2 === 0 ? '#ffffff' : '#f8fdf9';
-        const cols = headers.map(h => {
-            if (h === 'photo' || h === 'Photo') {
-                const pVal = row[h];
-                if (pVal && String(pVal).trim() && String(pVal).trim() !== 'No Photo') {
-                    return `<td style="border:1px solid #d3e2d6; padding:3px 6px; text-align:center;"><img src="${pVal}" style="width:36px; height:44px; object-fit:cover; border:1px solid #aaa; border-radius:3px;" alt="Photo" onerror="this.outerHTML='<span style=\\'color:#888;font-size:10px;\\'>No Photo</span>'"></td>`;
-                } else {
-                    return `<td style="border:1px solid #d3e2d6; padding:6px 10px; font-size:11px; color:#888; text-align:center;">No Photo</td>`;
-                }
-            }
-            const cellVal = row[h] !== undefined && row[h] !== null && String(row[h]).trim() !== '' ? String(row[h]) : '-';
-            return `<td style="border:1px solid #d3e2d6; padding:6px 10px; font-size:11px; color:#222;">${cellVal}</td>`;
-        }).join('');
-        return `<tr style="background-color:${bg};">${cols}</tr>`;
-    }).join('');
+            const tableHeadersHtml = headers.map(h => `<th style="border:1px solid #105321; background-color:#105321; color:#ffffff; padding:7px 10px; font-size:11px; text-transform:uppercase; text-align:left;">${formatKeyLabel(h)}</th>`).join('');
 
-    const pdfHTML = `<!DOCTYPE html>
+            const tableRowsHtml = exportData.map((row, idx) => {
+                const bg = idx % 2 === 0 ? '#ffffff' : '#f8fdf9';
+                const cols = headers.map(h => {
+                    if (h === 'photo' || h === 'Photo') {
+                        const pVal = row[h];
+                        if (pVal && String(pVal).trim() && String(pVal).trim() !== 'No Photo') {
+                            return `<td style="border:1px solid #d3e2d6; padding:3px 6px; text-align:center;"><img src="${pVal}" style="width:36px; height:44px; object-fit:cover; border:1px solid #aaa; border-radius:3px;" alt="Photo" onerror="this.outerHTML='<span style=\\'color:#888;font-size:10px;\\'>No Photo</span>'"></td>`;
+                        } else {
+                            return `<td style="border:1px solid #d3e2d6; padding:6px 10px; font-size:11px; color:#888; text-align:center;">No Photo</td>`;
+                        }
+                    }
+                    const cellVal = row[h] !== undefined && row[h] !== null && String(row[h]).trim() !== '' ? String(row[h]) : '-';
+                    return `<td style="border:1px solid #d3e2d6; padding:6px 10px; font-size:11px; color:#222;">${cellVal}</td>`;
+                }).join('');
+                return `<tr style="background-color:${bg};">${cols}</tr>`;
+            }).join('');
+
+            const pdfHTML = `<!DOCTYPE html>
 <html>
 <head>
     <title>${filename}</title>
@@ -7271,724 +7275,724 @@ const exportCustomDataToPdf = (headers, exportData, filename) => {
 </body>
 </html>`;
 
-    const printWin = window.open('', '_blank', 'height=700,width=1000');
-    if (!printWin) {
-        alert("Popup blocker prevented opening the PDF print window. Please allow popups.");
-        return;
-    }
-    printWin.document.write(pdfHTML);
-    printWin.document.close();
-    printWin.focus();
-    setTimeout(function () {
-        printWin.print();
-    }, 400);
-};
+            const printWin = window.open('', '_blank', 'height=700,width=1000');
+            if (!printWin) {
+                alert("Popup blocker prevented opening the PDF print window. Please allow popups.");
+                return;
+            }
+            printWin.document.write(pdfHTML);
+            printWin.document.close();
+            printWin.focus();
+            setTimeout(function () {
+                printWin.print();
+            }, 400);
+        };
 
-const downloadBtn = document.getElementById('customExportDownloadBtn');
-if (downloadBtn) {
-    downloadBtn.addEventListener('click', async () => {
-        const selectedFields = Array.from(document.querySelectorAll('.custom-export-field:checked')).map(cb => cb.value);
-        if (selectedFields.length === 0) {
-            window.showSnackbar("Please select at least one field to export.");
-            return;
-        }
-        const headers = selectedFields;
+        const downloadBtn = document.getElementById('customExportDownloadBtn');
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', async () => {
+                const selectedFields = Array.from(document.querySelectorAll('.custom-export-field:checked')).map(cb => cb.value);
+                if (selectedFields.length === 0) {
+                    window.showSnackbar("Please select at least one field to export.");
+                    return;
+                }
+                const headers = selectedFields;
 
-        const allStudents = await getCustomExportStudents();
-        if (!allStudents || allStudents.length === 0) {
-            window.showSnackbar("No student data available to export.");
-            return;
-        }
-
-        const format = document.querySelector('input[name="exportFormat"]:checked')?.value || 'xlsx';
-        const filename = `Anwariyya_Students_Export_${new Date().toISOString().slice(0, 10)}`;
-
-        const exportData = allStudents.map(student => {
-            const row = {};
-            headers.forEach(header => {
-                let val = '';
-                if (header === 'EnrollNo' || header === 'enrollNo') {
-                    val = getStudentProp(student, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo', 'id']) || '';
-                } else if (header === 'photo' || header === 'Photo') {
-                    val = getStudentProp(student, ['photo', 'Photo']) || '';
-                } else if (header === 'Name' || header === 'StudentName') {
-                    val = getStudentProp(student, ['Name', 'StudentName']) || '';
-                } else {
-                    val = getStudentProp(student, [header]) || '';
+                const allStudents = await getCustomExportStudents();
+                if (!allStudents || allStudents.length === 0) {
+                    window.showSnackbar("No student data available to export.");
+                    return;
                 }
 
-                if (format === 'pdf') {
-                    row[header] = val;
-                } else {
-                    const lbl = formatKeyLabel(header);
-                    if (header === 'photo' || header === 'Photo') {
-                        if (val && typeof val === 'string' && val.length > 32000) {
-                            row[lbl] = val.substring(0, 32000);
+                const format = document.querySelector('input[name="exportFormat"]:checked')?.value || 'xlsx';
+                const filename = `Anwariyya_Students_Export_${new Date().toISOString().slice(0, 10)}`;
+
+                const exportData = allStudents.map(student => {
+                    const row = {};
+                    headers.forEach(header => {
+                        let val = '';
+                        if (header === 'EnrollNo' || header === 'enrollNo') {
+                            val = getStudentProp(student, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo', 'id']) || '';
+                        } else if (header === 'photo' || header === 'Photo') {
+                            val = getStudentProp(student, ['photo', 'Photo']) || '';
+                        } else if (header === 'Name' || header === 'StudentName') {
+                            val = getStudentProp(student, ['Name', 'StudentName']) || '';
                         } else {
-                            row[lbl] = val || 'No Photo';
+                            val = getStudentProp(student, [header]) || '';
                         }
-                    } else {
-                        row[lbl] = val !== undefined && val !== null ? val : '';
-                    }
-                }
-            });
-            return row;
-        });
 
-        if (format === 'pdf') {
-            exportCustomDataToPdf(headers, exportData, filename);
-            window.showSnackbar("PDF export generated for printing/saving successfully!");
-            if (typeof bootstrap !== 'undefined' && customExportModal) {
-                const modalInstance = bootstrap.Modal.getInstance(customExportModal);
-                if (modalInstance) modalInstance.hide();
-            }
-            return;
-        }
-
-        if (format === 'csv') {
-            if (typeof XLSX !== 'undefined') {
-                const excelHeaders = headers.map(h => formatKeyLabel(h));
-                const ws = XLSX.utils.json_to_sheet(exportData, { header: excelHeaders });
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, "Student Data");
-                XLSX.writeFile(wb, `${filename}.csv`, { bookType: 'csv' });
-            } else {
-                // Pure JS CSV fallback
-                const headerRow = headers.map(h => `"${String(formatKeyLabel(h)).replace(/"/g, '""')}"`).join(',');
-                const dataRows = exportData.map(r => {
-                    return headers.map(h => {
-                        const lbl = formatKeyLabel(h);
-                        const cell = r[lbl] !== undefined ? r[lbl] : (r[h] !== undefined ? r[h] : '');
-                        return `"${String(cell).replace(/"/g, '""')}"`;
-                    }).join(',');
-                });
-                const csvBlob = new Blob(['\uFEFF' + [headerRow, ...dataRows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(csvBlob);
-                link.download = `${filename}.csv`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            }
-            window.showSnackbar("CSV exported successfully!");
-            if (typeof bootstrap !== 'undefined' && customExportModal) {
-                const modalInstance = bootstrap.Modal.getInstance(customExportModal);
-                if (modalInstance) modalInstance.hide();
-            }
-            return;
-        }
-
-        // XLSX Export
-        if (typeof XLSX !== 'undefined') {
-            const excelHeaders = headers.map(h => formatKeyLabel(h));
-            const ws = XLSX.utils.json_to_sheet(exportData, { header: excelHeaders });
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Student Data");
-            XLSX.writeFile(wb, `${filename}.xlsx`);
-            window.showSnackbar("Excel (.xlsx) exported successfully!");
-        } else {
-            window.showSnackbar("Excel library is loading. Exported as CSV instead.");
-            const headerRow = headers.map(h => `"${String(formatKeyLabel(h)).replace(/"/g, '""')}"`).join(',');
-            const dataRows = exportData.map(r => {
-                return headers.map(h => {
-                    const lbl = formatKeyLabel(h);
-                    const cell = r[lbl] !== undefined ? r[lbl] : (r[h] !== undefined ? r[h] : '');
-                    return `"${String(cell).replace(/"/g, '""')}"`;
-                }).join(',');
-            });
-            const csvBlob = new Blob(['\uFEFF' + [headerRow, ...dataRows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(csvBlob);
-            link.download = `${filename}.csv`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-
-        if (typeof bootstrap !== 'undefined' && customExportModal) {
-            const modalInstance = bootstrap.Modal.getInstance(customExportModal);
-            if (modalInstance) modalInstance.hide();
-        }
-    });
-}
-}
-
-// Handle Bulk Upload Students
-const studentUploadForm = document.getElementById('studentUploadForm');
-if (studentUploadForm) {
-    studentUploadForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const fileInput = document.getElementById('studentFileInput');
-        if (!fileInput.files[0]) {
-            window.showSnackbar("Please select a file to upload.");
-            return;
-        }
-
-        const submitBtn = studentUploadForm.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
-
-        const file = fileInput.files[0];
-        const courseSelect = document.getElementById('bulkStudentCourse');
-        const yearInput = document.getElementById('bulkStudentYear');
-        const defaultCourse = courseSelect ? courseSelect.value : '';
-        const defaultYear = yearInput ? yearInput.value : '';
-
-        const reader = new FileReader();
-        reader.onload = async function (event) {
-            try {
-                const data = new Uint8Array(event.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const sheetName = workbook.SheetNames[0];
-                const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-
-                if (!jsonData || jsonData.length === 0) {
-                    window.showSnackbar("The uploaded file does not contain any student records.");
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = 'Upload & Process';
-                    return;
-                }
-
-                // Prompt user: Overwrite or Add?
-                const uploadMode = await window.askUploadMode({ type: 'Students', count: jsonData.length });
-                if (!uploadMode) {
-                    window.showSnackbar("Student upload cancelled.");
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = 'Upload & Process';
-                    return;
-                }
-
-                let db = JSON.parse(localStorage.getItem('anwariyya_students_db')) || [];
-                if (uploadMode === 'overwrite') {
-                    if (defaultCourse && defaultYear) {
-                        db = db.filter(s => !(s.Course === defaultCourse && String(s.CurrentYear) === String(defaultYear)));
-                    } else if (defaultCourse) {
-                        db = db.filter(s => s.Course !== defaultCourse);
-                    } else {
-                        db = []; // Wipes entire students DB to be replaced by new file
-                    }
-                }
-
-                let addedCount = 0;
-                let updatedCount = 0;
-                const failedStudentsList = [];
-
-                // --- Smart Header Mapper ---
-                // Maps various possible user-input header names to a standardized internal key.
-                const headerMap = {
-                    Name: ['full name', 'studentname', 'name'],
-                    CurrentYear: ['current year', 'year'],
-                    Password: ['login password', 'password', 'pin'],
-                    houseName: ['house name'],
-                    FatherName: ["father's name", 'fathername'],
-                    fatherOccupation: ["father's occupation", 'fatheroccupation'],
-                    motherName: ["mother's name", 'mothername'],
-                    Address: ['permanent address', 'address'],
-                    pincode: ['pincode'],
-                    Contact: ['mobile number', 'contact', 'phone'],
-                    Email: ['email address', 'email'],
-                    DOB: ['date of birth', 'dob'],
-                    age: ['age'],
-                    aadhar: ['aadhar number', 'aadhar'],
-                    madrasa5Name: ['madrasa 5 name'],
-                    madrasa5RegNo: ['madrasa 5 reg no'],
-                    madrasa5Mark: ['madrasa 5 mark'],
-                    madrasa5Year: ['madrasa 5 year'],
-                    madrasa7Name: ['madrasa 7 name'],
-                    madrasa7RegNo: ['madrasa 7 reg no'],
-                    madrasa7Mark: ['madrasa 7 mark'],
-                    madrasa7Year: ['madrasa 7 year'],
-                    schoolName: ['school name'],
-                    darsName: ['dars name'],
-                    usthathName: ['usthath name'],
-                    learnedKithabs: ['learned kithabs'],
-                    physicalEducation: ['physical education']
-                };
-
-                jsonData.forEach(row => {
-                    // Clean up column headers by trimming spaces
-                    const cleanRow = {};
-                    for (let k in row) {
-                        cleanRow[k.trim()] = row[k];
-                    }
-
-                    const newStudent = { ...cleanRow };
-
-                    // Automatically map headers from the file to the student object
-                    for (const key in cleanRow) {
-                        const lowerKey = key.toLowerCase();
-                        for (const standardKey in headerMap) {
-                            if (headerMap[standardKey].includes(lowerKey)) {
-                                newStudent[standardKey] = cleanRow[key];
-                                break;
+                        if (format === 'pdf') {
+                            row[header] = val;
+                        } else {
+                            const lbl = formatKeyLabel(header);
+                            if (header === 'photo' || header === 'Photo') {
+                                if (val && typeof val === 'string' && val.length > 32000) {
+                                    row[lbl] = val.substring(0, 32000);
+                                } else {
+                                    row[lbl] = val || 'No Photo';
+                                }
+                            } else {
+                                row[lbl] = val !== undefined && val !== null ? val : '';
                             }
                         }
+                    });
+                    return row;
+                });
+
+                if (format === 'pdf') {
+                    exportCustomDataToPdf(headers, exportData, filename);
+                    window.showSnackbar("PDF export generated for printing/saving successfully!");
+                    if (typeof bootstrap !== 'undefined' && customExportModal) {
+                        const modalInstance = bootstrap.Modal.getInstance(customExportModal);
+                        if (modalInstance) modalInstance.hide();
+                    }
+                    return;
+                }
+
+                if (format === 'csv') {
+                    if (typeof XLSX !== 'undefined') {
+                        const excelHeaders = headers.map(h => formatKeyLabel(h));
+                        const ws = XLSX.utils.json_to_sheet(exportData, { header: excelHeaders });
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, "Student Data");
+                        XLSX.writeFile(wb, `${filename}.csv`, { bookType: 'csv' });
+                    } else {
+                        // Pure JS CSV fallback
+                        const headerRow = headers.map(h => `"${String(formatKeyLabel(h)).replace(/"/g, '""')}"`).join(',');
+                        const dataRows = exportData.map(r => {
+                            return headers.map(h => {
+                                const lbl = formatKeyLabel(h);
+                                const cell = r[lbl] !== undefined ? r[lbl] : (r[h] !== undefined ? r[h] : '');
+                                return `"${String(cell).replace(/"/g, '""')}"`;
+                            }).join(',');
+                        });
+                        const csvBlob = new Blob(['\uFEFF' + [headerRow, ...dataRows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(csvBlob);
+                        link.download = `${filename}.csv`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+                    window.showSnackbar("CSV exported successfully!");
+                    if (typeof bootstrap !== 'undefined' && customExportModal) {
+                        const modalInstance = bootstrap.Modal.getInstance(customExportModal);
+                        if (modalInstance) modalInstance.hide();
+                    }
+                    return;
+                }
+
+                // XLSX Export
+                if (typeof XLSX !== 'undefined') {
+                    const excelHeaders = headers.map(h => formatKeyLabel(h));
+                    const ws = XLSX.utils.json_to_sheet(exportData, { header: excelHeaders });
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, "Student Data");
+                    XLSX.writeFile(wb, `${filename}.xlsx`);
+                    window.showSnackbar("Excel (.xlsx) exported successfully!");
+                } else {
+                    window.showSnackbar("Excel library is loading. Exported as CSV instead.");
+                    const headerRow = headers.map(h => `"${String(formatKeyLabel(h)).replace(/"/g, '""')}"`).join(',');
+                    const dataRows = exportData.map(r => {
+                        return headers.map(h => {
+                            const lbl = formatKeyLabel(h);
+                            const cell = r[lbl] !== undefined ? r[lbl] : (r[h] !== undefined ? r[h] : '');
+                            return `"${String(cell).replace(/"/g, '""')}"`;
+                        }).join(',');
+                    });
+                    const csvBlob = new Blob(['\uFEFF' + [headerRow, ...dataRows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(csvBlob);
+                    link.download = `${filename}.csv`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+
+                if (typeof bootstrap !== 'undefined' && customExportModal) {
+                    const modalInstance = bootstrap.Modal.getInstance(customExportModal);
+                    if (modalInstance) modalInstance.hide();
+                }
+            });
+        }
+    }
+
+    // Handle Bulk Upload Students
+    const studentUploadForm = document.getElementById('studentUploadForm');
+    if (studentUploadForm) {
+        studentUploadForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('studentFileInput');
+            if (!fileInput.files[0]) {
+                window.showSnackbar("Please select a file to upload.");
+                return;
+            }
+
+            const submitBtn = studentUploadForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+
+            const file = fileInput.files[0];
+            const courseSelect = document.getElementById('bulkStudentCourse');
+            const yearInput = document.getElementById('bulkStudentYear');
+            const defaultCourse = courseSelect ? courseSelect.value : '';
+            const defaultYear = yearInput ? yearInput.value : '';
+
+            const reader = new FileReader();
+            reader.onload = async function (event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+
+                    if (!jsonData || jsonData.length === 0) {
+                        window.showSnackbar("The uploaded file does not contain any student records.");
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = 'Upload & Process';
+                        return;
                     }
 
-                    const enrollNo = getStudentProp(newStudent, ['EnrollNo', 'Enrollment Number', 'Enroll No', 'Enroll No.', 'enrollNo']);
-                    if (!enrollNo) return;
+                    // Prompt user: Overwrite or Add?
+                    const uploadMode = await window.askUploadMode({ type: 'Students', count: jsonData.length });
+                    if (!uploadMode) {
+                        window.showSnackbar("Student upload cancelled.");
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = 'Upload & Process';
+                        return;
+                    }
 
-                    if (defaultCourse && !newStudent.Course) newStudent.Course = defaultCourse;
-                    if (defaultYear && !newStudent.CurrentYear) newStudent.CurrentYear = parseInt(defaultYear);
-                    if (!newStudent.Status) newStudent.Status = 'Active';
-                    if (!newStudent.Password) newStudent.Password = newStudent.DOB || newStudent.dob || '123456';
-
+                    let db = JSON.parse(localStorage.getItem('anwariyya_students_db')) || [];
                     if (uploadMode === 'overwrite') {
-                        newStudent.EnrollNo = enrollNo;
-                        db.push(newStudent);
-                        addedCount++;
-                    } else {
-                        const existingIndex = db.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo'])).trim() === String(enrollNo).trim());
-                        if (existingIndex > -1) {
-                            db[existingIndex] = { ...db[existingIndex], ...newStudent };
-                            db[existingIndex].EnrollNo = getStudentProp(db[existingIndex], ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']);
-                            updatedCount++;
+                        if (defaultCourse && defaultYear) {
+                            db = db.filter(s => !(s.Course === defaultCourse && String(s.CurrentYear) === String(defaultYear)));
+                        } else if (defaultCourse) {
+                            db = db.filter(s => s.Course !== defaultCourse);
                         } else {
+                            db = []; // Wipes entire students DB to be replaced by new file
+                        }
+                    }
+
+                    let addedCount = 0;
+                    let updatedCount = 0;
+                    const failedStudentsList = [];
+
+                    // --- Smart Header Mapper ---
+                    // Maps various possible user-input header names to a standardized internal key.
+                    const headerMap = {
+                        Name: ['full name', 'studentname', 'name'],
+                        CurrentYear: ['current year', 'year'],
+                        Password: ['login password', 'password', 'pin'],
+                        houseName: ['house name'],
+                        FatherName: ["father's name", 'fathername'],
+                        fatherOccupation: ["father's occupation", 'fatheroccupation'],
+                        motherName: ["mother's name", 'mothername'],
+                        Address: ['permanent address', 'address'],
+                        pincode: ['pincode'],
+                        Contact: ['mobile number', 'contact', 'phone'],
+                        Email: ['email address', 'email'],
+                        DOB: ['date of birth', 'dob'],
+                        age: ['age'],
+                        aadhar: ['aadhar number', 'aadhar'],
+                        madrasa5Name: ['madrasa 5 name'],
+                        madrasa5RegNo: ['madrasa 5 reg no'],
+                        madrasa5Mark: ['madrasa 5 mark'],
+                        madrasa5Year: ['madrasa 5 year'],
+                        madrasa7Name: ['madrasa 7 name'],
+                        madrasa7RegNo: ['madrasa 7 reg no'],
+                        madrasa7Mark: ['madrasa 7 mark'],
+                        madrasa7Year: ['madrasa 7 year'],
+                        schoolName: ['school name'],
+                        darsName: ['dars name'],
+                        usthathName: ['usthath name'],
+                        learnedKithabs: ['learned kithabs'],
+                        physicalEducation: ['physical education']
+                    };
+
+                    jsonData.forEach(row => {
+                        // Clean up column headers by trimming spaces
+                        const cleanRow = {};
+                        for (let k in row) {
+                            cleanRow[k.trim()] = row[k];
+                        }
+
+                        const newStudent = { ...cleanRow };
+
+                        // Automatically map headers from the file to the student object
+                        for (const key in cleanRow) {
+                            const lowerKey = key.toLowerCase();
+                            for (const standardKey in headerMap) {
+                                if (headerMap[standardKey].includes(lowerKey)) {
+                                    newStudent[standardKey] = cleanRow[key];
+                                    break;
+                                }
+                            }
+                        }
+
+                        const enrollNo = getStudentProp(newStudent, ['EnrollNo', 'Enrollment Number', 'Enroll No', 'Enroll No.', 'enrollNo']);
+                        if (!enrollNo) return;
+
+                        if (defaultCourse && !newStudent.Course) newStudent.Course = defaultCourse;
+                        if (defaultYear && !newStudent.CurrentYear) newStudent.CurrentYear = parseInt(defaultYear);
+                        if (!newStudent.Status) newStudent.Status = 'Active';
+                        if (!newStudent.Password) newStudent.Password = newStudent.DOB || newStudent.dob || '123456';
+
+                        if (uploadMode === 'overwrite') {
                             newStudent.EnrollNo = enrollNo;
                             db.push(newStudent);
                             addedCount++;
+                        } else {
+                            const existingIndex = db.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo'])).trim() === String(enrollNo).trim());
+                            if (existingIndex > -1) {
+                                db[existingIndex] = { ...db[existingIndex], ...newStudent };
+                                db[existingIndex].EnrollNo = getStudentProp(db[existingIndex], ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']);
+                                updatedCount++;
+                            } else {
+                                newStudent.EnrollNo = enrollNo;
+                                db.push(newStudent);
+                                addedCount++;
+                            }
                         }
-                    }
-                });
-
-                localStorage.setItem('anwariyya_students_db', JSON.stringify(db));
-
-                // Sync to backend server
-                try {
-                    await fetch(getApiUrl('/api/admin/sync'), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ students: db })
                     });
-                } catch (syncErr) {
-                    console.warn("Failed to sync students to server:", syncErr);
-                }
 
-                loadStudentsTable();
-                const modeText = uploadMode === 'overwrite' ? 'Overwritten' : 'Merged/Updated';
-                window.showSnackbar(`Student database ${modeText}! Added: ${addedCount}, Updated: ${updatedCount}. Total: ${db.length}.`);
-                const modal = bootstrap.Modal.getInstance(document.getElementById('uploadStudentsModal'));
-                if (modal) modal.hide();
-            } catch (err) {
-                console.error('File parsing error:', err);
-                window.showSnackbar("Failed to process Excel file. Ensure it is a valid format.");
-            }
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = 'Upload & Process';
-            studentUploadForm.reset();
-        };
+                    localStorage.setItem('anwariyya_students_db', JSON.stringify(db));
 
-        reader.onerror = function () {
-            window.showSnackbar("Failed to read the file.");
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = 'Upload & Process';
-        };
-
-        reader.readAsArrayBuffer(file);
-    });
-}
-
-// Handle Download Result Template
-const downloadResultTemplateBtn = document.getElementById('downloadResultTemplateBtn');
-if (downloadResultTemplateBtn) {
-    downloadResultTemplateBtn.addEventListener('click', () => {
-        const bulkCourse = document.getElementById('bulkResultCourse') ? document.getElementById('bulkResultCourse').value : '';
-        const bulkYear = document.getElementById('bulkResultYear') ? document.getElementById('bulkResultYear').value.trim() : '';
-
-        let subjectCols = ["Subject 1", "Subject 2", "Subject 3"];
-
-        if (bulkCourse && bulkYear) {
-            const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-            const mapping = mappings.find(m => m.course === bulkCourse && String(m.year).toLowerCase() === String(bulkYear).toLowerCase());
-            if (mapping && mapping.subjects && mapping.subjects.length > 0) {
-                subjectCols = mapping.subjects;
-            } else {
-                window.showSnackbar(`No subjects assigned for ${bulkCourse} Year ${bulkYear}. Downloading generic template.`);
-            }
-        } else {
-            window.showSnackbar("Tip: Select Course and Year first to get a tailored template.");
-        }
-
-        const headerRow = ["EnrollNo", "Name", ...subjectCols];
-
-        const ws_data = [headerRow];
-        const ws = XLSX.utils.aoa_to_sheet(ws_data);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Results Template");
-
-        const filename = (bulkCourse && bulkYear) ? `Results_Template_${bulkCourse}_${bulkYear}.xlsx` : "Results_Upload_Template.xlsx";
-        XLSX.writeFile(wb, filename);
-    });
-}
-
-// Handle Export Results Data
-const exportResultsDataBtn = document.getElementById('exportResultsDataBtn');
-if (exportResultsDataBtn) {
-    exportResultsDataBtn.addEventListener('click', () => {
-        const db = JSON.parse(localStorage.getItem('anwariyya_results_db')) || [];
-        if (db.length === 0) {
-            window.showSnackbar("No result data available to export.");
-            return;
-        }
-
-        const ws = XLSX.utils.json_to_sheet(db);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Results Data");
-
-        const dateStr = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `Anwariyya_Results_Export_${dateStr}.xlsx`);
-    });
-}
-
-// --- Result Upload Logic ---
-const resultUploadForm = document.getElementById('resultUploadForm');
-const resultFileInput = document.getElementById('resultFileInput');
-const uploadPreview = document.getElementById('uploadPreview');
-const previewTable = document.getElementById('previewTable');
-
-if (resultFileInput && uploadPreview && previewTable) {
-    resultFileInput.addEventListener('change', function (e) {
-        const file = e.target.files[0];
-        if (!file) {
-            uploadPreview.style.display = 'none';
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = function (event) {
-            try {
-                const data = new Uint8Array(event.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const sheetName = workbook.SheetNames[0];
-                const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-
-                if (jsonData.length === 0) {
-                    uploadPreview.style.display = 'none';
-                    return;
-                }
-
-                const headers = Object.keys(jsonData[0]);
-                let tableHTML = '<thead class="table-light"><tr>';
-                headers.forEach(h => tableHTML += `<th>${h}</th>`);
-                tableHTML += '</tr></thead><tbody>';
-
-                jsonData.slice(0, 5).forEach(row => {
-                    tableHTML += '<tr>';
-                    headers.forEach(h => tableHTML += `<td>${row[h] || ''}</td>`);
-                    tableHTML += '</tr>';
-                });
-                tableHTML += '</tbody>';
-
-                previewTable.innerHTML = tableHTML;
-                uploadPreview.style.display = 'block';
-            } catch (err) { console.error("Preview generation failed:", err); uploadPreview.style.display = 'none'; }
-        };
-        reader.readAsArrayBuffer(file);
-    });
-}
-
-if (resultUploadForm) {
-    resultUploadForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const fileInput = document.getElementById('resultFileInput');
-        const file = fileInput.files[0];
-        if (!file) {
-            window.showSnackbar("Please select a file to upload.");
-            return;
-        }
-
-        const submitBtn = resultUploadForm.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
-
-        const defaultCourse = document.getElementById('bulkResultCourse').value;
-        const defaultYear = document.getElementById('bulkResultYear').value;
-
-        const reader = new FileReader();
-        reader.onload = async function (event) {
-            try {
-                const data = new Uint8Array(event.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const sheetName = workbook.SheetNames[0];
-                const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-
-                if (!jsonData || jsonData.length === 0) {
-                    window.showSnackbar("The uploaded file does not contain any result records.");
-                    return;
-                }
-
-                // Prompt user: Overwrite or Add?
-                const uploadMode = await window.askUploadMode({ type: 'Exam Results', count: jsonData.length });
-                if (!uploadMode) {
-                    window.showSnackbar("Results upload cancelled.");
-                    return;
-                }
-
-                const res = await fetch(getApiUrl('/api/admin/data'));
-                const serverData = await res.json();
-                let db = serverData.results || [];
-                let studentsDb = serverData.students || [];
-                let progressCards = serverData.progressCards || {};
-
-                if (uploadMode === 'overwrite') {
-                    if (defaultCourse && defaultYear) {
-                        db = db.filter(r => !(String(r.Course || '').toLowerCase() === defaultCourse.toLowerCase() && String(r.CurrentYear || r.Year || '').toLowerCase() === String(defaultYear).toLowerCase()));
-                    } else if (defaultCourse) {
-                        db = db.filter(r => String(r.Course || '').toLowerCase() !== defaultCourse.toLowerCase());
-                    } else {
-                        db = []; // Wipes entire results DB to be replaced with new file
-                    }
-                }
-
-                let addedCount = 0;
-                let updatedCount = 0;
-                const failedStudentsList = [];
-
-                jsonData.forEach(row => {
-                    const enrollNo = getStudentProp(row, ['EnrollNo', 'Enrollment Number', 'Enroll No', 'Enroll No.']);
-                    if (!enrollNo) return;
-                    row.EnrollNo = enrollNo;
-
-                    if (defaultCourse && !row.Course) row.Course = defaultCourse;
-                    if (defaultYear && !row.CurrentYear) row.CurrentYear = defaultYear;
-
-                    // Freshly uploaded file is not edited yet
-                    row.isEdited = false;
-                    row.edited = false;
-                    row.editedSubjects = [];
-
-                    const isFailed = window.isResultFailed(row);
-                    const failedSubjects = window.getFailedSubjects(row);
-
-                    if (isFailed) {
-                        row.Status = 'Fail';
-                    } else if (!row.Status) {
-                        row.Status = 'Pass';
-                    }
-
-                    if (uploadMode === 'overwrite') {
-                        db.push(row);
-                        addedCount++;
-                    } else {
-                        const existingIndex = db.findIndex(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.'])).trim() === String(enrollNo).trim());
-                        if (existingIndex > -1) {
-                            db[existingIndex] = { ...db[existingIndex], ...row };
-                            updatedCount++;
-                        } else {
-                            db.push(row);
-                            addedCount++;
-                        }
-                    }
-
-                    // Permanently record each uploaded result into student's Progress Card (NEVER deleted!)
-                    const cleanEnroll = String(enrollNo).trim().toLowerCase();
-                    const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
-                    const cardYear = String(row.CurrentYear || row.Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
-                    const progressCardRecord = { ...row, savedToProgressCardAt: new Date().toISOString() };
-
-                    if (sIndex > -1) {
-                        if (isFailed) {
-                            studentsDb[sIndex].Status = 'Failed';
-                        } else if (String(studentsDb[sIndex].Status || '').toLowerCase() === 'failed') {
-                            studentsDb[sIndex].Status = 'Active';
-                        }
-
-                        if (!Array.isArray(studentsDb[sIndex].progressCard)) {
-                            studentsDb[sIndex].progressCard = [];
-                        }
-                        const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                        if (existingIdx > -1) {
-                            studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...progressCardRecord };
-                        } else {
-                            studentsDb[sIndex].progressCard.push(progressCardRecord);
-                        }
-                    }
-
-                    if (isFailed) {
-                        const studentName = (sIndex > -1 ? studentsDb[sIndex].Name : null) || row.Name || row['Full Name'] || 'Unknown';
-                        const studentCourse = (sIndex > -1 ? studentsDb[sIndex].Course : null) || row.Course || defaultCourse || '-';
-                        const studentContact = (sIndex > -1 ? (studentsDb[sIndex].Contact || studentsDb[sIndex].Phone) : null) || row.Contact || row.Phone || '-';
-                        failedStudentsList.push({
-                            EnrollNo: enrollNo,
-                            Name: studentName,
-                            Course: studentCourse,
-                            Year: cardYear,
-                            Contact: studentContact,
-                            FailedSubjects: failedSubjects,
-                            rawResult: row
+                    // Sync to backend server
+                    try {
+                        await fetch(getApiUrl('/api/admin/sync'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ students: db })
                         });
+                    } catch (syncErr) {
+                        console.warn("Failed to sync students to server:", syncErr);
                     }
 
-                    if (!progressCards[cleanEnroll]) progressCards[cleanEnroll] = [];
-                    const pcIdx = progressCards[cleanEnroll].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                    if (pcIdx > -1) {
-                        progressCards[cleanEnroll][pcIdx] = { ...progressCards[cleanEnroll][pcIdx], ...progressCardRecord };
-                    } else {
-                        progressCards[cleanEnroll].push(progressCardRecord);
-                    }
-                });
-
-                // Sync uploaded results and permanently saved student progress cards to backend server
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ results: db, students: studentsDb, progressCards: progressCards })
-                });
-                sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(studentsDb));
-                sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(db));
-
-                updateResultsCount();
-                loadResultsTable(true);
-                if (typeof loadStudentsTable === 'function') {
                     loadStudentsTable();
+                    const modeText = uploadMode === 'overwrite' ? 'Overwritten' : 'Merged/Updated';
+                    window.showSnackbar(`Student database ${modeText}! Added: ${addedCount}, Updated: ${updatedCount}. Total: ${db.length}.`);
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('uploadStudentsModal'));
+                    if (modal) modal.hide();
+                } catch (err) {
+                    console.error('File parsing error:', err);
+                    window.showSnackbar("Failed to process Excel file. Ensure it is a valid format.");
                 }
-                const modeText = uploadMode === 'overwrite' ? 'Overwritten' : 'Merged/Updated';
-
-                // Automatically list failed students if any found
-                if (failedStudentsList.length > 0) {
-                    window.openFailedStudentsModal(failedStudentsList);
-                    window.showSnackbar(`Results database published (${modeText})! ⚠️ ${failedStudentsList.length} student(s) failed and are listed in the report.`);
-                } else {
-                    window.showSnackbar(`Results database published (${modeText})! All ${jsonData.length} students have passed (0 failures) 🎉`);
-                }
-            } catch (err) {
-                console.error('Result file parsing error:', err);
-                window.showSnackbar("Failed to process file. Ensure it is a valid Excel or CSV format.");
-            } finally {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Process & Publish Database';
-                resultUploadForm.reset();
-                const preview = document.getElementById('uploadPreview');
-                if (preview) preview.style.display = 'none';
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    });
-}
+                submitBtn.innerHTML = 'Upload & Process';
+                studentUploadForm.reset();
+            };
 
-// --- Delete Class Results Logic ---
-const deleteResultsForm = document.getElementById('deleteResultsForm');
-if (deleteResultsForm) {
-    deleteResultsForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
+            reader.onerror = function () {
+                window.showSnackbar("Failed to read the file.");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Upload & Process';
+            };
 
-        const courseToDelete = document.getElementById('deleteResultCourse').value;
-        const yearToDelete = document.getElementById('deleteResultYear').value;
-
-        if (!courseToDelete) return;
-
-        if (!confirm(`Are you sure you want to delete published results for ${courseToDelete}${yearToDelete ? ' Year ' + yearToDelete : ' (All Years)'}?\n\nThis will remove them from the public Home Page search ("No result uploaded"). Results will permanently remain safe in students' Progress Cards.`)) {
-            return;
-        }
-
-        try {
-            const res = await fetch(getApiUrl('/api/admin/data'));
-            const serverData = await res.json();
-            let resultsDB = serverData.results || [];
-            const initialLength = resultsDB.length;
-
-            resultsDB = resultsDB.filter(row => {
-                const rowCourse = String(row.Course || row.class || row.Class || '').toLowerCase();
-                const rowYear = String(row.CurrentYear || row.Year || row.year || row.CurrentClass || row.Class || '').toLowerCase();
-
-                const courseMatch = rowCourse === courseToDelete.toLowerCase();
-                const yearMatch = yearToDelete ? rowYear === String(yearToDelete).toLowerCase() : true;
-
-                return !(courseMatch && yearMatch); // Exclude matching rows
-            });
-
-            const deletedCount = initialLength - resultsDB.length;
-
-            if (deletedCount > 0) {
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ results: resultsDB })
-                });
-                updateResultsCount();
-                loadResultsTable(true);
-                window.showSnackbar(`Deleted ${deletedCount} result(s) for ${courseToDelete}.`);
-            } else {
-                window.showSnackbar(`No matching results found for ${courseToDelete}.`);
-            }
-        } catch (err) {
-            window.showSnackbar(`Failed to delete results: ${err.message}`);
-        }
-
-        deleteResultsForm.reset();
-    });
-}
-
-// --- Direct / Manual Result Entry Feature ---
-function initManualResultEntry() {
-    const manualResultForm = document.getElementById('manualResultForm');
-    const studentSelect = document.getElementById('manualResultStudentSelect');
-    const enrollInput = document.getElementById('manualResultEnrollNo');
-    const nameInput = document.getElementById('manualResultStudentName');
-    const courseSelect = document.getElementById('manualResultCourse');
-    const yearInput = document.getElementById('manualResultYear');
-    const rankInput = document.getElementById('manualResultRank');
-    const subjectsBody = document.getElementById('manualResultSubjectsBody');
-    const addSubjectBtn = document.getElementById('manualResultAddSubjectRowBtn');
-    const loadDefaultSubjectsBtn = document.getElementById('manualResultLoadDefaultSubjectsBtn');
-    const resetFormBtn = document.getElementById('manualResultResetFormBtn');
-    const saveAndNextBtn = document.getElementById('manualResultSaveAndNextBtn');
-    const modeBadge = document.getElementById('manualResultModeBadge');
-    const totalDisplay = document.getElementById('manualResultTotalDisplay');
-    const percentageDisplay = document.getElementById('manualResultPercentageDisplay');
-    const statusBadge = document.getElementById('manualResultStatusBadge');
-    const failedCountDisplay = document.getElementById('manualResultFailedCountDisplay');
-
-    if (!manualResultForm || !subjectsBody) return;
-
-    // Populate student dropdown from cache or API
-    async function populateStudentDropdown() {
-        if (!studentSelect) return;
-        try {
-            let students = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache'));
-            if (!students || students.length === 0) {
-                const res = await fetch(getApiUrl('/api/admin/data'));
-                const data = await res.json();
-                students = data.students || [];
-                sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(students));
-            }
-
-            const currentVal = studentSelect.value;
-            studentSelect.innerHTML = '<option value="">-- Choose Enrolled Student (or Type Details Below) --</option>';
-            students.forEach(s => {
-                const enroll = getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '';
-                const name = s.Name || s['Full Name'] || 'Student';
-                const course = s.Course || s.Class || '';
-                const year = s.CurrentYear || s.Year || '1';
-                if (enroll) {
-                    const opt = document.createElement('option');
-                    opt.value = enroll;
-                    opt.textContent = `${enroll} - ${name} (${course ? course + ' - ' : ''}Year ${year})`;
-                    opt.dataset.name = name;
-                    opt.dataset.course = course;
-                    opt.dataset.year = year;
-                    studentSelect.appendChild(opt);
-                }
-            });
-            if (currentVal) studentSelect.value = currentVal;
-        } catch (err) {
-            console.error('Failed to populate student select for manual results:', err);
-        }
-    }
-
-    populateStudentDropdown();
-    const manualTabBtn = document.getElementById('tab-result-manual-mode');
-    if (manualTabBtn) {
-        manualTabBtn.addEventListener('shown.bs.tab', () => {
-            populateStudentDropdown();
+            reader.readAsArrayBuffer(file);
         });
     }
 
-    // Add Subject Row Helper
-    function addSubjectRow(name = '', maxMarks = 100, mark = '') {
-        const tr = document.createElement('tr');
-        const rowIndex = (subjectsBody && subjectsBody.children) ? subjectsBody.children.length + 1 : 1;
-        tr.innerHTML = `
+    // Handle Download Result Template
+    const downloadResultTemplateBtn = document.getElementById('downloadResultTemplateBtn');
+    if (downloadResultTemplateBtn) {
+        downloadResultTemplateBtn.addEventListener('click', () => {
+            const bulkCourse = document.getElementById('bulkResultCourse') ? document.getElementById('bulkResultCourse').value : '';
+            const bulkYear = document.getElementById('bulkResultYear') ? document.getElementById('bulkResultYear').value.trim() : '';
+
+            let subjectCols = ["Subject 1", "Subject 2", "Subject 3"];
+
+            if (bulkCourse && bulkYear) {
+                const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+                const mapping = mappings.find(m => m.course === bulkCourse && String(m.year).toLowerCase() === String(bulkYear).toLowerCase());
+                if (mapping && mapping.subjects && mapping.subjects.length > 0) {
+                    subjectCols = mapping.subjects;
+                } else {
+                    window.showSnackbar(`No subjects assigned for ${bulkCourse} Year ${bulkYear}. Downloading generic template.`);
+                }
+            } else {
+                window.showSnackbar("Tip: Select Course and Year first to get a tailored template.");
+            }
+
+            const headerRow = ["EnrollNo", "Name", ...subjectCols];
+
+            const ws_data = [headerRow];
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Results Template");
+
+            const filename = (bulkCourse && bulkYear) ? `Results_Template_${bulkCourse}_${bulkYear}.xlsx` : "Results_Upload_Template.xlsx";
+            XLSX.writeFile(wb, filename);
+        });
+    }
+
+    // Handle Export Results Data
+    const exportResultsDataBtn = document.getElementById('exportResultsDataBtn');
+    if (exportResultsDataBtn) {
+        exportResultsDataBtn.addEventListener('click', () => {
+            const db = JSON.parse(localStorage.getItem('anwariyya_results_db')) || [];
+            if (db.length === 0) {
+                window.showSnackbar("No result data available to export.");
+                return;
+            }
+
+            const ws = XLSX.utils.json_to_sheet(db);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Results Data");
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `Anwariyya_Results_Export_${dateStr}.xlsx`);
+        });
+    }
+
+    // --- Result Upload Logic ---
+    const resultUploadForm = document.getElementById('resultUploadForm');
+    const resultFileInput = document.getElementById('resultFileInput');
+    const uploadPreview = document.getElementById('uploadPreview');
+    const previewTable = document.getElementById('previewTable');
+
+    if (resultFileInput && uploadPreview && previewTable) {
+        resultFileInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) {
+                uploadPreview.style.display = 'none';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+
+                    if (jsonData.length === 0) {
+                        uploadPreview.style.display = 'none';
+                        return;
+                    }
+
+                    const headers = Object.keys(jsonData[0]);
+                    let tableHTML = '<thead class="table-light"><tr>';
+                    headers.forEach(h => tableHTML += `<th>${h}</th>`);
+                    tableHTML += '</tr></thead><tbody>';
+
+                    jsonData.slice(0, 5).forEach(row => {
+                        tableHTML += '<tr>';
+                        headers.forEach(h => tableHTML += `<td>${row[h] || ''}</td>`);
+                        tableHTML += '</tr>';
+                    });
+                    tableHTML += '</tbody>';
+
+                    previewTable.innerHTML = tableHTML;
+                    uploadPreview.style.display = 'block';
+                } catch (err) { console.error("Preview generation failed:", err); uploadPreview.style.display = 'none'; }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    if (resultUploadForm) {
+        resultUploadForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('resultFileInput');
+            const file = fileInput.files[0];
+            if (!file) {
+                window.showSnackbar("Please select a file to upload.");
+                return;
+            }
+
+            const submitBtn = resultUploadForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+
+            const defaultCourse = document.getElementById('bulkResultCourse').value;
+            const defaultYear = document.getElementById('bulkResultYear').value;
+
+            const reader = new FileReader();
+            reader.onload = async function (event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+
+                    if (!jsonData || jsonData.length === 0) {
+                        window.showSnackbar("The uploaded file does not contain any result records.");
+                        return;
+                    }
+
+                    // Prompt user: Overwrite or Add?
+                    const uploadMode = await window.askUploadMode({ type: 'Exam Results', count: jsonData.length });
+                    if (!uploadMode) {
+                        window.showSnackbar("Results upload cancelled.");
+                        return;
+                    }
+
+                    const res = await fetch(getApiUrl('/api/admin/data'));
+                    const serverData = await res.json();
+                    let db = serverData.results || [];
+                    let studentsDb = serverData.students || [];
+                    let progressCards = serverData.progressCards || {};
+
+                    if (uploadMode === 'overwrite') {
+                        if (defaultCourse && defaultYear) {
+                            db = db.filter(r => !(String(r.Course || '').toLowerCase() === defaultCourse.toLowerCase() && String(r.CurrentYear || r.Year || '').toLowerCase() === String(defaultYear).toLowerCase()));
+                        } else if (defaultCourse) {
+                            db = db.filter(r => String(r.Course || '').toLowerCase() !== defaultCourse.toLowerCase());
+                        } else {
+                            db = []; // Wipes entire results DB to be replaced with new file
+                        }
+                    }
+
+                    let addedCount = 0;
+                    let updatedCount = 0;
+                    const failedStudentsList = [];
+
+                    jsonData.forEach(row => {
+                        const enrollNo = getStudentProp(row, ['EnrollNo', 'Enrollment Number', 'Enroll No', 'Enroll No.']);
+                        if (!enrollNo) return;
+                        row.EnrollNo = enrollNo;
+
+                        if (defaultCourse && !row.Course) row.Course = defaultCourse;
+                        if (defaultYear && !row.CurrentYear) row.CurrentYear = defaultYear;
+
+                        // Freshly uploaded file is not edited yet
+                        row.isEdited = false;
+                        row.edited = false;
+                        row.editedSubjects = [];
+
+                        const isFailed = window.isResultFailed(row);
+                        const failedSubjects = window.getFailedSubjects(row);
+
+                        if (isFailed) {
+                            row.Status = 'Fail';
+                        } else if (!row.Status) {
+                            row.Status = 'Pass';
+                        }
+
+                        if (uploadMode === 'overwrite') {
+                            db.push(row);
+                            addedCount++;
+                        } else {
+                            const existingIndex = db.findIndex(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.'])).trim() === String(enrollNo).trim());
+                            if (existingIndex > -1) {
+                                db[existingIndex] = { ...db[existingIndex], ...row };
+                                updatedCount++;
+                            } else {
+                                db.push(row);
+                                addedCount++;
+                            }
+                        }
+
+                        // Permanently record each uploaded result into student's Progress Card (NEVER deleted!)
+                        const cleanEnroll = String(enrollNo).trim().toLowerCase();
+                        const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
+                        const cardYear = String(row.CurrentYear || row.Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
+                        const progressCardRecord = { ...row, savedToProgressCardAt: new Date().toISOString() };
+
+                        if (sIndex > -1) {
+                            if (isFailed) {
+                                studentsDb[sIndex].Status = 'Failed';
+                            } else if (String(studentsDb[sIndex].Status || '').toLowerCase() === 'failed') {
+                                studentsDb[sIndex].Status = 'Active';
+                            }
+
+                            if (!Array.isArray(studentsDb[sIndex].progressCard)) {
+                                studentsDb[sIndex].progressCard = [];
+                            }
+                            const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                            if (existingIdx > -1) {
+                                studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...progressCardRecord };
+                            } else {
+                                studentsDb[sIndex].progressCard.push(progressCardRecord);
+                            }
+                        }
+
+                        if (isFailed) {
+                            const studentName = (sIndex > -1 ? studentsDb[sIndex].Name : null) || row.Name || row['Full Name'] || 'Unknown';
+                            const studentCourse = (sIndex > -1 ? studentsDb[sIndex].Course : null) || row.Course || defaultCourse || '-';
+                            const studentContact = (sIndex > -1 ? (studentsDb[sIndex].Contact || studentsDb[sIndex].Phone) : null) || row.Contact || row.Phone || '-';
+                            failedStudentsList.push({
+                                EnrollNo: enrollNo,
+                                Name: studentName,
+                                Course: studentCourse,
+                                Year: cardYear,
+                                Contact: studentContact,
+                                FailedSubjects: failedSubjects,
+                                rawResult: row
+                            });
+                        }
+
+                        if (!progressCards[cleanEnroll]) progressCards[cleanEnroll] = [];
+                        const pcIdx = progressCards[cleanEnroll].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                        if (pcIdx > -1) {
+                            progressCards[cleanEnroll][pcIdx] = { ...progressCards[cleanEnroll][pcIdx], ...progressCardRecord };
+                        } else {
+                            progressCards[cleanEnroll].push(progressCardRecord);
+                        }
+                    });
+
+                    // Sync uploaded results and permanently saved student progress cards to backend server
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ results: db, students: studentsDb, progressCards: progressCards })
+                    });
+                    sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(studentsDb));
+                    sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(db));
+
+                    updateResultsCount();
+                    loadResultsTable(true);
+                    if (typeof loadStudentsTable === 'function') {
+                        loadStudentsTable();
+                    }
+                    const modeText = uploadMode === 'overwrite' ? 'Overwritten' : 'Merged/Updated';
+
+                    // Automatically list failed students if any found
+                    if (failedStudentsList.length > 0) {
+                        window.openFailedStudentsModal(failedStudentsList);
+                        window.showSnackbar(`Results database published (${modeText})! ⚠️ ${failedStudentsList.length} student(s) failed and are listed in the report.`);
+                    } else {
+                        window.showSnackbar(`Results database published (${modeText})! All ${jsonData.length} students have passed (0 failures) 🎉`);
+                    }
+                } catch (err) {
+                    console.error('Result file parsing error:', err);
+                    window.showSnackbar("Failed to process file. Ensure it is a valid Excel or CSV format.");
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Process & Publish Database';
+                    resultUploadForm.reset();
+                    const preview = document.getElementById('uploadPreview');
+                    if (preview) preview.style.display = 'none';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    // --- Delete Class Results Logic ---
+    const deleteResultsForm = document.getElementById('deleteResultsForm');
+    if (deleteResultsForm) {
+        deleteResultsForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const courseToDelete = document.getElementById('deleteResultCourse').value;
+            const yearToDelete = document.getElementById('deleteResultYear').value;
+
+            if (!courseToDelete) return;
+
+            if (!confirm(`Are you sure you want to delete published results for ${courseToDelete}${yearToDelete ? ' Year ' + yearToDelete : ' (All Years)'}?\n\nThis will remove them from the public Home Page search ("No result uploaded"). Results will permanently remain safe in students' Progress Cards.`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(getApiUrl('/api/admin/data'));
+                const serverData = await res.json();
+                let resultsDB = serverData.results || [];
+                const initialLength = resultsDB.length;
+
+                resultsDB = resultsDB.filter(row => {
+                    const rowCourse = String(row.Course || row.class || row.Class || '').toLowerCase();
+                    const rowYear = String(row.CurrentYear || row.Year || row.year || row.CurrentClass || row.Class || '').toLowerCase();
+
+                    const courseMatch = rowCourse === courseToDelete.toLowerCase();
+                    const yearMatch = yearToDelete ? rowYear === String(yearToDelete).toLowerCase() : true;
+
+                    return !(courseMatch && yearMatch); // Exclude matching rows
+                });
+
+                const deletedCount = initialLength - resultsDB.length;
+
+                if (deletedCount > 0) {
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ results: resultsDB })
+                    });
+                    updateResultsCount();
+                    loadResultsTable(true);
+                    window.showSnackbar(`Deleted ${deletedCount} result(s) for ${courseToDelete}.`);
+                } else {
+                    window.showSnackbar(`No matching results found for ${courseToDelete}.`);
+                }
+            } catch (err) {
+                window.showSnackbar(`Failed to delete results: ${err.message}`);
+            }
+
+            deleteResultsForm.reset();
+        });
+    }
+
+    // --- Direct / Manual Result Entry Feature ---
+    function initManualResultEntry() {
+        const manualResultForm = document.getElementById('manualResultForm');
+        const studentSelect = document.getElementById('manualResultStudentSelect');
+        const enrollInput = document.getElementById('manualResultEnrollNo');
+        const nameInput = document.getElementById('manualResultStudentName');
+        const courseSelect = document.getElementById('manualResultCourse');
+        const yearInput = document.getElementById('manualResultYear');
+        const rankInput = document.getElementById('manualResultRank');
+        const subjectsBody = document.getElementById('manualResultSubjectsBody');
+        const addSubjectBtn = document.getElementById('manualResultAddSubjectRowBtn');
+        const loadDefaultSubjectsBtn = document.getElementById('manualResultLoadDefaultSubjectsBtn');
+        const resetFormBtn = document.getElementById('manualResultResetFormBtn');
+        const saveAndNextBtn = document.getElementById('manualResultSaveAndNextBtn');
+        const modeBadge = document.getElementById('manualResultModeBadge');
+        const totalDisplay = document.getElementById('manualResultTotalDisplay');
+        const percentageDisplay = document.getElementById('manualResultPercentageDisplay');
+        const statusBadge = document.getElementById('manualResultStatusBadge');
+        const failedCountDisplay = document.getElementById('manualResultFailedCountDisplay');
+
+        if (!manualResultForm || !subjectsBody) return;
+
+        // Populate student dropdown from cache or API
+        async function populateStudentDropdown() {
+            if (!studentSelect) return;
+            try {
+                let students = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache'));
+                if (!students || students.length === 0) {
+                    const res = await fetch(getApiUrl('/api/admin/data'));
+                    const data = await res.json();
+                    students = data.students || [];
+                    sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(students));
+                }
+
+                const currentVal = studentSelect.value;
+                studentSelect.innerHTML = '<option value="">-- Choose Enrolled Student (or Type Details Below) --</option>';
+                students.forEach(s => {
+                    const enroll = getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '';
+                    const name = s.Name || s['Full Name'] || 'Student';
+                    const course = s.Course || s.Class || '';
+                    const year = s.CurrentYear || s.Year || '1';
+                    if (enroll) {
+                        const opt = document.createElement('option');
+                        opt.value = enroll;
+                        opt.textContent = `${enroll} - ${name} (${course ? course + ' - ' : ''}Year ${year})`;
+                        opt.dataset.name = name;
+                        opt.dataset.course = course;
+                        opt.dataset.year = year;
+                        studentSelect.appendChild(opt);
+                    }
+                });
+                if (currentVal) studentSelect.value = currentVal;
+            } catch (err) {
+                console.error('Failed to populate student select for manual results:', err);
+            }
+        }
+
+        populateStudentDropdown();
+        const manualTabBtn = document.getElementById('tab-result-manual-mode');
+        if (manualTabBtn) {
+            manualTabBtn.addEventListener('shown.bs.tab', () => {
+                populateStudentDropdown();
+            });
+        }
+
+        // Add Subject Row Helper
+        function addSubjectRow(name = '', maxMarks = 100, mark = '') {
+            const tr = document.createElement('tr');
+            const rowIndex = (subjectsBody && subjectsBody.children) ? subjectsBody.children.length + 1 : 1;
+            tr.innerHTML = `
                 <td class="text-center fw-semibold text-muted sub-row-index">${rowIndex}</td>
                 <td>
                     <input type="text" class="form-control form-control-sm manual-sub-name" placeholder="Subject Name" value="${name}" required>
@@ -8009,536 +8013,524 @@ function initManualResultEntry() {
                 </td>
             `;
 
-        // Remove button
-        tr.querySelector('.manual-sub-remove').addEventListener('click', () => {
-            tr.remove();
+            // Remove button
+            tr.querySelector('.manual-sub-remove').addEventListener('click', () => {
+                tr.remove();
+                updateRowNumbers();
+                recalculateSummary();
+            });
+
+            // Live recalculation on typing
+            tr.querySelector('.manual-sub-mark').addEventListener('input', recalculateSummary);
+            tr.querySelector('.manual-sub-max').addEventListener('input', recalculateSummary);
+            tr.querySelector('.manual-sub-name').addEventListener('input', recalculateSummary);
+
+            subjectsBody.appendChild(tr);
             updateRowNumbers();
             recalculateSummary();
-        });
-
-        // Live recalculation on typing
-        tr.querySelector('.manual-sub-mark').addEventListener('input', recalculateSummary);
-        tr.querySelector('.manual-sub-max').addEventListener('input', recalculateSummary);
-        tr.querySelector('.manual-sub-name').addEventListener('input', recalculateSummary);
-
-        subjectsBody.appendChild(tr);
-        updateRowNumbers();
-        recalculateSummary();
-        return tr;
-    }
-
-    function updateRowNumbers() {
-        Array.from(subjectsBody.children).forEach((tr, idx) => {
-            const idxCell = tr.querySelector('.sub-row-index');
-            if (idxCell) idxCell.textContent = idx + 1;
-        });
-    }
-
-    // Auto-load Class Subjects for selected course & year
-    async function loadConfiguredSubjects(course, year) {
-        subjectsBody.innerHTML = '';
-        if (!course) {
-            ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'].forEach(s => addSubjectRow(s, 100, ''));
-            return;
+            return tr;
         }
 
-        let subjects = [];
-        if (typeof window.getSubjectsForCourseClass === 'function') {
-            try {
-                subjects = window.getSubjectsForCourseClass(course, year || '1') || [];
-            } catch (e) { }
-        }
-
-        if (!subjects || subjects.length === 0) {
-            const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-            const match = mappings.find(m => String(m.course || '').toLowerCase() === String(course).toLowerCase() && (!year || String(m.year || '') === String(year)));
-            if (match && match.subjects && match.subjects.length > 0) {
-                subjects = match.subjects;
-            }
-        }
-
-        if (!subjects || subjects.length === 0) {
-            const allResults = JSON.parse(sessionStorage.getItem('anwariyya_all_results_cache')) || [];
-            const matchRes = allResults.find(r => String(r.Course || r.course || r.Class || '').toLowerCase() === String(course).toLowerCase());
-            if (matchRes) {
-                const ignoredKeys = [
-                    'enrollno', 'enrollment number', 'enroll no', 'enroll no.',
-                    'name', 'full name', 'studentname',
-                    'course', 'class', 'year', 'currentyear',
-                    'status', 'rank', 'isedited', 'edited', 'editedsubjects',
-                    'savedtoprogresscardat', 'photo', '_id', 'id',
-                    'total', 'grandtotal', 'percentage', 'remarks'
-                ];
-                subjects = Object.keys(matchRes).filter(k => !ignoredKeys.includes(k.toLowerCase().trim()) && matchRes[k] !== undefined);
-            }
-        }
-
-        if (!subjects || subjects.length === 0) {
-            const pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-            if (pool.length > 0) subjects = pool.slice(0, 6);
-        }
-
-        if (!subjects || subjects.length === 0) {
-            subjects = ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'];
-        }
-
-        subjects.forEach(sub => addSubjectRow(sub, 100, ''));
-    }
-
-    // Live Summary Calculation
-    function recalculateSummary() {
-        let totalObtained = 0;
-        let totalMax = 0;
-        let hasAnyMark = false;
-        let failedSubjects = [];
-        let allValid = true;
-
-        const rows = Array.from(subjectsBody.querySelectorAll('tr'));
-        rows.forEach(tr => {
-            const name = tr.querySelector('.manual-sub-name')?.value?.trim() || 'Subject';
-            const maxInput = tr.querySelector('.manual-sub-max');
-            const markInput = tr.querySelector('.manual-sub-mark');
-            const statusSpan = tr.querySelector('.manual-sub-status');
-
-            const max = parseFloat(maxInput?.value) || 100;
-            const markRaw = markInput?.value;
-            const mark = parseFloat(markRaw);
-
-            totalMax += max;
-
-            if (markRaw === '' || isNaN(mark)) {
-                allValid = false;
-                if (statusSpan) {
-                    statusSpan.className = 'badge bg-secondary manual-sub-status';
-                    statusSpan.textContent = '-';
-                }
-                if (markInput) {
-                    markInput.classList.remove('border-success', 'border-danger');
-                }
-            } else {
-                hasAnyMark = true;
-                totalObtained += mark;
-                const isFail = mark < 35;
-                if (isFail) {
-                    failedSubjects.push(`${name} (${mark})`);
-                    if (statusSpan) {
-                        statusSpan.className = 'badge bg-danger text-white manual-sub-status';
-                        statusSpan.textContent = 'Fail';
-                    }
-                    if (markInput) {
-                        markInput.classList.remove('border-success');
-                        markInput.classList.add('border-danger');
-                    }
-                } else {
-                    if (statusSpan) {
-                        statusSpan.className = 'badge bg-success text-white manual-sub-status';
-                        statusSpan.textContent = 'Pass';
-                    }
-                    if (markInput) {
-                        markInput.classList.remove('border-danger');
-                        markInput.classList.add('border-success');
-                    }
-                }
-            }
-        });
-
-        if (totalDisplay) totalDisplay.textContent = `${totalObtained} / ${totalMax}`;
-        const pct = totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(1) : 0;
-        if (percentageDisplay) percentageDisplay.textContent = `${pct}%`;
-
-        if (!hasAnyMark) {
-            if (statusBadge) {
-                statusBadge.className = 'badge bg-secondary fs-6 px-3 py-1';
-                statusBadge.textContent = 'Pending';
-            }
-            if (failedCountDisplay) {
-                failedCountDisplay.className = 'fw-semibold small text-muted';
-                failedCountDisplay.textContent = 'Enter marks above';
-            }
-        } else if (failedSubjects.length > 0 || parseFloat(pct) < 35) {
-            if (statusBadge) {
-                statusBadge.className = 'badge bg-danger fs-6 px-3 py-1';
-                statusBadge.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> FAIL';
-            }
-            if (failedCountDisplay) {
-                failedCountDisplay.className = 'fw-semibold small text-danger';
-                failedCountDisplay.textContent = `${failedSubjects.length} failed (${failedSubjects.join(', ')})`;
-            }
-        } else if (allValid) {
-            if (statusBadge) {
-                statusBadge.className = 'badge bg-success fs-6 px-3 py-1';
-                statusBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> PASS';
-            }
-            if (failedCountDisplay) {
-                failedCountDisplay.className = 'fw-semibold small text-success';
-                failedCountDisplay.textContent = 'None (All Cleared)';
-            }
-        } else {
-            if (statusBadge) {
-                statusBadge.className = 'badge bg-warning text-dark fs-6 px-3 py-1';
-                statusBadge.textContent = 'Incomplete';
-            }
-            if (failedCountDisplay) {
-                failedCountDisplay.className = 'fw-semibold small text-muted';
-                failedCountDisplay.textContent = 'Some marks missing';
-            }
-        }
-    }
-
-    // Student Selection Handler
-    studentSelect.addEventListener('change', async function () {
-        const enroll = this.value;
-        if (!enroll) {
-            modeBadge.className = 'badge bg-primary text-white';
-            modeBadge.textContent = 'New Result Entry';
-            return;
-        }
-
-        const selectedOpt = this.selectedOptions[0];
-        const studentName = selectedOpt?.dataset?.name || '';
-        const course = selectedOpt?.dataset?.course || '';
-        const year = selectedOpt?.dataset?.year || '1';
-
-        enrollInput.value = enroll;
-        nameInput.value = studentName;
-        if (course) {
-            let matched = false;
-            Array.from(courseSelect.options).forEach(opt => {
-                if (opt.value.toLowerCase() === course.toLowerCase()) {
-                    courseSelect.value = opt.value;
-                    matched = true;
-                }
+        function updateRowNumbers() {
+            Array.from(subjectsBody.children).forEach((tr, idx) => {
+                const idxCell = tr.querySelector('.sub-row-index');
+                if (idxCell) idxCell.textContent = idx + 1;
             });
-            if (!matched && course) {
-                const newOpt = document.createElement('option');
-                newOpt.value = course;
-                newOpt.textContent = course;
-                courseSelect.appendChild(newOpt);
-                courseSelect.value = course;
-            }
-        }
-        yearInput.value = year;
-
-        // Check if student already has a published result
-        try {
-            const allResults = JSON.parse(sessionStorage.getItem('anwariyya_all_results_cache')) || [];
-            const existingRes = allResults.find(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === String(enroll).trim().toLowerCase());
-
-            if (existingRes) {
-                modeBadge.className = 'badge bg-warning text-dark';
-                modeBadge.innerHTML = `<i class="bi bi-pencil-fill me-1"></i> Editing Published Result (${enroll})`;
-                rankInput.value = existingRes.Rank || existingRes.rank || '';
-
-                const ignoredKeys = [
-                    'enrollno', 'enrollment number', 'enroll no', 'enroll no.',
-                    'name', 'full name', 'studentname',
-                    'course', 'class', 'year', 'currentyear',
-                    'status', 'rank', 'isedited', 'edited', 'editedsubjects',
-                    'savedtoprogresscardat', 'photo', '_id', 'id',
-                    'total', 'grandtotal', 'percentage', 'remarks'
-                ];
-                subjectsBody.innerHTML = '';
-                let loadedCount = 0;
-                for (const key in existingRes) {
-                    if (!ignoredKeys.includes(key.toLowerCase().trim()) && existingRes[key] !== undefined) {
-                        addSubjectRow(key, 100, existingRes[key]);
-                        loadedCount++;
-                    }
-                }
-                if (loadedCount === 0) {
-                    await loadConfiguredSubjects(course, year);
-                }
-                window.showSnackbar(`Loaded existing result marks for ${studentName} (${enroll}).`);
-            } else {
-                modeBadge.className = 'badge bg-primary text-white';
-                modeBadge.textContent = `New Result for ${studentName}`;
-                rankInput.value = '';
-                await loadConfiguredSubjects(course, year);
-            }
-        } catch (err) {
-            console.error('Error checking existing results:', err);
-            await loadConfiguredSubjects(course, year);
-        }
-    });
-
-    // Add Subject button
-    if (addSubjectBtn) {
-        addSubjectBtn.addEventListener('click', () => {
-            const tr = addSubjectRow('', 100, '');
-            const input = tr.querySelector('.manual-sub-name');
-            if (input) input.focus();
-        });
-    }
-
-    // Reload default class subjects
-    if (loadDefaultSubjectsBtn) {
-        loadDefaultSubjectsBtn.addEventListener('click', () => {
-            const course = courseSelect.value;
-            const year = yearInput.value;
-            loadConfiguredSubjects(course, year);
-            window.showSnackbar(`Class subjects reloaded for ${course || 'selected course'}.`);
-        });
-    }
-
-    // Change course / year auto-load if empty
-    courseSelect.addEventListener('change', () => {
-        if (subjectsBody.children.length === 0 || Array.from(subjectsBody.querySelectorAll('.manual-sub-mark')).every(i => !i.value)) {
-            loadConfiguredSubjects(courseSelect.value, yearInput.value);
-        }
-    });
-
-    // Reset form helper
-    function resetManualForm() {
-        manualResultForm.reset();
-        studentSelect.value = '';
-        modeBadge.className = 'badge bg-primary text-white';
-        modeBadge.textContent = 'New Result Entry';
-        subjectsBody.innerHTML = '';
-        ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'].forEach(s => addSubjectRow(s, 100, ''));
-        recalculateSummary();
-    }
-
-    if (resetFormBtn) {
-        resetFormBtn.addEventListener('click', () => {
-            if (confirm('Clear all entered fields and reset manual result entry form?')) {
-                resetManualForm();
-            }
-        });
-    }
-
-    // Save & Publish
-    async function executeSave(isNextStudent = false) {
-        const enrollNo = enrollInput.value.trim();
-        const studentName = nameInput.value.trim();
-        const course = courseSelect.value.trim();
-        const year = yearInput.value.trim() || '1';
-        const rankVal = rankInput.value.trim();
-
-        if (!enrollNo) {
-            window.showSnackbar('Please enter or select an Enrollment Number.');
-            enrollInput.focus();
-            return;
-        }
-        if (!studentName) {
-            window.showSnackbar('Please enter Student Name.');
-            nameInput.focus();
-            return;
-        }
-        if (!course) {
-            window.showSnackbar('Please select Course / Department.');
-            courseSelect.focus();
-            return;
         }
 
-        const subjectRows = Array.from(subjectsBody.querySelectorAll('tr'));
-        const subjectData = [];
-        let hasEmptyMarks = false;
-
-        subjectRows.forEach(tr => {
-            const subName = tr.querySelector('.manual-sub-name')?.value?.trim();
-            const subMarkRaw = tr.querySelector('.manual-sub-mark')?.value?.trim();
-            const maxVal = parseFloat(tr.querySelector('.manual-sub-max')?.value) || 100;
-
-            if (subName && subMarkRaw !== '' && !isNaN(parseFloat(subMarkRaw))) {
-                subjectData.push({
-                    name: subName,
-                    mark: parseFloat(subMarkRaw),
-                    max: maxVal
-                });
-            } else if (subName && (subMarkRaw === '' || isNaN(parseFloat(subMarkRaw)))) {
-                hasEmptyMarks = true;
-            }
-        });
-
-        if (subjectData.length === 0) {
-            window.showSnackbar('Please enter marks for at least one subject.');
-            return;
-        }
-
-        if (hasEmptyMarks) {
-            if (!confirm('Some subjects do not have marks entered. Do you want to publish with only the entered subjects?')) {
+        // Auto-load Class Subjects for selected course & year
+        async function loadConfiguredSubjects(course, year) {
+            subjectsBody.innerHTML = '';
+            if (!course) {
+                ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'].forEach(s => addSubjectRow(s, 100, ''));
                 return;
             }
-        }
 
-        let totalObtained = 0;
-        let totalMax = 0;
-        let hasFail = false;
-        const failedSubjectsList = [];
-
-        subjectData.forEach(s => {
-            totalObtained += s.mark;
-            totalMax += s.max;
-            if (s.mark < 35) {
-                hasFail = true;
-                failedSubjectsList.push(`${s.name} (${s.mark})`);
-            }
-        });
-
-        const percentage = totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(1) : 0;
-        const isOverallFail = hasFail || parseFloat(percentage) < 35;
-        const statusStr = isOverallFail ? 'Fail' : 'Pass';
-
-        const saveBtn = document.getElementById('manualResultSaveBtn');
-        const origSaveBtnText = saveBtn ? saveBtn.innerHTML : '';
-        if (saveBtn) {
-            saveBtn.disabled = true;
-            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Publishing...';
-        }
-
-        try {
-            const res = await fetch(getApiUrl('/api/admin/data'));
-            const data = await res.json();
-            let resultsDb = data.results || [];
-            let studentsDb = data.students || [];
-            let progressCards = data.progressCards || {};
-
-            const cleanEnroll = enrollNo.trim();
-            const enrollLower = cleanEnroll.toLowerCase();
-
-            const resultRecord = {
-                EnrollNo: cleanEnroll,
-                Name: studentName,
-                Course: course,
-                CurrentYear: year,
-                Year: year,
-                Total: totalObtained,
-                Percentage: `${percentage}%`,
-                Status: statusStr,
-                Rank: rankVal || '',
-                isEdited: true,
-                edited: true,
-                editedAt: new Date().toISOString(),
-                publishedVia: 'manual_entry',
-                publishedAt: new Date().toISOString()
-            };
-
-            subjectData.forEach(s => {
-                resultRecord[s.name] = s.mark;
-            });
-
-            const resIndex = resultsDb.findIndex(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === enrollLower);
-            if (resIndex > -1) {
-                resultsDb[resIndex] = { ...resultsDb[resIndex], ...resultRecord };
-            } else {
-                resultsDb.push(resultRecord);
+            let subjects = [];
+            if (typeof window.getSubjectsForCourseClass === 'function') {
+                try {
+                    subjects = window.getSubjectsForCourseClass(course, year || '1') || [];
+                } catch (e) { }
             }
 
-            // Update student status & progress card
-            const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === enrollLower);
-            const cardYear = String(resultRecord.CurrentYear || resultRecord.Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
-            const progressCardRecord = {
-                ...resultRecord,
-                savedToProgressCardAt: new Date().toISOString()
-            };
-
-            if (sIndex > -1) {
-                studentsDb[sIndex].Status = isOverallFail ? 'Failed' : 'Active';
-                if (!Array.isArray(studentsDb[sIndex].progressCard)) studentsDb[sIndex].progressCard = [];
-                const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-                if (existingIdx > -1) {
-                    studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...progressCardRecord };
-                } else {
-                    studentsDb[sIndex].progressCard.push(progressCardRecord);
+            if (!subjects || subjects.length === 0) {
+                const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+                const match = mappings.find(m => String(m.course || '').toLowerCase() === String(course).toLowerCase() && (!year || String(m.year || '') === String(year)));
+                if (match && match.subjects && match.subjects.length > 0) {
+                    subjects = match.subjects;
                 }
             }
 
-            if (!progressCards[enrollLower]) progressCards[enrollLower] = [];
-            const pcIdx = progressCards[enrollLower].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
-            if (pcIdx > -1) {
-                progressCards[enrollLower][pcIdx] = { ...progressCards[enrollLower][pcIdx], ...progressCardRecord };
-            } else {
-                progressCards[enrollLower].push(progressCardRecord);
+            if (!subjects || subjects.length === 0) {
+                const allResults = JSON.parse(sessionStorage.getItem('anwariyya_all_results_cache')) || [];
+                const matchRes = allResults.find(r => String(r.Course || r.course || r.Class || '').toLowerCase() === String(course).toLowerCase());
+                if (matchRes) {
+                    const ignoredKeys = [
+                        'enrollno', 'enrollment number', 'enroll no', 'enroll no.',
+                        'name', 'full name', 'studentname',
+                        'course', 'class', 'year', 'currentyear',
+                        'status', 'rank', 'isedited', 'edited', 'editedsubjects',
+                        'savedtoprogresscardat', 'photo', '_id', 'id',
+                        'total', 'grandtotal', 'percentage', 'remarks'
+                    ];
+                    subjects = Object.keys(matchRes).filter(k => !ignoredKeys.includes(k.toLowerCase().trim()) && matchRes[k] !== undefined);
+                }
             }
 
-            await fetch(getApiUrl('/api/admin/sync'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
+            if (!subjects || subjects.length === 0) {
+                const pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+                if (pool.length > 0) subjects = pool.slice(0, 6);
+            }
+
+            if (!subjects || subjects.length === 0) {
+                subjects = ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'];
+            }
+
+            subjects.forEach(sub => addSubjectRow(sub, 100, ''));
+        }
+
+        // Live Summary Calculation
+        function recalculateSummary() {
+            let totalObtained = 0;
+            let totalMax = 0;
+            let hasAnyMark = false;
+            let failedSubjects = [];
+            let allValid = true;
+
+            const rows = Array.from(subjectsBody.querySelectorAll('tr'));
+            rows.forEach(tr => {
+                const name = tr.querySelector('.manual-sub-name')?.value?.trim() || 'Subject';
+                const maxInput = tr.querySelector('.manual-sub-max');
+                const markInput = tr.querySelector('.manual-sub-mark');
+                const statusSpan = tr.querySelector('.manual-sub-status');
+
+                const max = parseFloat(maxInput?.value) || 100;
+                const markRaw = markInput?.value;
+                const mark = parseFloat(markRaw);
+
+                totalMax += max;
+
+                if (markRaw === '' || isNaN(mark)) {
+                    allValid = false;
+                    if (statusSpan) {
+                        statusSpan.className = 'badge bg-secondary manual-sub-status';
+                        statusSpan.textContent = '-';
+                    }
+                    if (markInput) {
+                        markInput.classList.remove('border-success', 'border-danger');
+                    }
+                } else {
+                    hasAnyMark = true;
+                    totalObtained += mark;
+                    const isFail = mark < 35;
+                    if (isFail) {
+                        failedSubjects.push(`${name} (${mark})`);
+                        if (statusSpan) {
+                            statusSpan.className = 'badge bg-danger text-white manual-sub-status';
+                            statusSpan.textContent = 'Fail';
+                        }
+                        if (markInput) {
+                            markInput.classList.remove('border-success');
+                            markInput.classList.add('border-danger');
+                        }
+                    } else {
+                        if (statusSpan) {
+                            statusSpan.className = 'badge bg-success text-white manual-sub-status';
+                            statusSpan.textContent = 'Pass';
+                        }
+                        if (markInput) {
+                            markInput.classList.remove('border-danger');
+                            markInput.classList.add('border-success');
+                        }
+                    }
+                }
             });
 
-            sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(resultsDb));
-            sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(studentsDb));
+            if (totalDisplay) totalDisplay.textContent = `${totalObtained} / ${totalMax}`;
+            const pct = totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(1) : 0;
+            if (percentageDisplay) percentageDisplay.textContent = `${pct}%`;
 
-            loadResultsTable(true);
-            updateResultsCount();
-            if (typeof window.loadStudentsTable === 'function') window.loadStudentsTable();
-
-            if (isOverallFail) {
-                window.showSnackbar(`⚠️ Result for ${studentName} (${cleanEnroll}) published as FAILED (${failedSubjectsList.join(', ')}). Student status set to Failed.`);
+            if (!hasAnyMark) {
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-secondary fs-6 px-3 py-1';
+                    statusBadge.textContent = 'Pending';
+                }
+                if (failedCountDisplay) {
+                    failedCountDisplay.className = 'fw-semibold small text-muted';
+                    failedCountDisplay.textContent = 'Enter marks above';
+                }
+            } else if (failedSubjects.length > 0 || parseFloat(pct) < 35) {
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-danger fs-6 px-3 py-1';
+                    statusBadge.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> FAIL';
+                }
+                if (failedCountDisplay) {
+                    failedCountDisplay.className = 'fw-semibold small text-danger';
+                    failedCountDisplay.textContent = `${failedSubjects.length} failed (${failedSubjects.join(', ')})`;
+                }
+            } else if (allValid) {
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-success fs-6 px-3 py-1';
+                    statusBadge.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> PASS';
+                }
+                if (failedCountDisplay) {
+                    failedCountDisplay.className = 'fw-semibold small text-success';
+                    failedCountDisplay.textContent = 'None (All Cleared)';
+                }
             } else {
-                window.showSnackbar(`✅ Result for ${studentName} (${cleanEnroll}) successfully published (${percentage}%) & saved to Progress Card!`);
-            }
-
-            if (isNextStudent) {
-                resetManualForm();
-                setTimeout(() => {
-                    studentSelect.focus();
-                }, 100);
-            } else {
-                modeBadge.className = 'badge bg-success text-white';
-                modeBadge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Result Published (${cleanEnroll})`;
-            }
-        } catch (err) {
-            window.showSnackbar(`Error publishing result: ${err.message}`);
-        } finally {
-            if (saveBtn) {
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = origSaveBtnText;
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-warning text-dark fs-6 px-3 py-1';
+                    statusBadge.textContent = 'Incomplete';
+                }
+                if (failedCountDisplay) {
+                    failedCountDisplay.className = 'fw-semibold small text-muted';
+                    failedCountDisplay.textContent = 'Some marks missing';
+                }
             }
         }
-    }
 
-    manualResultForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        executeSave(false);
-    });
+        // Student Selection Handler
+        studentSelect.addEventListener('change', async function () {
+            const enroll = this.value;
+            if (!enroll) {
+                modeBadge.className = 'badge bg-primary text-white';
+                modeBadge.textContent = 'New Result Entry';
+                return;
+            }
 
-    if (saveAndNextBtn) {
-        saveAndNextBtn.addEventListener('click', function (e) {
-            e.preventDefault();
-            executeSave(true);
+            const selectedOpt = this.selectedOptions[0];
+            const studentName = selectedOpt?.dataset?.name || '';
+            const course = selectedOpt?.dataset?.course || '';
+            const year = selectedOpt?.dataset?.year || '1';
+
+            enrollInput.value = enroll;
+            nameInput.value = studentName;
+            if (course) {
+                let matched = false;
+                Array.from(courseSelect.options).forEach(opt => {
+                    if (opt.value.toLowerCase() === course.toLowerCase()) {
+                        courseSelect.value = opt.value;
+                        matched = true;
+                    }
+                });
+                if (!matched && course) {
+                    const newOpt = document.createElement('option');
+                    newOpt.value = course;
+                    newOpt.textContent = course;
+                    courseSelect.appendChild(newOpt);
+                    courseSelect.value = course;
+                }
+            }
+            yearInput.value = year;
+
+            // Check if student already has a published result
+            try {
+                const allResults = JSON.parse(sessionStorage.getItem('anwariyya_all_results_cache')) || [];
+                const existingRes = allResults.find(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === String(enroll).trim().toLowerCase());
+
+                if (existingRes) {
+                    modeBadge.className = 'badge bg-warning text-dark';
+                    modeBadge.innerHTML = `<i class="bi bi-pencil-fill me-1"></i> Editing Published Result (${enroll})`;
+                    rankInput.value = existingRes.Rank || existingRes.rank || '';
+
+                    const ignoredKeys = [
+                        'enrollno', 'enrollment number', 'enroll no', 'enroll no.',
+                        'name', 'full name', 'studentname',
+                        'course', 'class', 'year', 'currentyear',
+                        'status', 'rank', 'isedited', 'edited', 'editedsubjects',
+                        'savedtoprogresscardat', 'photo', '_id', 'id',
+                        'total', 'grandtotal', 'percentage', 'remarks'
+                    ];
+                    subjectsBody.innerHTML = '';
+                    let loadedCount = 0;
+                    for (const key in existingRes) {
+                        if (!ignoredKeys.includes(key.toLowerCase().trim()) && existingRes[key] !== undefined) {
+                            addSubjectRow(key, 100, existingRes[key]);
+                            loadedCount++;
+                        }
+                    }
+                    if (loadedCount === 0) {
+                        await loadConfiguredSubjects(course, year);
+                    }
+                    window.showSnackbar(`Loaded existing result marks for ${studentName} (${enroll}).`);
+                } else {
+                    modeBadge.className = 'badge bg-primary text-white';
+                    modeBadge.textContent = `New Result for ${studentName}`;
+                    rankInput.value = '';
+                    await loadConfiguredSubjects(course, year);
+                }
+            } catch (err) {
+                console.error('Error checking existing results:', err);
+                await loadConfiguredSubjects(course, year);
+            }
         });
-    }
 
-    // Init default subjects
-    ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'].forEach(s => addSubjectRow(s, 100, ''));
-}
-
-// Initialize Manual Result Entry
-initManualResultEntry();
-
-// --- Site Content (About Us) Management ---
-const aboutUsForm = document.getElementById('aboutUsForm');
-if (aboutUsForm) {
-    // Load existing data
-    const storedAbout = JSON.parse(localStorage.getItem('anwariyya_about_content'));
-    const aboutImagePreview = document.getElementById('aboutImagePreview');
-
-    if (storedAbout) {
-        if (storedAbout.title) document.getElementById('aboutTitleInput').value = storedAbout.title;
-        if (storedAbout.subtitle) document.getElementById('aboutSubtitleInput').value = storedAbout.subtitle;
-        if (storedAbout.description) document.getElementById('aboutDescInput').value = storedAbout.description;
-        if (storedAbout.image) {
-            aboutImagePreview.src = storedAbout.image;
-            aboutImagePreview.style.display = 'block';
+        // Add Subject button
+        if (addSubjectBtn) {
+            addSubjectBtn.addEventListener('click', () => {
+                const tr = addSubjectRow('', 100, '');
+                const input = tr.querySelector('.manual-sub-name');
+                if (input) input.focus();
+            });
         }
+
+        // Reload default class subjects
+        if (loadDefaultSubjectsBtn) {
+            loadDefaultSubjectsBtn.addEventListener('click', () => {
+                const course = courseSelect.value;
+                const year = yearInput.value;
+                loadConfiguredSubjects(course, year);
+                window.showSnackbar(`Class subjects reloaded for ${course || 'selected course'}.`);
+            });
+        }
+
+        // Change course / year auto-load if empty
+        courseSelect.addEventListener('change', () => {
+            if (subjectsBody.children.length === 0 || Array.from(subjectsBody.querySelectorAll('.manual-sub-mark')).every(i => !i.value)) {
+                loadConfiguredSubjects(courseSelect.value, yearInput.value);
+            }
+        });
+
+        // Reset form helper
+        function resetManualForm() {
+            manualResultForm.reset();
+            studentSelect.value = '';
+            modeBadge.className = 'badge bg-primary text-white';
+            modeBadge.textContent = 'New Result Entry';
+            subjectsBody.innerHTML = '';
+            ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'].forEach(s => addSubjectRow(s, 100, ''));
+            recalculateSummary();
+        }
+
+        if (resetFormBtn) {
+            resetFormBtn.addEventListener('click', () => {
+                if (confirm('Clear all entered fields and reset manual result entry form?')) {
+                    resetManualForm();
+                }
+            });
+        }
+
+        // Save & Publish
+        async function executeSave(isNextStudent = false) {
+            const enrollNo = enrollInput.value.trim();
+            const studentName = nameInput.value.trim();
+            const course = courseSelect.value.trim();
+            const year = yearInput.value.trim() || '1';
+            const rankVal = rankInput.value.trim();
+
+            if (!enrollNo) {
+                window.showSnackbar('Please enter or select an Enrollment Number.');
+                enrollInput.focus();
+                return;
+            }
+            if (!studentName) {
+                window.showSnackbar('Please enter Student Name.');
+                nameInput.focus();
+                return;
+            }
+            if (!course) {
+                window.showSnackbar('Please select Course / Department.');
+                courseSelect.focus();
+                return;
+            }
+
+            const subjectRows = Array.from(subjectsBody.querySelectorAll('tr'));
+            const subjectData = [];
+            let hasEmptyMarks = false;
+
+            subjectRows.forEach(tr => {
+                const subName = tr.querySelector('.manual-sub-name')?.value?.trim();
+                const subMarkRaw = tr.querySelector('.manual-sub-mark')?.value?.trim();
+                const maxVal = parseFloat(tr.querySelector('.manual-sub-max')?.value) || 100;
+
+                if (subName && subMarkRaw !== '' && !isNaN(parseFloat(subMarkRaw))) {
+                    subjectData.push({
+                        name: subName,
+                        mark: parseFloat(subMarkRaw),
+                        max: maxVal
+                    });
+                } else if (subName && (subMarkRaw === '' || isNaN(parseFloat(subMarkRaw)))) {
+                    hasEmptyMarks = true;
+                }
+            });
+
+            if (subjectData.length === 0) {
+                window.showSnackbar('Please enter marks for at least one subject.');
+                return;
+            }
+
+            if (hasEmptyMarks) {
+                if (!confirm('Some subjects do not have marks entered. Do you want to publish with only the entered subjects?')) {
+                    return;
+                }
+            }
+
+            let totalObtained = 0;
+            let totalMax = 0;
+            let hasFail = false;
+            const failedSubjectsList = [];
+
+            subjectData.forEach(s => {
+                totalObtained += s.mark;
+                totalMax += s.max;
+                if (s.mark < 35) {
+                    hasFail = true;
+                    failedSubjectsList.push(`${s.name} (${s.mark})`);
+                }
+            });
+
+            const percentage = totalMax > 0 ? ((totalObtained / totalMax) * 100).toFixed(1) : 0;
+            const isOverallFail = hasFail || parseFloat(percentage) < 35;
+            const statusStr = isOverallFail ? 'Fail' : 'Pass';
+
+            const saveBtn = document.getElementById('manualResultSaveBtn');
+            const origSaveBtnText = saveBtn ? saveBtn.innerHTML : '';
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Publishing...';
+            }
+
+            try {
+                const res = await fetch(getApiUrl('/api/admin/data'));
+                const data = await res.json();
+                let resultsDb = data.results || [];
+                let studentsDb = data.students || [];
+                let progressCards = data.progressCards || {};
+
+                const cleanEnroll = enrollNo.trim();
+                const enrollLower = cleanEnroll.toLowerCase();
+
+                const resultRecord = {
+                    EnrollNo: cleanEnroll,
+                    Name: studentName,
+                    Course: course,
+                    CurrentYear: year,
+                    Year: year,
+                    Total: totalObtained,
+                    Percentage: `${percentage}%`,
+                    Status: statusStr,
+                    Rank: rankVal || '',
+                    isEdited: true,
+                    edited: true,
+                    editedAt: new Date().toISOString(),
+                    publishedVia: 'manual_entry',
+                    publishedAt: new Date().toISOString()
+                };
+
+                subjectData.forEach(s => {
+                    resultRecord[s.name] = s.mark;
+                });
+
+                const resIndex = resultsDb.findIndex(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === enrollLower);
+                if (resIndex > -1) {
+                    resultsDb[resIndex] = { ...resultsDb[resIndex], ...resultRecord };
+                } else {
+                    resultsDb.push(resultRecord);
+                }
+
+                // Update student status & progress card
+                const sIndex = studentsDb.findIndex(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === enrollLower);
+                const cardYear = String(resultRecord.CurrentYear || resultRecord.Year || (sIndex > -1 ? studentsDb[sIndex].CurrentYear : 1) || '1');
+                const progressCardRecord = {
+                    ...resultRecord,
+                    savedToProgressCardAt: new Date().toISOString()
+                };
+
+                if (sIndex > -1) {
+                    studentsDb[sIndex].Status = isOverallFail ? 'Failed' : 'Active';
+                    if (!Array.isArray(studentsDb[sIndex].progressCard)) studentsDb[sIndex].progressCard = [];
+                    const existingIdx = studentsDb[sIndex].progressCard.findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                    if (existingIdx > -1) {
+                        studentsDb[sIndex].progressCard[existingIdx] = { ...studentsDb[sIndex].progressCard[existingIdx], ...progressCardRecord };
+                    } else {
+                        studentsDb[sIndex].progressCard.push(progressCardRecord);
+                    }
+                }
+
+                if (!progressCards[enrollLower]) progressCards[enrollLower] = [];
+                const pcIdx = progressCards[enrollLower].findIndex(c => String(c.CurrentYear || c.Year || c.year || c.Class || '1') === cardYear);
+                if (pcIdx > -1) {
+                    progressCards[enrollLower][pcIdx] = { ...progressCards[enrollLower][pcIdx], ...progressCardRecord };
+                } else {
+                    progressCards[enrollLower].push(progressCardRecord);
+                }
+
+                await fetch(getApiUrl('/api/admin/sync'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
+                });
+
+                sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(resultsDb));
+                sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(studentsDb));
+
+                loadResultsTable(true);
+                updateResultsCount();
+                if (typeof window.loadStudentsTable === 'function') window.loadStudentsTable();
+
+                if (isOverallFail) {
+                    window.showSnackbar(`⚠️ Result for ${studentName} (${cleanEnroll}) published as FAILED (${failedSubjectsList.join(', ')}). Student status set to Failed.`);
+                } else {
+                    window.showSnackbar(`✅ Result for ${studentName} (${cleanEnroll}) successfully published (${percentage}%) & saved to Progress Card!`);
+                }
+
+                if (isNextStudent) {
+                    resetManualForm();
+                    setTimeout(() => {
+                        studentSelect.focus();
+                    }, 100);
+                } else {
+                    modeBadge.className = 'badge bg-success text-white';
+                    modeBadge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Result Published (${cleanEnroll})`;
+                }
+            } catch (err) {
+                window.showSnackbar(`Error publishing result: ${err.message}`);
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = origSaveBtnText;
+                }
+            }
+        }
+
+        manualResultForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            executeSave(false);
+        });
+
+        if (saveAndNextBtn) {
+            saveAndNextBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                executeSave(true);
+            });
+        }
+
+        // Init default subjects
+        ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5'].forEach(s => addSubjectRow(s, 100, ''));
     }
 
-    // Handle Image Selection and Preview
-    document.getElementById('aboutImageInput').addEventListener('change', function (e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (event) {
-            aboutImagePreview.src = event.target.result;
-            aboutImagePreview.style.display = 'block';
-        };
-        reader.readAsDataURL(file);
-    });
-    const aboutImageInput = document.getElementById('aboutImageInput');
-    if (aboutImageInput) {
-        aboutImageInput.addEventListener('change', function (e) {
+    // Initialize Manual Result Entry
+    initManualResultEntry();
+
+    // --- Site Content (About Us) Management ---
+    const aboutUsForm = document.getElementById('aboutUsForm');
+    if (aboutUsForm) {
+        // Load existing data
+        const storedAbout = JSON.parse(localStorage.getItem('anwariyya_about_content'));
+        const aboutImagePreview = document.getElementById('aboutImagePreview');
+
+        if (storedAbout) {
+            if (storedAbout.title) document.getElementById('aboutTitleInput').value = storedAbout.title;
+            if (storedAbout.subtitle) document.getElementById('aboutSubtitleInput').value = storedAbout.subtitle;
+            if (storedAbout.description) document.getElementById('aboutDescInput').value = storedAbout.description;
+            if (storedAbout.image) {
+                aboutImagePreview.src = storedAbout.image;
+                aboutImagePreview.style.display = 'block';
+            }
+        }
+
+        // Handle Image Selection and Preview
+        document.getElementById('aboutImageInput').addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
@@ -8548,65 +8540,77 @@ if (aboutUsForm) {
             };
             reader.readAsDataURL(file);
         });
-    }
-
-    // Save Changes
-    aboutUsForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const newContent = {
-            title: document.getElementById('aboutTitleInput').value.trim(),
-            subtitle: document.getElementById('aboutSubtitleInput').value.trim(),
-            description: document.getElementById('aboutDescInput').value.trim(),
-            image: aboutImagePreview.src && aboutImagePreview.src.includes('data:image') ? aboutImagePreview.src : (storedAbout ? storedAbout.image : '')
-        };
-
-        localStorage.setItem('anwariyya_about_content', JSON.stringify(newContent));
-        window.showSnackbar("About Us content updated successfully! Changes will reflect on the home page.");
-    });
-
-    // Handle Drop 'About Us' Content
-    const dropAboutUsBtn = document.getElementById('dropAboutUsBtn');
-    if (dropAboutUsBtn) {
-        dropAboutUsBtn.addEventListener('click', () => {
-            const backup = localStorage.getItem('anwariyya_about_content');
-            if (!backup) {
-                window.showSnackbar("No custom About Us content to drop.");
-                return;
-            }
-
-            localStorage.removeItem('anwariyya_about_content');
-            aboutUsForm.reset();
-            document.getElementById('aboutImagePreview').style.display = 'none';
-            document.getElementById('aboutImagePreview').src = '';
-
-            window.showSnackbar("About Us content dropped. Reverted to default.", () => {
-                localStorage.setItem('anwariyya_about_content', backup);
-                const restored = JSON.parse(backup);
-                if (restored.title) document.getElementById('aboutTitleInput').value = restored.title;
-                if (restored.subtitle) document.getElementById('aboutSubtitleInput').value = restored.subtitle;
-                if (restored.description) document.getElementById('aboutDescInput').value = restored.description;
-                if (restored.image) {
-                    document.getElementById('aboutImagePreview').src = restored.image;
-                    document.getElementById('aboutImagePreview').style.display = 'block';
-                }
-                window.showSnackbar("About Us content restored.");
+        const aboutImageInput = document.getElementById('aboutImageInput');
+        if (aboutImageInput) {
+            aboutImageInput.addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    aboutImagePreview.src = event.target.result;
+                    aboutImagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
             });
-        });
-    }
-}
+        }
 
-// --- Additional Custom Sections Logic ---
-function loadAdminContents() {
-    const grid = document.getElementById('adminContentGrid');
-    if (!grid) return;
-    const contents = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
-    if (contents.length === 0) {
-        grid.innerHTML = '<div class="col-12 text-center text-muted py-3">No additional custom sections added.</div>';
-        return;
+        // Save Changes
+        aboutUsForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const newContent = {
+                title: document.getElementById('aboutTitleInput').value.trim(),
+                subtitle: document.getElementById('aboutSubtitleInput').value.trim(),
+                description: document.getElementById('aboutDescInput').value.trim(),
+                image: aboutImagePreview.src && aboutImagePreview.src.includes('data:image') ? aboutImagePreview.src : (storedAbout ? storedAbout.image : '')
+            };
+
+            localStorage.setItem('anwariyya_about_content', JSON.stringify(newContent));
+            window.showSnackbar("About Us content updated successfully! Changes will reflect on the home page.");
+        });
+
+        // Handle Drop 'About Us' Content
+        const dropAboutUsBtn = document.getElementById('dropAboutUsBtn');
+        if (dropAboutUsBtn) {
+            dropAboutUsBtn.addEventListener('click', () => {
+                const backup = localStorage.getItem('anwariyya_about_content');
+                if (!backup) {
+                    window.showSnackbar("No custom About Us content to drop.");
+                    return;
+                }
+
+                localStorage.removeItem('anwariyya_about_content');
+                aboutUsForm.reset();
+                document.getElementById('aboutImagePreview').style.display = 'none';
+                document.getElementById('aboutImagePreview').src = '';
+
+                window.showSnackbar("About Us content dropped. Reverted to default.", () => {
+                    localStorage.setItem('anwariyya_about_content', backup);
+                    const restored = JSON.parse(backup);
+                    if (restored.title) document.getElementById('aboutTitleInput').value = restored.title;
+                    if (restored.subtitle) document.getElementById('aboutSubtitleInput').value = restored.subtitle;
+                    if (restored.description) document.getElementById('aboutDescInput').value = restored.description;
+                    if (restored.image) {
+                        document.getElementById('aboutImagePreview').src = restored.image;
+                        document.getElementById('aboutImagePreview').style.display = 'block';
+                    }
+                    window.showSnackbar("About Us content restored.");
+                });
+            });
+        }
     }
-    let html = '';
-    contents.forEach(item => {
-        html += `
+
+    // --- Additional Custom Sections Logic ---
+    function loadAdminContents() {
+        const grid = document.getElementById('adminContentGrid');
+        if (!grid) return;
+        const contents = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
+        if (contents.length === 0) {
+            grid.innerHTML = '<div class="col-12 text-center text-muted py-3">No additional custom sections added.</div>';
+            return;
+        }
+        let html = '';
+        contents.forEach(item => {
+            html += `
                 <div class="col-12 col-md-6 col-lg-4">
                     <div class="card h-100 shadow-sm border-0">
                         ${item.image ? `<img src="${item.image}" class="card-img-top" style="height:150px; object-fit:cover;">` : '<div class="bg-secondary text-white d-flex justify-content-center align-items-center" style="height:150px;"><i class="bi bi-card-text fs-1"></i></div>'}
@@ -8621,130 +8625,130 @@ function loadAdminContents() {
                     </div>
                 </div>
             `;
-    });
-    grid.innerHTML = html;
-}
-loadAdminContents(); // Load on init
+        });
+        grid.innerHTML = html;
+    }
+    loadAdminContents(); // Load on init
 
-const addContentForm = document.getElementById('addContentForm');
-const customContentIdInput = document.getElementById('customContentId');
-const customContentTitleInput = document.getElementById('customContentTitle');
-const customContentDescInput = document.getElementById('customContentDesc');
-const customContentImageInput = document.getElementById('customContentImage');
-const customContentImagePreview = document.getElementById('customContentImagePreview');
-const customContentCurrentImageData = document.getElementById('customContentCurrentImageData');
-const removeCustomContentImageBtn = document.getElementById('removeCustomContentImageBtn');
-const addContentModalLabel = document.getElementById('addContentModalLabel');
-const addContentModalSubmitBtn = document.getElementById('addContentModalSubmitBtn');
+    const addContentForm = document.getElementById('addContentForm');
+    const customContentIdInput = document.getElementById('customContentId');
+    const customContentTitleInput = document.getElementById('customContentTitle');
+    const customContentDescInput = document.getElementById('customContentDesc');
+    const customContentImageInput = document.getElementById('customContentImage');
+    const customContentImagePreview = document.getElementById('customContentImagePreview');
+    const customContentCurrentImageData = document.getElementById('customContentCurrentImageData');
+    const removeCustomContentImageBtn = document.getElementById('removeCustomContentImageBtn');
+    const addContentModalLabel = document.getElementById('addContentModalLabel');
+    const addContentModalSubmitBtn = document.getElementById('addContentModalSubmitBtn');
 
-// Reset modal fields when it's hidden
-const addContentModal = document.getElementById('addContentModal');
-if (addContentModal) {
-    addContentModal.addEventListener('hidden.bs.modal', function () {
-        addContentForm.reset();
-        customContentIdInput.value = '';
-        customContentImageInput.value = '';
-        customContentImagePreview.style.display = 'none';
-        customContentImagePreview.src = '';
-        customContentCurrentImageData.value = '';
-        removeCustomContentImageBtn.style.display = 'none';
-        addContentModalLabel.innerText = 'Add Custom Section';
-        addContentModalSubmitBtn.innerText = 'Publish Section';
-    });
-}
+    // Reset modal fields when it's hidden
+    const addContentModal = document.getElementById('addContentModal');
+    if (addContentModal) {
+        addContentModal.addEventListener('hidden.bs.modal', function () {
+            addContentForm.reset();
+            customContentIdInput.value = '';
+            customContentImageInput.value = '';
+            customContentImagePreview.style.display = 'none';
+            customContentImagePreview.src = '';
+            customContentCurrentImageData.value = '';
+            removeCustomContentImageBtn.style.display = 'none';
+            addContentModalLabel.innerText = 'Add Custom Section';
+            addContentModalSubmitBtn.innerText = 'Publish Section';
+        });
+    }
 
-if (removeCustomContentImageBtn) {
-    removeCustomContentImageBtn.addEventListener('click', function () {
-        customContentImageInput.value = '';
-        customContentImagePreview.style.display = 'none';
-        customContentImagePreview.src = '';
-        customContentCurrentImageData.value = '';
-        this.style.display = 'none';
-    });
-}
+    if (removeCustomContentImageBtn) {
+        removeCustomContentImageBtn.addEventListener('click', function () {
+            customContentImageInput.value = '';
+            customContentImagePreview.style.display = 'none';
+            customContentImagePreview.src = '';
+            customContentCurrentImageData.value = '';
+            this.style.display = 'none';
+        });
+    }
 
-if (addContentForm) {
-    addContentForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const title = document.getElementById('customContentTitle').value.trim();
-        const desc = document.getElementById('customContentDesc').value.trim();
-        const imgInput = document.getElementById('customContentImage');
+    if (addContentForm) {
+        addContentForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const title = document.getElementById('customContentTitle').value.trim();
+            const desc = document.getElementById('customContentDesc').value.trim();
+            const imgInput = document.getElementById('customContentImage');
 
-        const processAdd = (imgData = '') => {
-            let db = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
-            const editId = customContentIdInput ? customContentIdInput.value : '';
+            const processAdd = (imgData = '') => {
+                let db = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
+                const editId = customContentIdInput ? customContentIdInput.value : '';
 
-            if (editId) {
-                const idx = db.findIndex(c => c.id === editId);
-                if (idx > -1) {
-                    db[idx].title = title;
-                    db[idx].description = desc;
-                    db[idx].image = imgData;
+                if (editId) {
+                    const idx = db.findIndex(c => c.id === editId);
+                    if (idx > -1) {
+                        db[idx].title = title;
+                        db[idx].description = desc;
+                        db[idx].image = imgData;
+                    }
+                    window.showSnackbar(`Custom section "${title}" updated!`);
+                } else {
+                    db.push({ id: Date.now().toString(36), title: title, description: desc, image: imgData });
+                    window.showSnackbar(`Custom section "${title}" added!`);
                 }
-                window.showSnackbar(`Custom section "${title}" updated!`);
+
+                localStorage.setItem('anwariyya_dynamic_contents', JSON.stringify(db));
+                loadAdminContents();
+
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addContentModal'));
+                if (modal) modal.hide();
+            };
+
+            if (imgInput.files && imgInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => processAdd(e.target.result);
+                reader.readAsDataURL(imgInput.files[0]);
             } else {
-                db.push({ id: Date.now().toString(36), title: title, description: desc, image: imgData });
-                window.showSnackbar(`Custom section "${title}" added!`);
+                const currentImg = customContentCurrentImageData ? customContentCurrentImageData.value : '';
+                processAdd(currentImg);
             }
+        });
+    }
 
-            localStorage.setItem('anwariyya_dynamic_contents', JSON.stringify(db));
-            loadAdminContents();
+    // --- Gallery Upload Logic ---
+    async function loadAdminGallery() {
+        const grid = document.getElementById('adminGalleryGrid');
+        if (!grid) return;
 
-            const modal = bootstrap.Modal.getInstance(document.getElementById('addContentModal'));
-            if (modal) modal.hide();
-        };
-
-        if (imgInput.files && imgInput.files[0]) {
-            const reader = new FileReader();
-            reader.onload = e => processAdd(e.target.result);
-            reader.readAsDataURL(imgInput.files[0]);
-        } else {
-            const currentImg = customContentCurrentImageData ? customContentCurrentImageData.value : '';
-            processAdd(currentImg);
-        }
-    });
-}
-
-// --- Gallery Upload Logic ---
-async function loadAdminGallery() {
-    const grid = document.getElementById('adminGalleryGrid');
-    if (!grid) return;
-
-    // Skeleton Loader
-    const skeletonHTML = Array(4).fill(`
+        // Skeleton Loader
+        const skeletonHTML = Array(4).fill(`
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card border-0 shadow-sm h-100 position-relative overflow-hidden rounded-3 placeholder-glow">
                     <div class="placeholder w-100" style="height: 150px;"></div>
                 </div>
             </div>
         `).join('');
-    grid.innerHTML = skeletonHTML;
+        grid.innerHTML = skeletonHTML;
 
-    try {
-        let galleryDB = [];
         try {
-            const response = await fetch(getApiUrl('/api/admin/data'));
-            if (response.ok) {
-                const data = await response.json();
-                galleryDB = data.gallery || [];
-                localStorage.setItem('anwariyya_gallery_db', JSON.stringify(galleryDB));
+            let galleryDB = [];
+            try {
+                const response = await fetch(getApiUrl('/api/admin/data'));
+                if (response.ok) {
+                    const data = await response.json();
+                    galleryDB = data.gallery || [];
+                    localStorage.setItem('anwariyya_gallery_db', JSON.stringify(galleryDB));
+                }
+            } catch (netErr) {
+                console.warn("Gallery network fetch failed, using local storage:", netErr);
             }
-        } catch (netErr) {
-            console.warn("Gallery network fetch failed, using local storage:", netErr);
-        }
 
-        if (galleryDB.length === 0) {
-            galleryDB = JSON.parse(localStorage.getItem('anwariyya_gallery_db')) || [];
-        }
+            if (galleryDB.length === 0) {
+                galleryDB = JSON.parse(localStorage.getItem('anwariyya_gallery_db')) || [];
+            }
 
-        if (galleryDB.length === 0) {
-            grid.innerHTML = '<div class="col-12 text-center text-muted py-4"><i class="bi bi-images me-2"></i>No images currently in gallery.</div>';
-            return;
-        }
+            if (galleryDB.length === 0) {
+                grid.innerHTML = '<div class="col-12 text-center text-muted py-4"><i class="bi bi-images me-2"></i>No images currently in gallery.</div>';
+                return;
+            }
 
-        let html = '';
-        galleryDB.forEach(img => {
-            html += `
+            let html = '';
+            galleryDB.forEach(img => {
+                html += `
                     <div class="col-6 col-md-4 col-lg-3">
                         <div class="card border-0 shadow-sm h-100 position-relative overflow-hidden rounded-3">
                             <img src="${img.image}" class="card-img-top w-100" style="height: 150px; object-fit: cover;" alt="Gallery Image">
@@ -8753,404 +8757,404 @@ async function loadAdminGallery() {
                         </div>
                     </div>
                 `;
-        });
-        grid.innerHTML = html;
-    } catch (err) {
-        console.error("loadAdminGallery error:", err);
-        grid.innerHTML = '<div class="col-12 text-center text-danger py-4"><i class="bi bi-exclamation-triangle-fill me-2"></i>Failed to load gallery.</div>';
-    } finally {
-        if (grid.innerHTML.includes('placeholder-glow') || grid.innerHTML.includes('placeholder w-100')) {
-            grid.innerHTML = '<div class="col-12 text-center text-muted py-4"><i class="bi bi-images me-2"></i>No images currently in gallery.</div>';
-        }
-    }
-}
-loadAdminGallery(); // Load on init
-
-const galleryUploadForm = document.getElementById('galleryUploadForm');
-if (galleryUploadForm) {
-    galleryUploadForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        const category = document.getElementById('galleryCategory').value;
-        const fileInput = document.getElementById('galleryFileInput');
-        const files = fileInput.files;
-
-        if (files.length === 0) return;
-
-        let galleryDB = JSON.parse(localStorage.getItem('anwariyya_gallery_db')) || [];
-        let uploadCount = 0;
-        const totalFiles = files.length;
-
-        Array.from(files).forEach(file => {
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                galleryDB.push({
-                    id: Date.now() + Math.random().toString(36).substring(2, 9),
-                    category: category,
-                    image: event.target.result,
-                    date: new Date().toISOString()
-                });
-
-                uploadCount++;
-                if (uploadCount === totalFiles) {
-                    try {
-                        localStorage.setItem('anwariyya_gallery_db', JSON.stringify(galleryDB));
-                        window.showSnackbar(`Successfully uploaded ${totalFiles} image(s) to ${category.toUpperCase()} gallery.`);
-                    } catch (err) {
-                        window.showSnackbar("Upload Failed: Browser storage limit exceeded! Try compressing your images.");
-                    }
-                    galleryUploadForm.reset();
-                    loadAdminGallery();
-                }
-            };
-            reader.readAsDataURL(file);
-        });
-    });
-}
-
-// --- Add Admission Logic (Admin Dashboard) ---
-// --- Add Admission Logic (Admin Dashboard - Multi-Step Admission Portal Design) ---
-let admModalCurrentStep = 1;
-const admModalTotalSteps = 4;
-
-const admModalShowStep = (stepIndex) => {
-    admModalCurrentStep = stepIndex;
-    const modalEl = document.getElementById('addAdmissionModal');
-    if (!modalEl) return;
-
-    modalEl.querySelectorAll('.form-step-pane').forEach(pane => {
-        if (parseInt(pane.getAttribute('data-step')) === stepIndex) {
-            pane.classList.add('active');
-        } else {
-            pane.classList.remove('active');
-        }
-    });
-
-    modalEl.querySelectorAll('.step-item').forEach(item => {
-        const itemStep = parseInt(item.getAttribute('data-step'));
-        if (itemStep === stepIndex) {
-            item.classList.add('active');
-            item.classList.remove('completed');
-        } else if (itemStep < stepIndex) {
-            item.classList.remove('active');
-            item.classList.add('completed');
-        } else {
-            item.classList.remove('active', 'completed');
-        }
-    });
-
-    const progressBar = document.getElementById('admModalStepperProgress');
-    if (progressBar) {
-        progressBar.style.width = `${((stepIndex - 1) / (admModalTotalSteps - 1)) * 80}%`;
-    }
-};
-
-const admModalValidateStep = (stepIndex) => {
-    const modalEl = document.getElementById('addAdmissionModal');
-    const pane = modalEl ? modalEl.querySelector(`.form-step-pane[data-step="${stepIndex}"]`) : null;
-    if (!pane) return true;
-    const requiredInputs = pane.querySelectorAll('[required]');
-    for (const input of requiredInputs) {
-        if (!input.checkValidity()) {
-            input.reportValidity();
-            return false;
-        }
-    }
-    return true;
-};
-
-window.admModalGoToStep = (step) => {
-    if (step > admModalCurrentStep && !admModalValidateStep(admModalCurrentStep)) return;
-    admModalShowStep(step);
-};
-
-window.admModalNextStep = () => {
-    if (admModalValidateStep(admModalCurrentStep) && admModalCurrentStep < admModalTotalSteps) {
-        admModalShowStep(admModalCurrentStep + 1);
-    }
-};
-
-window.admModalPrevStep = () => {
-    if (admModalCurrentStep > 1) {
-        admModalShowStep(admModalCurrentStep - 1);
-    }
-};
-
-window.admModalSetCourseType = (type) => {
-    const isMuthawal = (type === 'Muthawal' || String(type || '').toLowerCase().includes('muthaw'));
-    const step2NavTitle = document.getElementById('admModalStep2NavTitle');
-    const step2Header = document.getElementById('admModalStep2TitleText');
-    if (step2NavTitle) {
-        step2NavTitle.innerHTML = isMuthawal
-            ? '2. Previous Dars<br><span class="malayalam-font small">(മുൻപഠനം)</span>'
-            : '2. Madrasa<br><span class="malayalam-font small">(മദ്രസ)</span>';
-    }
-    if (step2Header) {
-        step2Header.innerHTML = isMuthawal
-            ? 'Previous Education & Dars Details <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മുൻപഠനം / കിതാബുകൾ)</span>'
-            : 'Madrasa Education <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മദ്രസാ പഠനം)</span>';
-    }
-
-    const muthawalCatGroup = document.getElementById('admModalMuthawalCatGroup');
-    if (muthawalCatGroup) muthawalCatGroup.style.display = isMuthawal ? 'block' : 'none';
-
-    const madrasaBlock = document.getElementById('admModalMadrasaBlock');
-    const muthawalDarsBlock = document.getElementById('admModalMuthawalDarsBlock');
-    if (madrasaBlock) madrasaBlock.style.display = isMuthawal ? 'none' : 'block';
-    if (muthawalDarsBlock) muthawalDarsBlock.style.display = isMuthawal ? 'block' : 'none';
-
-    const physEduGroup = document.getElementById('admModalPhysicalEduGroup');
-    if (physEduGroup) physEduGroup.style.display = isMuthawal ? 'block' : 'none';
-};
-
-const admModalCourseEl = document.getElementById('admModalCourse');
-if (admModalCourseEl) {
-    admModalCourseEl.addEventListener('change', function () {
-        window.admModalSetCourseType(this.value);
-    });
-}
-
-const admModalDOBEl = document.getElementById('admModalDOB');
-if (admModalDOBEl) {
-    admModalDOBEl.addEventListener('change', function () {
-        const ageEl = document.getElementById('admModalAge');
-        if (!ageEl || !this.value) return;
-        const dob = new Date(this.value);
-        const today = new Date();
-        let age = today.getFullYear() - dob.getFullYear();
-        const m = today.getMonth() - dob.getMonth();
-        if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
-        ageEl.value = age >= 0 ? age : '';
-    });
-}
-
-const admModalPhotoEl = document.getElementById('admModalPhoto');
-if (admModalPhotoEl) {
-    admModalPhotoEl.addEventListener('change', function () {
-        const preview = document.getElementById('admModalPhotoPreview');
-        const container = document.getElementById('admModalPhotoPreviewContainer');
-        if (this.files && this.files[0] && preview) {
-            const reader = new FileReader();
-            reader.onload = function (ev) {
-                preview.src = ev.target.result;
-                preview.style.display = 'block';
-                if (container) container.style.display = 'block';
-            };
-            reader.readAsDataURL(this.files[0]);
-        }
-    });
-}
-
-const addAdmissionModalEl = document.getElementById('addAdmissionModal');
-if (addAdmissionModalEl) {
-    addAdmissionModalEl.addEventListener('show.bs.modal', function () {
-        admModalShowStep(1);
-        const dateEl = document.getElementById('admModalDate');
-        if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().split('T')[0];
-    });
-}
-
-const addAdmissionForm = document.getElementById('addAdmissionForm');
-if (addAdmissionForm) {
-    addAdmissionForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        const fullName = document.getElementById('admModalName') ? document.getElementById('admModalName').value.trim() : '';
-        const course = document.getElementById('admModalCourse') ? document.getElementById('admModalCourse').value : '';
-        const photoInput = document.getElementById('admModalPhoto');
-
-        const processForm = async (photoData = '') => {
-            const appId = 'ADM-' + Math.floor(1000 + Math.random() * 9000);
-            const dateApplied = (document.getElementById('admModalDate') && document.getElementById('admModalDate').value)
-                ? document.getElementById('admModalDate').value
-                : new Date().toISOString().split('T')[0];
-
-            const muthawalCat = document.getElementById('admModalMuthawalCategory') ? document.getElementById('admModalMuthawalCategory').value : '';
-
-            const newAdmission = {
-                applicationId: appId,
-                appId: appId,
-                name: fullName,
-                course: course,
-                muthawalCategory: muthawalCat,
-                interviewStatus: (muthawalCat === 'Internal D3' ? 'Exempted (D3 Direct)' : 'Pending Interview'),
-                houseName: document.getElementById('admModalHouseName') ? document.getElementById('admModalHouseName').value.trim() : '',
-                fatherName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value.trim() : '',
-                guardianName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value.trim() : '',
-                fatherOccupation: document.getElementById('admModalFatherOccupation') ? document.getElementById('admModalFatherOccupation').value.trim() : '',
-                motherName: document.getElementById('admModalMotherName') ? document.getElementById('admModalMotherName').value.trim() : '',
-                address: document.getElementById('admModalAddress') ? document.getElementById('admModalAddress').value.trim() : '',
-                pincode: document.getElementById('admModalPincode') ? document.getElementById('admModalPincode').value.trim() : '',
-                phone: document.getElementById('admModalPhone') ? document.getElementById('admModalPhone').value.trim() : '',
-                email: document.getElementById('admModalEmail') ? document.getElementById('admModalEmail').value.trim() : '',
-                dob: document.getElementById('admModalDOB') ? document.getElementById('admModalDOB').value : '',
-                gender: document.getElementById('admModalGender') ? document.getElementById('admModalGender').value : '',
-                bloodGroup: document.getElementById('admModalBlood') ? document.getElementById('admModalBlood').value : '',
-                phone: document.getElementById('admModalPhone') ? document.getElementById('admModalPhone').value : '',
-                email: document.getElementById('admModalEmail') ? document.getElementById('admModalEmail').value : '',
-                guardianName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value : '',
-                guardianPhone: document.getElementById('admModalGuardianPhone') ? document.getElementById('admModalGuardianPhone').value : '',
-                address: document.getElementById('admModalAddress') ? document.getElementById('admModalAddress').value : '',
-                lastExam: document.getElementById('admModalLastExam') ? document.getElementById('admModalLastExam').value : '',
-                institution: document.getElementById('admModalInstitution') ? document.getElementById('admModalInstitution').value : '',
-                grade: document.getElementById('admModalGrade') ? document.getElementById('admModalGrade').value : '',
-                age: document.getElementById('admModalAge') ? document.getElementById('admModalAge').value : '',
-                aadhar: document.getElementById('admModalAadhar') ? document.getElementById('admModalAadhar').value.trim() : '',
-                madrasa5Name: document.getElementById('admModalMadrasa5Name') ? document.getElementById('admModalMadrasa5Name').value.trim() : '',
-                madrasa5RegNo: document.getElementById('admModalMadrasa5RegNo') ? document.getElementById('admModalMadrasa5RegNo').value.trim() : '',
-                madrasa5Mark: document.getElementById('admModalMadrasa5Mark') ? document.getElementById('admModalMadrasa5Mark').value.trim() : '',
-                madrasa5Year: document.getElementById('admModalMadrasa5Year') ? document.getElementById('admModalMadrasa5Year').value.trim() : '',
-                madrasa7Name: document.getElementById('admModalMadrasa7Name') ? document.getElementById('admModalMadrasa7Name').value.trim() : '',
-                madrasa7RegNo: document.getElementById('admModalMadrasa7RegNo') ? document.getElementById('admModalMadrasa7RegNo').value.trim() : '',
-                madrasa7Mark: document.getElementById('admModalMadrasa7Mark') ? document.getElementById('admModalMadrasa7Mark').value.trim() : '',
-                madrasa7Year: document.getElementById('admModalMadrasa7Year') ? document.getElementById('admModalMadrasa7Year').value.trim() : '',
-                darsName: document.getElementById('admModalDarsName') ? document.getElementById('admModalDarsName').value.trim() : '',
-                usthathName: document.getElementById('admModalUsthathName') ? document.getElementById('admModalUsthathName').value.trim() : '',
-                learnedKithabs: document.getElementById('admModalKithabs') ? document.getElementById('admModalKithabs').value.trim() : '',
-                schoolName: document.getElementById('admModalSchool') ? document.getElementById('admModalSchool').value.trim() : '',
-                physicalEducation: document.getElementById('admModalPhysicalEdu') ? document.getElementById('admModalPhysicalEdu').value.trim() : '',
-                date: dateApplied,
-                status: 'Pending Review',
-                photo: photoData
-            };
-
-            try {
-                // Sync to backend server
-                const res = await fetch(getApiUrl('/api/admin/data'));
-                if (res.ok) {
-                    const data = await res.json();
-                    let admissions = data.admissions || [];
-                    admissions.push(newAdmission);
-                    await fetch(getApiUrl('/api/admin/sync'), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ admissions })
-                    });
-                }
-            } catch (err) {
-                console.error("Failed to sync new admission to server:", err);
+            });
+            grid.innerHTML = html;
+        } catch (err) {
+            console.error("loadAdminGallery error:", err);
+            grid.innerHTML = '<div class="col-12 text-center text-danger py-4"><i class="bi bi-exclamation-triangle-fill me-2"></i>Failed to load gallery.</div>';
+        } finally {
+            if (grid.innerHTML.includes('placeholder-glow') || grid.innerHTML.includes('placeholder w-100')) {
+                grid.innerHTML = '<div class="col-12 text-center text-muted py-4"><i class="bi bi-images me-2"></i>No images currently in gallery.</div>';
             }
+        }
+    }
+    loadAdminGallery(); // Load on init
 
-            // Update local storage backup
-            let admissionsDB = JSON.parse(localStorage.getItem('anwariyya_admissions_db')) || [];
-            admissionsDB.push(newAdmission);
-            localStorage.setItem('anwariyya_admissions_db', JSON.stringify(admissionsDB));
+    const galleryUploadForm = document.getElementById('galleryUploadForm');
+    if (galleryUploadForm) {
+        galleryUploadForm.addEventListener('submit', function (e) {
+            e.preventDefault();
 
-            loadAdmissionsTables();
+            const category = document.getElementById('galleryCategory').value;
+            const fileInput = document.getElementById('galleryFileInput');
+            const files = fileInput.files;
 
-            const modalInstance = bootstrap.Modal.getInstance(document.getElementById('addAdmissionModal'));
-            if (modalInstance) modalInstance.hide();
+            if (files.length === 0) return;
 
-            window.showSnackbar(`Admission Application Added! App ID is: ${appId}`);
-            addAdmissionForm.reset();
-            admModalSetCourseType('General');
-            admModalShowStep(1);
+            let galleryDB = JSON.parse(localStorage.getItem('anwariyya_gallery_db')) || [];
+            let uploadCount = 0;
+            const totalFiles = files.length;
+
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    galleryDB.push({
+                        id: Date.now() + Math.random().toString(36).substring(2, 9),
+                        category: category,
+                        image: event.target.result,
+                        date: new Date().toISOString()
+                    });
+
+                    uploadCount++;
+                    if (uploadCount === totalFiles) {
+                        try {
+                            localStorage.setItem('anwariyya_gallery_db', JSON.stringify(galleryDB));
+                            window.showSnackbar(`Successfully uploaded ${totalFiles} image(s) to ${category.toUpperCase()} gallery.`);
+                        } catch (err) {
+                            window.showSnackbar("Upload Failed: Browser storage limit exceeded! Try compressing your images.");
+                        }
+                        galleryUploadForm.reset();
+                        loadAdminGallery();
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+    }
+
+    // --- Add Admission Logic (Admin Dashboard) ---
+    // --- Add Admission Logic (Admin Dashboard - Multi-Step Admission Portal Design) ---
+    let admModalCurrentStep = 1;
+    const admModalTotalSteps = 4;
+
+    const admModalShowStep = (stepIndex) => {
+        admModalCurrentStep = stepIndex;
+        const modalEl = document.getElementById('addAdmissionModal');
+        if (!modalEl) return;
+
+        modalEl.querySelectorAll('.form-step-pane').forEach(pane => {
+            if (parseInt(pane.getAttribute('data-step')) === stepIndex) {
+                pane.classList.add('active');
+            } else {
+                pane.classList.remove('active');
+            }
+        });
+
+        modalEl.querySelectorAll('.step-item').forEach(item => {
+            const itemStep = parseInt(item.getAttribute('data-step'));
+            if (itemStep === stepIndex) {
+                item.classList.add('active');
+                item.classList.remove('completed');
+            } else if (itemStep < stepIndex) {
+                item.classList.remove('active');
+                item.classList.add('completed');
+            } else {
+                item.classList.remove('active', 'completed');
+            }
+        });
+
+        const progressBar = document.getElementById('admModalStepperProgress');
+        if (progressBar) {
+            progressBar.style.width = `${((stepIndex - 1) / (admModalTotalSteps - 1)) * 80}%`;
+        }
+    };
+
+    const admModalValidateStep = (stepIndex) => {
+        const modalEl = document.getElementById('addAdmissionModal');
+        const pane = modalEl ? modalEl.querySelector(`.form-step-pane[data-step="${stepIndex}"]`) : null;
+        if (!pane) return true;
+        const requiredInputs = pane.querySelectorAll('[required]');
+        for (const input of requiredInputs) {
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                return false;
+            }
+        }
+        return true;
+    };
+
+    window.admModalGoToStep = (step) => {
+        if (step > admModalCurrentStep && !admModalValidateStep(admModalCurrentStep)) return;
+        admModalShowStep(step);
+    };
+
+    window.admModalNextStep = () => {
+        if (admModalValidateStep(admModalCurrentStep) && admModalCurrentStep < admModalTotalSteps) {
+            admModalShowStep(admModalCurrentStep + 1);
+        }
+    };
+
+    window.admModalPrevStep = () => {
+        if (admModalCurrentStep > 1) {
+            admModalShowStep(admModalCurrentStep - 1);
+        }
+    };
+
+    window.admModalSetCourseType = (type) => {
+        const isMuthawal = (type === 'Muthawal' || String(type || '').toLowerCase().includes('muthaw'));
+        const step2NavTitle = document.getElementById('admModalStep2NavTitle');
+        const step2Header = document.getElementById('admModalStep2TitleText');
+        if (step2NavTitle) {
+            step2NavTitle.innerHTML = isMuthawal
+                ? '2. Previous Dars<br><span class="malayalam-font small">(മുൻപഠനം)</span>'
+                : '2. Madrasa<br><span class="malayalam-font small">(മദ്രസ)</span>';
+        }
+        if (step2Header) {
+            step2Header.innerHTML = isMuthawal
+                ? 'Previous Education & Dars Details <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മുൻപഠനം / കിതാബുകൾ)</span>'
+                : 'Madrasa Education <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മദ്രസാ പഠനം)</span>';
+        }
+
+        const muthawalCatGroup = document.getElementById('admModalMuthawalCatGroup');
+        if (muthawalCatGroup) muthawalCatGroup.style.display = isMuthawal ? 'block' : 'none';
+
+        const madrasaBlock = document.getElementById('admModalMadrasaBlock');
+        const muthawalDarsBlock = document.getElementById('admModalMuthawalDarsBlock');
+        if (madrasaBlock) madrasaBlock.style.display = isMuthawal ? 'none' : 'block';
+        if (muthawalDarsBlock) muthawalDarsBlock.style.display = isMuthawal ? 'block' : 'none';
+
+        const physEduGroup = document.getElementById('admModalPhysicalEduGroup');
+        if (physEduGroup) physEduGroup.style.display = isMuthawal ? 'block' : 'none';
+    };
+
+    const admModalCourseEl = document.getElementById('admModalCourse');
+    if (admModalCourseEl) {
+        admModalCourseEl.addEventListener('change', function () {
+            window.admModalSetCourseType(this.value);
+        });
+    }
+
+    const admModalDOBEl = document.getElementById('admModalDOB');
+    if (admModalDOBEl) {
+        admModalDOBEl.addEventListener('change', function () {
+            const ageEl = document.getElementById('admModalAge');
+            if (!ageEl || !this.value) return;
+            const dob = new Date(this.value);
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const m = today.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+            ageEl.value = age >= 0 ? age : '';
+        });
+    }
+
+    const admModalPhotoEl = document.getElementById('admModalPhoto');
+    if (admModalPhotoEl) {
+        admModalPhotoEl.addEventListener('change', function () {
             const preview = document.getElementById('admModalPhotoPreview');
             const container = document.getElementById('admModalPhotoPreviewContainer');
-            if (preview) { preview.src = ''; preview.style.display = 'none'; }
-            if (container) container.style.display = 'none';
-        };
+            if (this.files && this.files[0] && preview) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    preview.src = ev.target.result;
+                    preview.style.display = 'block';
+                    if (container) container.style.display = 'block';
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+    }
 
-        if (photoInput && photoInput.files && photoInput.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function (e) { processForm(e.target.result); };
-            reader.onload = function (ev) { processForm(ev.target.result); };
-            reader.readAsDataURL(photoInput.files[0]);
-        } else {
-            processForm();
+    const addAdmissionModalEl = document.getElementById('addAdmissionModal');
+    if (addAdmissionModalEl) {
+        addAdmissionModalEl.addEventListener('show.bs.modal', function () {
+            admModalShowStep(1);
+            const dateEl = document.getElementById('admModalDate');
+            if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().split('T')[0];
+        });
+    }
+
+    const addAdmissionForm = document.getElementById('addAdmissionForm');
+    if (addAdmissionForm) {
+        addAdmissionForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById('admModalName') ? document.getElementById('admModalName').value.trim() : '';
+            const course = document.getElementById('admModalCourse') ? document.getElementById('admModalCourse').value : '';
+            const photoInput = document.getElementById('admModalPhoto');
+
+            const processForm = async (photoData = '') => {
+                const appId = 'ADM-' + Math.floor(1000 + Math.random() * 9000);
+                const dateApplied = (document.getElementById('admModalDate') && document.getElementById('admModalDate').value)
+                    ? document.getElementById('admModalDate').value
+                    : new Date().toISOString().split('T')[0];
+
+                const muthawalCat = document.getElementById('admModalMuthawalCategory') ? document.getElementById('admModalMuthawalCategory').value : '';
+
+                const newAdmission = {
+                    applicationId: appId,
+                    appId: appId,
+                    name: fullName,
+                    course: course,
+                    muthawalCategory: muthawalCat,
+                    interviewStatus: (muthawalCat === 'Internal D3' ? 'Exempted (D3 Direct)' : 'Pending Interview'),
+                    houseName: document.getElementById('admModalHouseName') ? document.getElementById('admModalHouseName').value.trim() : '',
+                    fatherName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value.trim() : '',
+                    guardianName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value.trim() : '',
+                    fatherOccupation: document.getElementById('admModalFatherOccupation') ? document.getElementById('admModalFatherOccupation').value.trim() : '',
+                    motherName: document.getElementById('admModalMotherName') ? document.getElementById('admModalMotherName').value.trim() : '',
+                    address: document.getElementById('admModalAddress') ? document.getElementById('admModalAddress').value.trim() : '',
+                    pincode: document.getElementById('admModalPincode') ? document.getElementById('admModalPincode').value.trim() : '',
+                    phone: document.getElementById('admModalPhone') ? document.getElementById('admModalPhone').value.trim() : '',
+                    email: document.getElementById('admModalEmail') ? document.getElementById('admModalEmail').value.trim() : '',
+                    dob: document.getElementById('admModalDOB') ? document.getElementById('admModalDOB').value : '',
+                    gender: document.getElementById('admModalGender') ? document.getElementById('admModalGender').value : '',
+                    bloodGroup: document.getElementById('admModalBlood') ? document.getElementById('admModalBlood').value : '',
+                    phone: document.getElementById('admModalPhone') ? document.getElementById('admModalPhone').value : '',
+                    email: document.getElementById('admModalEmail') ? document.getElementById('admModalEmail').value : '',
+                    guardianName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value : '',
+                    guardianPhone: document.getElementById('admModalGuardianPhone') ? document.getElementById('admModalGuardianPhone').value : '',
+                    address: document.getElementById('admModalAddress') ? document.getElementById('admModalAddress').value : '',
+                    lastExam: document.getElementById('admModalLastExam') ? document.getElementById('admModalLastExam').value : '',
+                    institution: document.getElementById('admModalInstitution') ? document.getElementById('admModalInstitution').value : '',
+                    grade: document.getElementById('admModalGrade') ? document.getElementById('admModalGrade').value : '',
+                    age: document.getElementById('admModalAge') ? document.getElementById('admModalAge').value : '',
+                    aadhar: document.getElementById('admModalAadhar') ? document.getElementById('admModalAadhar').value.trim() : '',
+                    madrasa5Name: document.getElementById('admModalMadrasa5Name') ? document.getElementById('admModalMadrasa5Name').value.trim() : '',
+                    madrasa5RegNo: document.getElementById('admModalMadrasa5RegNo') ? document.getElementById('admModalMadrasa5RegNo').value.trim() : '',
+                    madrasa5Mark: document.getElementById('admModalMadrasa5Mark') ? document.getElementById('admModalMadrasa5Mark').value.trim() : '',
+                    madrasa5Year: document.getElementById('admModalMadrasa5Year') ? document.getElementById('admModalMadrasa5Year').value.trim() : '',
+                    madrasa7Name: document.getElementById('admModalMadrasa7Name') ? document.getElementById('admModalMadrasa7Name').value.trim() : '',
+                    madrasa7RegNo: document.getElementById('admModalMadrasa7RegNo') ? document.getElementById('admModalMadrasa7RegNo').value.trim() : '',
+                    madrasa7Mark: document.getElementById('admModalMadrasa7Mark') ? document.getElementById('admModalMadrasa7Mark').value.trim() : '',
+                    madrasa7Year: document.getElementById('admModalMadrasa7Year') ? document.getElementById('admModalMadrasa7Year').value.trim() : '',
+                    darsName: document.getElementById('admModalDarsName') ? document.getElementById('admModalDarsName').value.trim() : '',
+                    usthathName: document.getElementById('admModalUsthathName') ? document.getElementById('admModalUsthathName').value.trim() : '',
+                    learnedKithabs: document.getElementById('admModalKithabs') ? document.getElementById('admModalKithabs').value.trim() : '',
+                    schoolName: document.getElementById('admModalSchool') ? document.getElementById('admModalSchool').value.trim() : '',
+                    physicalEducation: document.getElementById('admModalPhysicalEdu') ? document.getElementById('admModalPhysicalEdu').value.trim() : '',
+                    date: dateApplied,
+                    status: 'Pending Review',
+                    photo: photoData
+                };
+
+                try {
+                    // Sync to backend server
+                    const res = await fetch(getApiUrl('/api/admin/data'));
+                    if (res.ok) {
+                        const data = await res.json();
+                        let admissions = data.admissions || [];
+                        admissions.push(newAdmission);
+                        await fetch(getApiUrl('/api/admin/sync'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ admissions })
+                        });
+                    }
+                } catch (err) {
+                    console.error("Failed to sync new admission to server:", err);
+                }
+
+                // Update local storage backup
+                let admissionsDB = JSON.parse(localStorage.getItem('anwariyya_admissions_db')) || [];
+                admissionsDB.push(newAdmission);
+                localStorage.setItem('anwariyya_admissions_db', JSON.stringify(admissionsDB));
+
+                loadAdmissionsTables();
+
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('addAdmissionModal'));
+                if (modalInstance) modalInstance.hide();
+
+                window.showSnackbar(`Admission Application Added! App ID is: ${appId}`);
+                addAdmissionForm.reset();
+                admModalSetCourseType('General');
+                admModalShowStep(1);
+                const preview = document.getElementById('admModalPhotoPreview');
+                const container = document.getElementById('admModalPhotoPreviewContainer');
+                if (preview) { preview.src = ''; preview.style.display = 'none'; }
+                if (container) container.style.display = 'none';
+            };
+
+            if (photoInput && photoInput.files && photoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) { processForm(e.target.result); };
+                reader.onload = function (ev) { processForm(ev.target.result); };
+                reader.readAsDataURL(photoInput.files[0]);
+            } else {
+                processForm();
+            }
+        });
+    }
+
+    // --- Manage Class Subjects Logic ---
+    // --- Permanent Institution Curriculum & Manage Class Subjects Logic ---
+    const defaultPermanentMasterSubjects = [
+        "Thafseer",
+        "Fiqh",
+        "Nahwu",
+        "Hadeesh",
+        "Bukhari",
+        "Muslim",
+        "Thuhfa",
+        "Muthawal",
+        "Ihya",
+        "Aboosaood",
+        "Muvatwa",
+        "Fiqh (Fathul Mueen)",
+        "Nahwu (Alfiyya)",
+        "Usulul Fiqh",
+        "Balaghar",
+        "Thareekh",
+        "Mandiq",
+        "Mandiq & Thareekh",
+        "Thafseer & Hadeesh",
+        "Tajweed",
+        "Aklaq",
+        "Hifzul Quran",
+        "Islamic Studies",
+        "Malayalam",
+        "English"
+    ];
+
+    const defaultPermanentSubjectMappings = [
+        // Muthawal Course
+        { id: "map_muthawal_9", course: "Muthawal", year: "9", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
+        { id: "map_muthawal_10", course: "Muthawal", year: "10", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
+        { id: "map_muthawal_1", course: "Muthawal", year: "1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
+        { id: "map_muthawal_2", course: "Muthawal", year: "2", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
+        { id: "map_muthawal_dawra", course: "Muthawal", year: "Dawra", subjects: ["Bukhari", "Muslim", "Thuhfa", "Muthawal", "Ihya", "Aboosaood", "Muvatwa"] },
+
+        // Shareeath Course
+        { id: "map_shareeath_1", course: "Shareeath", year: "1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Aklaq", "Malayalam", "English"] },
+        { id: "map_shareeath_2", course: "Shareeath", year: "2", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
+        { id: "map_shareeath_3", course: "Shareeath", year: "3", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
+        { id: "map_shareeath_4", course: "Shareeath", year: "4", subjects: ["Thafseer", "Fiqh", "Nahwu", "Hadeesh", "Malayalam", "English"] },
+        { id: "map_shareeath_5", course: "Shareeath", year: "5", subjects: ["Thafseer", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
+        { id: "map_shareeath_6", course: "Shareeath", year: "6", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Balaghar", "Usulul Fiqh"] },
+        { id: "map_shareeath_7", course: "Shareeath", year: "7", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Mandiq", "Usulul Fiqh"] },
+        { id: "map_shareeath_8", course: "Shareeath", year: "8", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
+        { id: "map_shareeath_9", course: "Shareeath", year: "9", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
+        { id: "map_shareeath_10", course: "Shareeath", year: "10", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
+        { id: "map_shareeath_mukhthasar", course: "Shareeath", year: "Mukhthasar", subjects: ["Fiqh", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
+        { id: "map_shareeath_plus1", course: "Shareeath", year: "+1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Hadeesh", "Malayalam", "English"] },
+        { id: "map_shareeath_plus2", course: "Shareeath", year: "+2", subjects: ["Thafseer", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
+        { id: "map_shareeath_d1", course: "Shareeath", year: "D1", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Balaghar", "Usulul Fiqh"] },
+        { id: "map_shareeath_d2", course: "Shareeath", year: "D2", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Mandiq", "Usulul Fiqh"] },
+        { id: "map_shareeath_d3", course: "Shareeath", year: "D3", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
+
+        // Hifz Course
+        { id: "map_hifz_1", course: "Hifz", year: "1", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
+        { id: "map_hifz_2", course: "Hifz", year: "2", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
+        { id: "map_hifz_3", course: "Hifz", year: "3", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
+        { id: "map_hifz_4", course: "Hifz", year: "4", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
+        { id: "map_hifz_5", course: "Hifz", year: "5", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
+        { id: "map_hifz_6", course: "Hifz", year: "6", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
+        { id: "map_hifz_7", course: "Hifz", year: "7", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] }
+    ];
+
+    let autoCheckAssignedSubjects;
+
+    // Category helper for Master Subjects Pool
+    function getSubjectCategoryInfo(sub) {
+        const lower = String(sub || '').toLowerCase();
+        if (lower.includes('quran') || lower.includes('hifz') || lower.includes('tajweed') || lower.includes('hadeesh') || lower.includes('bukhari') || lower.includes('muslim') || lower.includes('muvatwa') || lower.includes('aklaq')) {
+            return { category: 'quran', icon: 'bi-stars', label: 'Quran/Hadith' };
         }
-    });
-}
-
-// --- Manage Class Subjects Logic ---
-// --- Permanent Institution Curriculum & Manage Class Subjects Logic ---
-const defaultPermanentMasterSubjects = [
-    "Thafseer",
-    "Fiqh",
-    "Nahwu",
-    "Hadeesh",
-    "Bukhari",
-    "Muslim",
-    "Thuhfa",
-    "Muthawal",
-    "Ihya",
-    "Aboosaood",
-    "Muvatwa",
-    "Fiqh (Fathul Mueen)",
-    "Nahwu (Alfiyya)",
-    "Usulul Fiqh",
-    "Balaghar",
-    "Thareekh",
-    "Mandiq",
-    "Mandiq & Thareekh",
-    "Thafseer & Hadeesh",
-    "Tajweed",
-    "Aklaq",
-    "Hifzul Quran",
-    "Islamic Studies",
-    "Malayalam",
-    "English"
-];
-
-const defaultPermanentSubjectMappings = [
-    // Muthawal Course
-    { id: "map_muthawal_9", course: "Muthawal", year: "9", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
-    { id: "map_muthawal_10", course: "Muthawal", year: "10", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
-    { id: "map_muthawal_1", course: "Muthawal", year: "1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
-    { id: "map_muthawal_2", course: "Muthawal", year: "2", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
-    { id: "map_muthawal_dawra", course: "Muthawal", year: "Dawra", subjects: ["Bukhari", "Muslim", "Thuhfa", "Muthawal", "Ihya", "Aboosaood", "Muvatwa"] },
-
-    // Shareeath Course
-    { id: "map_shareeath_1", course: "Shareeath", year: "1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Aklaq", "Malayalam", "English"] },
-    { id: "map_shareeath_2", course: "Shareeath", year: "2", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
-    { id: "map_shareeath_3", course: "Shareeath", year: "3", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
-    { id: "map_shareeath_4", course: "Shareeath", year: "4", subjects: ["Thafseer", "Fiqh", "Nahwu", "Hadeesh", "Malayalam", "English"] },
-    { id: "map_shareeath_5", course: "Shareeath", year: "5", subjects: ["Thafseer", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
-    { id: "map_shareeath_6", course: "Shareeath", year: "6", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Balaghar", "Usulul Fiqh"] },
-    { id: "map_shareeath_7", course: "Shareeath", year: "7", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Mandiq", "Usulul Fiqh"] },
-    { id: "map_shareeath_8", course: "Shareeath", year: "8", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
-    { id: "map_shareeath_9", course: "Shareeath", year: "9", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
-    { id: "map_shareeath_10", course: "Shareeath", year: "10", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
-    { id: "map_shareeath_mukhthasar", course: "Shareeath", year: "Mukhthasar", subjects: ["Fiqh", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
-    { id: "map_shareeath_plus1", course: "Shareeath", year: "+1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Hadeesh", "Malayalam", "English"] },
-    { id: "map_shareeath_plus2", course: "Shareeath", year: "+2", subjects: ["Thafseer", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
-    { id: "map_shareeath_d1", course: "Shareeath", year: "D1", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Balaghar", "Usulul Fiqh"] },
-    { id: "map_shareeath_d2", course: "Shareeath", year: "D2", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Mandiq", "Usulul Fiqh"] },
-    { id: "map_shareeath_d3", course: "Shareeath", year: "D3", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
-
-    // Hifz Course
-    { id: "map_hifz_1", course: "Hifz", year: "1", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-    { id: "map_hifz_2", course: "Hifz", year: "2", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-    { id: "map_hifz_3", course: "Hifz", year: "3", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-    { id: "map_hifz_4", course: "Hifz", year: "4", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-    { id: "map_hifz_5", course: "Hifz", year: "5", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-    { id: "map_hifz_6", course: "Hifz", year: "6", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-    { id: "map_hifz_7", course: "Hifz", year: "7", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] }
-];
-
-let autoCheckAssignedSubjects;
-
-// Category helper for Master Subjects Pool
-function getSubjectCategoryInfo(sub) {
-    const lower = String(sub || '').toLowerCase();
-    if (lower.includes('quran') || lower.includes('hifz') || lower.includes('tajweed') || lower.includes('hadeesh') || lower.includes('bukhari') || lower.includes('muslim') || lower.includes('muvatwa') || lower.includes('aklaq')) {
-        return { category: 'quran', icon: 'bi-stars', label: 'Quran/Hadith' };
+        if (lower.includes('english') || lower.includes('malayalam') || lower.includes('arabic') || lower.includes('urdu') || lower.includes('science') || lower.includes('math')) {
+            return { category: 'lang', icon: 'bi-translate', label: 'Language/Gen' };
+        }
+        return { category: 'sharia', icon: 'bi-journal-bookmark-fill', label: 'Sharia' };
     }
-    if (lower.includes('english') || lower.includes('malayalam') || lower.includes('arabic') || lower.includes('urdu') || lower.includes('science') || lower.includes('math')) {
-        return { category: 'lang', icon: 'bi-translate', label: 'Language/Gen' };
-    }
-    return { category: 'sharia', icon: 'bi-journal-bookmark-fill', label: 'Sharia' };
-}
 
-let activePoolFilter = 'all';
-let activePoolSearch = '';
+    let activePoolFilter = 'all';
+    let activePoolSearch = '';
 
-let poolViewMode = 'chips'; // 'chips' or 'grouped'
-let poolSortAsc = false;
+    let poolViewMode = 'chips'; // 'chips' or 'grouped'
+    let poolSortAsc = false;
 
-function renderSubjectChipHtml(sub) {
-    const info = getSubjectCategoryInfo(sub);
-    return `
+    function renderSubjectChipHtml(sub) {
+        const info = getSubjectCategoryInfo(sub);
+        return `
             <div class="subject-pool-chip cat-${info.category}" data-subject="${sub}" title="${sub} (${info.label})">
                 <span class="subject-chip-icon"><i class="bi ${info.icon}"></i></span>
                 <span class="subject-chip-name">${sub}</span>
@@ -9160,60 +9164,60 @@ function renderSubjectChipHtml(sub) {
                 </button>
             </div>
         `;
-}
-
-function loadMasterSubjects() {
-    let pool = [];
-    try {
-        const raw = localStorage.getItem('anwariyya_master_subjects');
-        if (raw) pool = JSON.parse(raw);
-    } catch (e) {
-        console.warn("Storage parse error for master subjects:", e);
     }
 
-    if (!Array.isArray(pool) || pool.length === 0) {
-        pool = [...defaultPermanentMasterSubjects];
+    function loadMasterSubjects() {
+        let pool = [];
         try {
-            localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
-        } catch (e) { }
-    } else {
-        // Clean pool: ensure array of non-empty strings
-        pool = pool
-            .map(s => (s && typeof s === 'object') ? (s.name || s.subject || '') : String(s || ''))
-            .map(s => s.trim())
-            .filter(s => s.length > 0);
-        if (pool.length === 0) {
-            pool = [...defaultPermanentMasterSubjects];
+            const raw = localStorage.getItem('anwariyya_master_subjects');
+            if (raw) pool = JSON.parse(raw);
+        } catch (e) {
+            console.warn("Storage parse error for master subjects:", e);
         }
-    }
 
-    if (poolSortAsc) {
-        pool = [...pool].sort((a, b) => a.localeCompare(b));
-    }
+        if (!Array.isArray(pool) || pool.length === 0) {
+            pool = [...defaultPermanentMasterSubjects];
+            try {
+                localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+            } catch (e) { }
+        } else {
+            // Clean pool: ensure array of non-empty strings
+            pool = pool
+                .map(s => (s && typeof s === 'object') ? (s.name || s.subject || '') : String(s || ''))
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+            if (pool.length === 0) {
+                pool = [...defaultPermanentMasterSubjects];
+            }
+        }
 
-    // Category stats
-    const allCount = pool.length;
-    const shariaCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'sharia').length;
-    const quranCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'quran').length;
-    const langCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'lang').length;
+        if (poolSortAsc) {
+            pool = [...pool].sort((a, b) => a.localeCompare(b));
+        }
 
-    const countBadge = document.getElementById('masterSubjectCountBadge');
-    if (countBadge) countBadge.innerHTML = `<i class="bi bi-circle-fill me-1 text-success" style="font-size:6px;"></i> ${allCount} subjects`;
+        // Category stats
+        const allCount = pool.length;
+        const shariaCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'sharia').length;
+        const quranCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'quran').length;
+        const langCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'lang').length;
 
-    // Update filter counts
-    const cntAll = document.getElementById('filterCountAll');
-    const cntSharia = document.getElementById('filterCountSharia');
-    const cntQuran = document.getElementById('filterCountQuran');
-    const cntLang = document.getElementById('filterCountLang');
-    if (cntAll) cntAll.textContent = allCount;
-    if (cntSharia) cntSharia.textContent = shariaCount;
-    if (cntQuran) cntQuran.textContent = quranCount;
-    if (cntLang) cntLang.textContent = langCount;
+        const countBadge = document.getElementById('masterSubjectCountBadge');
+        if (countBadge) countBadge.innerHTML = `<i class="bi bi-circle-fill me-1 text-success" style="font-size:6px;"></i> ${allCount} subjects`;
 
-    // Breakdown in header
-    const breakdownEl = document.getElementById('poolCategoryBreakdown');
-    if (breakdownEl) {
-        breakdownEl.innerHTML = `
+        // Update filter counts
+        const cntAll = document.getElementById('filterCountAll');
+        const cntSharia = document.getElementById('filterCountSharia');
+        const cntQuran = document.getElementById('filterCountQuran');
+        const cntLang = document.getElementById('filterCountLang');
+        if (cntAll) cntAll.textContent = allCount;
+        if (cntSharia) cntSharia.textContent = shariaCount;
+        if (cntQuran) cntQuran.textContent = quranCount;
+        if (cntLang) cntLang.textContent = langCount;
+
+        // Breakdown in header
+        const breakdownEl = document.getElementById('poolCategoryBreakdown');
+        if (breakdownEl) {
+            breakdownEl.innerHTML = `
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 fw-semibold" style="font-size:0.7rem;">
                     <i class="bi bi-journal-bookmark-fill me-1"></i>Sharia: ${shariaCount}
                 </span>
@@ -9224,43 +9228,43 @@ function loadMasterSubjects() {
                     <i class="bi bi-translate me-1"></i>Languages: ${langCount}
                 </span>
             `;
-    }
+        }
 
-    const listContainer = document.getElementById('masterSubjectsList');
-    const checkboxesContainer = document.getElementById('subjectCheckboxes');
+        const listContainer = document.getElementById('masterSubjectsList');
+        const checkboxesContainer = document.getElementById('subjectCheckboxes');
 
-    if (listContainer) {
-        if (pool.length === 0) {
-            listContainer.innerHTML = `
+        if (listContainer) {
+            if (pool.length === 0) {
+                listContainer.innerHTML = `
                     <div class="text-center text-muted py-4 w-100">
                         <i class="bi bi-inbox fs-2 text-muted mb-2 d-block"></i>
                         <p class="mb-1 fw-semibold">No subjects in the pool yet.</p>
                         <small>Type a subject name above or click "Reset to Official Curriculum" to load default subjects.</small>
                     </div>
                 `;
-        } else {
-            // Apply Search & Category filters
-            let displayPool = pool.filter(sub => {
-                const info = getSubjectCategoryInfo(sub);
-                const matchesFilter = (activePoolFilter === 'all') || (info.category === activePoolFilter);
-                const matchesSearch = !activePoolSearch || String(sub).toLowerCase().includes(activePoolSearch.toLowerCase());
-                return matchesFilter && matchesSearch;
-            });
+            } else {
+                // Apply Search & Category filters
+                let displayPool = pool.filter(sub => {
+                    const info = getSubjectCategoryInfo(sub);
+                    const matchesFilter = (activePoolFilter === 'all') || (info.category === activePoolFilter);
+                    const matchesSearch = !activePoolSearch || String(sub).toLowerCase().includes(activePoolSearch.toLowerCase());
+                    return matchesFilter && matchesSearch;
+                });
 
-            // Status text in footer
-            const statusTextEl = document.getElementById('poolLiveStatusText');
-            if (statusTextEl) {
-                if (activePoolSearch) {
-                    statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Showing <strong>${displayPool.length}</strong> of ${pool.length} subjects matching "<em>${escapeHtml(activePoolSearch)}</em>"`;
-                } else if (activePoolFilter !== 'all') {
-                    statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Filter active: <strong>${activePoolFilter.toUpperCase()}</strong> (${displayPool.length} subjects)`;
-                } else {
-                    statusTextEl.innerHTML = `<i class="bi bi-info-circle me-1"></i> Showing all <strong>${displayPool.length}</strong> master subjects. Click on any chip or remove with <span class="text-danger fw-bold">&times;</span>.`;
+                // Status text in footer
+                const statusTextEl = document.getElementById('poolLiveStatusText');
+                if (statusTextEl) {
+                    if (activePoolSearch) {
+                        statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Showing <strong>${displayPool.length}</strong> of ${pool.length} subjects matching "<em>${escapeHtml(activePoolSearch)}</em>"`;
+                    } else if (activePoolFilter !== 'all') {
+                        statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Filter active: <strong>${activePoolFilter.toUpperCase()}</strong> (${displayPool.length} subjects)`;
+                    } else {
+                        statusTextEl.innerHTML = `<i class="bi bi-info-circle me-1"></i> Showing all <strong>${displayPool.length}</strong> master subjects. Click on any chip or remove with <span class="text-danger fw-bold">&times;</span>.`;
+                    }
                 }
-            }
 
-            if (displayPool.length === 0) {
-                listContainer.innerHTML = `
+                if (displayPool.length === 0) {
+                    listContainer.innerHTML = `
                         <div class="text-center text-muted py-4 w-100">
                             <i class="bi bi-search fs-3 text-muted mb-2 d-block opacity-50"></i>
                             <p class="mb-1 fw-semibold">No subjects match "${escapeHtml(activePoolSearch)}".</p>
@@ -9269,15 +9273,15 @@ function loadMasterSubjects() {
                             </button>
                         </div>
                     `;
-            } else if (poolViewMode === 'grouped' && activePoolFilter === 'all') {
-                // Grouped Category View
-                const shariaSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'sharia');
-                const quranSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'quran');
-                const langSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'lang');
+                } else if (poolViewMode === 'grouped' && activePoolFilter === 'all') {
+                    // Grouped Category View
+                    const shariaSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'sharia');
+                    const quranSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'quran');
+                    const langSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'lang');
 
-                let groupedHtml = '';
-                if (shariaSubs.length > 0) {
-                    groupedHtml += `
+                    let groupedHtml = '';
+                    if (shariaSubs.length > 0) {
+                        groupedHtml += `
                             <div class="pool-category-group">
                                 <div class="pool-category-group-title text-success">
                                     <i class="bi bi-journal-bookmark-fill"></i> ശരീഅത്ത് വിഷയങ്ങൾ (Sharia & Fiqh)
@@ -9288,9 +9292,9 @@ function loadMasterSubjects() {
                                 </div>
                             </div>
                         `;
-                }
-                if (quranSubs.length > 0) {
-                    groupedHtml += `
+                    }
+                    if (quranSubs.length > 0) {
+                        groupedHtml += `
                             <div class="pool-category-group">
                                 <div class="pool-category-group-title text-warning-emphasis">
                                     <i class="bi bi-stars"></i> ഖുർആൻ & ഹദീസ് (Quran & Hadith)
@@ -9301,9 +9305,9 @@ function loadMasterSubjects() {
                                 </div>
                             </div>
                         `;
-                }
-                if (langSubs.length > 0) {
-                    groupedHtml += `
+                    }
+                    if (langSubs.length > 0) {
+                        groupedHtml += `
                             <div class="pool-category-group">
                                 <div class="pool-category-group-title text-info-emphasis">
                                     <i class="bi bi-translate"></i> ഭാഷകൾ & ജനറൽ (Languages & General)
@@ -9314,23 +9318,23 @@ function loadMasterSubjects() {
                                 </div>
                             </div>
                         `;
+                    }
+                    listContainer.innerHTML = groupedHtml;
+                } else {
+                    // Standard Compact Chips View
+                    listContainer.innerHTML = displayPool.map(renderSubjectChipHtml).join('');
                 }
-                listContainer.innerHTML = groupedHtml;
-            } else {
-                // Standard Compact Chips View
-                listContainer.innerHTML = displayPool.map(renderSubjectChipHtml).join('');
             }
         }
-    }
 
-    if (checkboxesContainer) {
-        if (pool.length === 0) {
-            checkboxesContainer.innerHTML = '<div class="text-muted small p-0">Please add subjects to the master pool first.</div>';
-        } else {
-            checkboxesContainer.innerHTML = pool.map((sub, idx) => {
-                const safeName = String(sub).trim();
-                const chkId = `chk_sub_${idx}_${safeName.replace(/[^a-zA-Z0-9]/g, '_')}`;
-                return `
+        if (checkboxesContainer) {
+            if (pool.length === 0) {
+                checkboxesContainer.innerHTML = '<div class="text-muted small p-0">Please add subjects to the master pool first.</div>';
+            } else {
+                checkboxesContainer.innerHTML = pool.map((sub, idx) => {
+                    const safeName = String(sub).trim();
+                    const chkId = `chk_sub_${idx}_${safeName.replace(/[^a-zA-Z0-9]/g, '_')}`;
+                    return `
                         <div class="col-6 col-md-4 col-lg-3">
                             <label class="subject-check-card" for="${chkId}">
                                 <input class="form-check-input subject-checkbox mt-0" type="checkbox" value="${escapeHtml(safeName)}" id="${chkId}">
@@ -9338,217 +9342,217 @@ function loadMasterSubjects() {
                             </label>
                         </div>
                     `;
-            }).join('');
+                }).join('');
 
-            checkboxesContainer.querySelectorAll('.subject-checkbox').forEach(cb => {
-                cb.addEventListener('change', () => {
-                    const card = cb.closest('.subject-check-card');
-                    if (card) {
-                        if (cb.checked) card.classList.add('checked');
-                        else card.classList.remove('checked');
-                    }
+                checkboxesContainer.querySelectorAll('.subject-checkbox').forEach(cb => {
+                    cb.addEventListener('change', () => {
+                        const card = cb.closest('.subject-check-card');
+                        if (card) {
+                            if (cb.checked) card.classList.add('checked');
+                            else card.classList.remove('checked');
+                        }
+                    });
                 });
+            }
+        }
+
+        if (typeof autoCheckAssignedSubjects === 'function') {
+            try { autoCheckAssignedSubjects(); } catch (e) { }
+        }
+
+        // Setup Pool Search & Filter Event Listeners (Once)
+        setupPoolFilterEvents();
+    }
+
+    let poolEventsSetup = false;
+    function setupPoolFilterEvents() {
+        if (poolEventsSetup) return;
+        poolEventsSetup = true;
+
+        const searchInput = document.getElementById('poolSearchInput');
+        const clearBtn = document.getElementById('clearPoolSearchBtn');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                activePoolSearch = e.target.value.trim();
+                if (clearBtn) clearBtn.style.display = activePoolSearch ? 'inline-block' : 'none';
+                loadMasterSubjects();
             });
         }
-    }
 
-    if (typeof autoCheckAssignedSubjects === 'function') {
-        try { autoCheckAssignedSubjects(); } catch (e) { }
-    }
-
-    // Setup Pool Search & Filter Event Listeners (Once)
-    setupPoolFilterEvents();
-}
-
-let poolEventsSetup = false;
-function setupPoolFilterEvents() {
-    if (poolEventsSetup) return;
-    poolEventsSetup = true;
-
-    const searchInput = document.getElementById('poolSearchInput');
-    const clearBtn = document.getElementById('clearPoolSearchBtn');
-
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            activePoolSearch = e.target.value.trim();
-            if (clearBtn) clearBtn.style.display = activePoolSearch ? 'inline-block' : 'none';
-            loadMasterSubjects();
-        });
-    }
-
-    if (clearBtn && searchInput) {
-        clearBtn.addEventListener('click', () => {
-            searchInput.value = '';
-            activePoolSearch = '';
-            clearBtn.style.display = 'none';
-            loadMasterSubjects();
-            searchInput.focus();
-        });
-    }
-
-    document.querySelectorAll('.pool-filter-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.pool-filter-pill').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            activePoolFilter = btn.getAttribute('data-filter') || 'all';
-            loadMasterSubjects();
-        });
-    });
-
-    // View Mode Switcher Listeners
-    const chipsBtn = document.getElementById('poolViewChipsBtn');
-    const groupedBtn = document.getElementById('poolViewGroupedBtn');
-    if (chipsBtn && groupedBtn) {
-        chipsBtn.addEventListener('click', () => {
-            poolViewMode = 'chips';
-            chipsBtn.classList.add('active');
-            groupedBtn.classList.remove('active');
-            loadMasterSubjects();
-        });
-        groupedBtn.addEventListener('click', () => {
-            poolViewMode = 'grouped';
-            groupedBtn.classList.add('active');
-            chipsBtn.classList.remove('active');
-            loadMasterSubjects();
-        });
-    }
-
-    // Sort A-Z button
-    const sortAzBtn = document.getElementById('sortPoolAzBtn');
-    if (sortAzBtn) {
-        sortAzBtn.addEventListener('click', () => {
-            poolSortAsc = !poolSortAsc;
-            sortAzBtn.innerHTML = poolSortAsc
-                ? '<i class="bi bi-sort-alpha-up me-1"></i>Sorted A-Z'
-                : '<i class="bi bi-sort-alpha-down me-1"></i>Sort A-Z';
-            loadMasterSubjects();
-        });
-    }
-
-    // Quick Preset Chips Listeners
-    document.querySelectorAll('.quick-preset-chip').forEach(chip => {
-        chip.addEventListener('click', async () => {
-            const subName = chip.getAttribute('data-name');
-            if (!subName) return;
-            let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-            if (!pool.includes(subName)) {
-                pool.push(subName);
-                localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+        if (clearBtn && searchInput) {
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                activePoolSearch = '';
+                clearBtn.style.display = 'none';
                 loadMasterSubjects();
-                try {
-                    await fetch(getApiUrl('/api/admin/sync'), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ masterSubjects: pool })
-                    });
-                } catch (e) { }
-                window.showSnackbar(`Added "${subName}" to master subjects pool.`);
-            } else {
-                window.showSnackbar(`"${subName}" is already in the pool.`);
-                const existing = document.querySelector(`.subject-pool-chip[data-subject="${subName}"]`);
-                if (existing) {
-                    existing.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    existing.style.transform = 'scale(1.1)';
-                    existing.style.boxShadow = '0 0 12px rgba(16, 83, 33, 0.4)';
-                    setTimeout(() => {
-                        existing.style.transform = '';
-                        existing.style.boxShadow = '';
-                    }, 700);
-                }
-            }
-        });
-    });
-}
-
-let activeAssignFilter = 'all';
-let activeAssignSearch = '';
-let assignViewMode = 'cards'; // 'cards' or 'table'
-
-function loadSubjectAssignments() {
-    const cardsContainer = document.getElementById('subjectAssignmentsCardsContainer');
-    const tbody = document.getElementById('subjectAssignmentsBody');
-
-    let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings'));
-    if (!Array.isArray(mappings) || mappings.length === 0) {
-        mappings = [...defaultPermanentSubjectMappings];
-        localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
-    }
-
-    // Stats calculation
-    const totalClasses = mappings.length;
-    const cntShareeath = mappings.filter(m => String(m.course).toLowerCase().includes('shareeath')).length;
-    const cntMuthawal = mappings.filter(m => String(m.course).toLowerCase().includes('muthawal') || String(m.course).toLowerCase().includes('muthaval')).length;
-    const cntHifz = mappings.filter(m => String(m.course).toLowerCase().includes('hifz')).length;
-
-    const countBadge = document.getElementById('classAssignmentsCountBadge');
-    if (countBadge) countBadge.textContent = `${totalClasses} Classes Configured`;
-
-    const elCntAll = document.getElementById('assignCntAll');
-    const elCntShareeath = document.getElementById('assignCntShareeath');
-    const elCntMuthawal = document.getElementById('assignCntMuthawal');
-    const elCntHifz = document.getElementById('assignCntHifz');
-    if (elCntAll) elCntAll.textContent = totalClasses;
-    if (elCntShareeath) elCntShareeath.textContent = cntShareeath;
-    if (elCntMuthawal) elCntMuthawal.textContent = cntMuthawal;
-    if (elCntHifz) elCntHifz.textContent = cntHifz;
-
-    // Filter and Search logic
-    let filteredMappings = mappings.filter(m => {
-        const courseLow = String(m.course || '').toLowerCase();
-        const yearLow = String(m.year || '').toLowerCase();
-        const subjectsList = Array.isArray(m.subjects) ? m.subjects.join(' ').toLowerCase() : '';
-
-        // Filter match
-        let matchesFilter = true;
-        if (activeAssignFilter === 'Shareeath') matchesFilter = courseLow.includes('shareeath');
-        else if (activeAssignFilter === 'Muthawal') matchesFilter = courseLow.includes('muthawal') || courseLow.includes('muthaval');
-        else if (activeAssignFilter === 'Hifz') matchesFilter = courseLow.includes('hifz');
-
-        // Search match
-        let matchesSearch = true;
-        if (activeAssignSearch) {
-            const sTerm = activeAssignSearch.toLowerCase();
-            matchesSearch = courseLow.includes(sTerm) || yearLow.includes(sTerm) || subjectsList.includes(sTerm);
+                searchInput.focus();
+            });
         }
 
-        return matchesFilter && matchesSearch;
-    });
+        document.querySelectorAll('.pool-filter-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.pool-filter-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activePoolFilter = btn.getAttribute('data-filter') || 'all';
+                loadMasterSubjects();
+            });
+        });
 
-    // 1. Render Cards View
-    if (cardsContainer) {
-        if (filteredMappings.length === 0) {
-            cardsContainer.innerHTML = `
+        // View Mode Switcher Listeners
+        const chipsBtn = document.getElementById('poolViewChipsBtn');
+        const groupedBtn = document.getElementById('poolViewGroupedBtn');
+        if (chipsBtn && groupedBtn) {
+            chipsBtn.addEventListener('click', () => {
+                poolViewMode = 'chips';
+                chipsBtn.classList.add('active');
+                groupedBtn.classList.remove('active');
+                loadMasterSubjects();
+            });
+            groupedBtn.addEventListener('click', () => {
+                poolViewMode = 'grouped';
+                groupedBtn.classList.add('active');
+                chipsBtn.classList.remove('active');
+                loadMasterSubjects();
+            });
+        }
+
+        // Sort A-Z button
+        const sortAzBtn = document.getElementById('sortPoolAzBtn');
+        if (sortAzBtn) {
+            sortAzBtn.addEventListener('click', () => {
+                poolSortAsc = !poolSortAsc;
+                sortAzBtn.innerHTML = poolSortAsc
+                    ? '<i class="bi bi-sort-alpha-up me-1"></i>Sorted A-Z'
+                    : '<i class="bi bi-sort-alpha-down me-1"></i>Sort A-Z';
+                loadMasterSubjects();
+            });
+        }
+
+        // Quick Preset Chips Listeners
+        document.querySelectorAll('.quick-preset-chip').forEach(chip => {
+            chip.addEventListener('click', async () => {
+                const subName = chip.getAttribute('data-name');
+                if (!subName) return;
+                let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+                if (!pool.includes(subName)) {
+                    pool.push(subName);
+                    localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+                    loadMasterSubjects();
+                    try {
+                        await fetch(getApiUrl('/api/admin/sync'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ masterSubjects: pool })
+                        });
+                    } catch (e) { }
+                    window.showSnackbar(`Added "${subName}" to master subjects pool.`);
+                } else {
+                    window.showSnackbar(`"${subName}" is already in the pool.`);
+                    const existing = document.querySelector(`.subject-pool-chip[data-subject="${subName}"]`);
+                    if (existing) {
+                        existing.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        existing.style.transform = 'scale(1.1)';
+                        existing.style.boxShadow = '0 0 12px rgba(16, 83, 33, 0.4)';
+                        setTimeout(() => {
+                            existing.style.transform = '';
+                            existing.style.boxShadow = '';
+                        }, 700);
+                    }
+                }
+            });
+        });
+    }
+
+    let activeAssignFilter = 'all';
+    let activeAssignSearch = '';
+    let assignViewMode = 'cards'; // 'cards' or 'table'
+
+    function loadSubjectAssignments() {
+        const cardsContainer = document.getElementById('subjectAssignmentsCardsContainer');
+        const tbody = document.getElementById('subjectAssignmentsBody');
+
+        let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings'));
+        if (!Array.isArray(mappings) || mappings.length === 0) {
+            mappings = [...defaultPermanentSubjectMappings];
+            localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
+        }
+
+        // Stats calculation
+        const totalClasses = mappings.length;
+        const cntShareeath = mappings.filter(m => String(m.course).toLowerCase().includes('shareeath')).length;
+        const cntMuthawal = mappings.filter(m => String(m.course).toLowerCase().includes('muthawal') || String(m.course).toLowerCase().includes('muthaval')).length;
+        const cntHifz = mappings.filter(m => String(m.course).toLowerCase().includes('hifz')).length;
+
+        const countBadge = document.getElementById('classAssignmentsCountBadge');
+        if (countBadge) countBadge.textContent = `${totalClasses} Classes Configured`;
+
+        const elCntAll = document.getElementById('assignCntAll');
+        const elCntShareeath = document.getElementById('assignCntShareeath');
+        const elCntMuthawal = document.getElementById('assignCntMuthawal');
+        const elCntHifz = document.getElementById('assignCntHifz');
+        if (elCntAll) elCntAll.textContent = totalClasses;
+        if (elCntShareeath) elCntShareeath.textContent = cntShareeath;
+        if (elCntMuthawal) elCntMuthawal.textContent = cntMuthawal;
+        if (elCntHifz) elCntHifz.textContent = cntHifz;
+
+        // Filter and Search logic
+        let filteredMappings = mappings.filter(m => {
+            const courseLow = String(m.course || '').toLowerCase();
+            const yearLow = String(m.year || '').toLowerCase();
+            const subjectsList = Array.isArray(m.subjects) ? m.subjects.join(' ').toLowerCase() : '';
+
+            // Filter match
+            let matchesFilter = true;
+            if (activeAssignFilter === 'Shareeath') matchesFilter = courseLow.includes('shareeath');
+            else if (activeAssignFilter === 'Muthawal') matchesFilter = courseLow.includes('muthawal') || courseLow.includes('muthaval');
+            else if (activeAssignFilter === 'Hifz') matchesFilter = courseLow.includes('hifz');
+
+            // Search match
+            let matchesSearch = true;
+            if (activeAssignSearch) {
+                const sTerm = activeAssignSearch.toLowerCase();
+                matchesSearch = courseLow.includes(sTerm) || yearLow.includes(sTerm) || subjectsList.includes(sTerm);
+            }
+
+            return matchesFilter && matchesSearch;
+        });
+
+        // 1. Render Cards View
+        if (cardsContainer) {
+            if (filteredMappings.length === 0) {
+                cardsContainer.innerHTML = `
                     <div class="col-12 py-5 text-center text-muted">
                         <i class="bi bi-inbox fs-1 text-secondary opacity-50 d-block mb-2"></i>
                         <h6 class="fw-bold">No class assignments found</h6>
                         <small>No subject mappings match your current filter or search criteria.</small>
                     </div>`;
-        } else {
-            let cardsHtml = '';
-            filteredMappings.forEach(map => {
-                const cLow = String(map.course || '').toLowerCase();
-                let courseClass = 'course-shareeath';
-                let badgeClass = 'bg-success text-white';
-                let courseIcon = 'bi-journal-check';
+            } else {
+                let cardsHtml = '';
+                filteredMappings.forEach(map => {
+                    const cLow = String(map.course || '').toLowerCase();
+                    let courseClass = 'course-shareeath';
+                    let badgeClass = 'bg-success text-white';
+                    let courseIcon = 'bi-journal-check';
 
-                if (cLow.includes('muthawal') || cLow.includes('muthaval')) {
-                    courseClass = 'course-muthawal';
-                    badgeClass = 'bg-warning text-dark';
-                    courseIcon = 'bi-mortarboard-fill';
-                } else if (cLow.includes('hifz')) {
-                    courseClass = 'course-hifz';
-                    badgeClass = 'bg-info text-dark';
-                    courseIcon = 'bi-book-half';
-                }
+                    if (cLow.includes('muthawal') || cLow.includes('muthaval')) {
+                        courseClass = 'course-muthawal';
+                        badgeClass = 'bg-warning text-dark';
+                        courseIcon = 'bi-mortarboard-fill';
+                    } else if (cLow.includes('hifz')) {
+                        courseClass = 'course-hifz';
+                        badgeClass = 'bg-info text-dark';
+                        courseIcon = 'bi-book-half';
+                    }
 
-                const subjectChips = (map.subjects || []).map(s => {
-                    const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(s) : { category: 'sharia', icon: 'bi-journal' };
-                    return `<span class="assigned-subject-chip cat-${info.category}">
+                    const subjectChips = (map.subjects || []).map(s => {
+                        const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(s) : { category: 'sharia', icon: 'bi-journal' };
+                        return `<span class="assigned-subject-chip cat-${info.category}">
                             <i class="bi ${info.icon} me-1 opacity-75"></i>${s}
                         </span>`;
-                }).join('');
+                    }).join('');
 
-                cardsHtml += `
+                    cardsHtml += `
                         <div class="col-12 col-md-6 col-xl-4">
                             <div class="class-assignment-card ${courseClass} shadow-sm">
                                 <div class="class-card-header d-flex justify-content-between align-items-center">
@@ -9585,24 +9589,24 @@ function loadSubjectAssignments() {
                                 </div>
                             </div>
                         </div>`;
-            });
-            cardsContainer.innerHTML = cardsHtml;
+                });
+                cardsContainer.innerHTML = cardsHtml;
+            }
         }
-    }
 
-    // 2. Render Table View
-    if (tbody) {
-        if (filteredMappings.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No subjects assigned matching criteria.</td></tr>';
-        } else {
-            let html = '';
-            filteredMappings.forEach(map => {
-                const chips = (map.subjects || []).map(s => {
-                    const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(s) : { category: 'sharia', icon: 'bi-journal' };
-                    return `<span class="assigned-subject-chip cat-${info.category} me-1 mb-1">${s}</span>`;
-                }).join('');
+        // 2. Render Table View
+        if (tbody) {
+            if (filteredMappings.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No subjects assigned matching criteria.</td></tr>';
+            } else {
+                let html = '';
+                filteredMappings.forEach(map => {
+                    const chips = (map.subjects || []).map(s => {
+                        const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(s) : { category: 'sharia', icon: 'bi-journal' };
+                        return `<span class="assigned-subject-chip cat-${info.category} me-1 mb-1">${s}</span>`;
+                    }).join('');
 
-                html += `<tr>
+                    html += `<tr>
                         <td class="fw-bold text-dark"><span class="badge bg-light text-dark border">${map.course}</span></td>
                         <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-bold">Class ${map.year}</span></td>
                         <td><div class="d-flex flex-wrap gap-1">${chips}</div></td>
@@ -9613,467 +9617,467 @@ function loadSubjectAssignments() {
                             <button class="btn btn-sm btn-outline-danger action-delete-subject" data-id="${map.id}" title="Delete Assigned Subjects"><i class="bi bi-trash"></i></button>
                         </td>
                     </tr>`;
-            });
-            tbody.innerHTML = html;
+                });
+                tbody.innerHTML = html;
+            }
+        }
+
+        setupClassAssignmentControls();
+    }
+
+    function updateSelectedSubjectsBadge() {
+        const checkedCount = document.querySelectorAll('.subject-checkbox:checked').length;
+        const badge = document.getElementById('selectedSubjectsCounterBadge');
+        if (badge) {
+            badge.textContent = `${checkedCount} selected`;
+            badge.className = checkedCount > 0 ? 'badge bg-success text-white rounded-pill small' : 'badge bg-light text-secondary border rounded-pill small';
         }
     }
 
-    setupClassAssignmentControls();
-}
+    autoCheckAssignedSubjects = () => {
+        const courseSelect = document.getElementById('subjectAssignCourse');
+        const yearInput = document.getElementById('subjectAssignYear');
+        if (!courseSelect || !yearInput) return;
 
-function updateSelectedSubjectsBadge() {
-    const checkedCount = document.querySelectorAll('.subject-checkbox:checked').length;
-    const badge = document.getElementById('selectedSubjectsCounterBadge');
-    if (badge) {
-        badge.textContent = `${checkedCount} selected`;
-        badge.className = checkedCount > 0 ? 'badge bg-success text-white rounded-pill small' : 'badge bg-light text-secondary border rounded-pill small';
-    }
-}
+        const course = courseSelect.value;
+        const year = yearInput.value.trim();
 
-autoCheckAssignedSubjects = () => {
-    const courseSelect = document.getElementById('subjectAssignCourse');
-    const yearInput = document.getElementById('subjectAssignYear');
-    if (!courseSelect || !yearInput) return;
+        document.querySelectorAll('.subject-checkbox').forEach(cb => {
+            cb.checked = false;
+            const card = cb.closest('.subject-check-card');
+            if (card) card.classList.remove('checked');
+        });
 
-    const course = courseSelect.value;
-    const year = yearInput.value.trim();
+        const statusBadge = document.getElementById('assignFormStatusBadge');
 
-    document.querySelectorAll('.subject-checkbox').forEach(cb => {
-        cb.checked = false;
-        const card = cb.closest('.subject-check-card');
-        if (card) card.classList.remove('checked');
-    });
+        if (course && year) {
+            const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+            const mapping = mappings.find(m => m && m.course && String(m.course).toLowerCase() === course.toLowerCase() && String(m.year).toLowerCase() === year.toLowerCase());
 
-    const statusBadge = document.getElementById('assignFormStatusBadge');
-
-    if (course && year) {
-        const mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-        const mapping = mappings.find(m => m && m.course && String(m.course).toLowerCase() === course.toLowerCase() && String(m.year).toLowerCase() === year.toLowerCase());
-
-        if (mapping && mapping.subjects) {
-            document.querySelectorAll('.subject-checkbox').forEach(cb => {
-                if (mapping.subjects.includes(cb.value)) {
-                    cb.checked = true;
-                    const card = cb.closest('.subject-check-card');
-                    if (card) card.classList.add('checked');
+            if (mapping && mapping.subjects) {
+                document.querySelectorAll('.subject-checkbox').forEach(cb => {
+                    if (mapping.subjects.includes(cb.value)) {
+                        cb.checked = true;
+                        const card = cb.closest('.subject-check-card');
+                        if (card) card.classList.add('checked');
+                    }
+                });
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-semibold';
+                    statusBadge.innerHTML = `<i class="bi bi-pencil-fill me-1"></i> Editing: <strong>${course} Class ${year}</strong> (${mapping.subjects.length} subjects)`;
                 }
-            });
-            if (statusBadge) {
-                statusBadge.className = 'badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1.5 fw-semibold';
-                statusBadge.innerHTML = `<i class="bi bi-pencil-fill me-1"></i> Editing: <strong>${course} Class ${year}</strong> (${mapping.subjects.length} subjects)`;
+            } else {
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1.5 fw-semibold';
+                    statusBadge.innerHTML = `<i class="bi bi-plus-circle me-1"></i> New Assignment: <strong>${course} Class ${year}</strong>`;
+                }
             }
         } else {
-            if (statusBadge) {
-                statusBadge.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1.5 fw-semibold';
-                statusBadge.innerHTML = `<i class="bi bi-plus-circle me-1"></i> New Assignment: <strong>${course} Class ${year}</strong>`;
-            }
-        }
-    } else {
-        if (statusBadge) {
-            statusBadge.className = 'badge bg-light text-muted border rounded-pill px-3 py-1.5 fw-semibold';
-            statusBadge.textContent = 'Select Course & Class';
-        }
-    }
-
-    updateSelectedSubjectsBadge();
-};
-
-let classAssignControlsSetup = false;
-function setupClassAssignmentControls() {
-    if (classAssignControlsSetup) return;
-    classAssignControlsSetup = true;
-
-    // View toggle (Cards vs Table)
-    const btnCards = document.getElementById('btnAssignViewCards');
-    const btnTable = document.getElementById('btnAssignViewTable');
-    const cardsCont = document.getElementById('subjectAssignmentsCardsContainer');
-    const tableCont = document.getElementById('subjectAssignmentsTableContainer');
-
-    if (btnCards && btnTable) {
-        btnCards.addEventListener('click', () => {
-            btnCards.classList.add('active');
-            btnTable.classList.remove('active');
-            if (cardsCont) cardsCont.style.display = 'flex';
-            if (tableCont) tableCont.style.display = 'none';
-        });
-        btnTable.addEventListener('click', () => {
-            btnTable.classList.add('active');
-            btnCards.classList.remove('active');
-            if (cardsCont) cardsCont.style.display = 'none';
-            if (tableCont) tableCont.style.display = 'block';
-        });
-    }
-
-    // Search assignments input
-    const searchInput = document.getElementById('searchAssignmentsInput');
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            activeAssignSearch = e.target.value.trim();
-            loadSubjectAssignments();
-        });
-    }
-
-    // Filter pills for course
-    document.querySelectorAll('.assign-filter-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.assign-filter-pill').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            activeAssignFilter = btn.getAttribute('data-course') || 'all';
-            loadSubjectAssignments();
-        });
-    });
-
-    // Quick Year preset pills
-    document.querySelectorAll('.quick-year-pill').forEach(pill => {
-        pill.addEventListener('click', () => {
-            document.querySelectorAll('.quick-year-pill').forEach(p => p.classList.remove('active'));
-            pill.classList.add('active');
-            const yr = pill.getAttribute('data-year');
-            const yearInput = document.getElementById('subjectAssignYear');
-            if (yearInput) {
-                yearInput.value = yr;
-                autoCheckAssignedSubjects();
-            }
-        });
-    });
-
-    // Select All / Deselect All
-    const btnSelectAll = document.getElementById('btnSelectAllSubjects');
-    const btnDeselectAll = document.getElementById('btnDeselectAllSubjects');
-
-    if (btnSelectAll) {
-        btnSelectAll.addEventListener('click', () => {
-            document.querySelectorAll('.subject-checkbox').forEach(cb => {
-                const card = cb.closest('.subject-check-card');
-                if (!card || card.style.display !== 'none') {
-                    cb.checked = true;
-                    if (card) card.classList.add('checked');
-                }
-            });
-            updateSelectedSubjectsBadge();
-        });
-    }
-
-    if (btnDeselectAll) {
-        btnDeselectAll.addEventListener('click', () => {
-            document.querySelectorAll('.subject-checkbox').forEach(cb => {
-                cb.checked = false;
-                const card = cb.closest('.subject-check-card');
-                if (card) card.classList.remove('checked');
-            });
-            updateSelectedSubjectsBadge();
-        });
-    }
-
-    // Search/Filter subjects inside the assign form
-    const assignSubjSearch = document.getElementById('assignSubjectSearchInput');
-    if (assignSubjSearch) {
-        assignSubjSearch.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase().trim();
-            document.querySelectorAll('#subjectCheckboxes .subject-check-card').forEach(card => {
-                const text = card.textContent.toLowerCase();
-                const col = card.closest('.col-6, .col-md-4, .col-lg-3') || card;
-                col.style.display = (!term || text.includes(term)) ? '' : 'none';
-            });
-        });
-    }
-
-    // Clear / Reset Form button
-    const btnClear = document.getElementById('btnClearSubjectAssign');
-    if (btnClear) {
-        btnClear.addEventListener('click', () => {
-            const form = document.getElementById('subjectAssignForm');
-            if (form) form.reset();
-            document.querySelectorAll('.quick-year-pill').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.subject-checkbox').forEach(cb => {
-                cb.checked = false;
-                const card = cb.closest('.subject-check-card');
-                if (card) card.classList.remove('checked');
-            });
-            const statusBadge = document.getElementById('assignFormStatusBadge');
             if (statusBadge) {
                 statusBadge.className = 'badge bg-light text-muted border rounded-pill px-3 py-1.5 fw-semibold';
                 statusBadge.textContent = 'Select Course & Class';
             }
-            updateSelectedSubjectsBadge();
+        }
+
+        updateSelectedSubjectsBadge();
+    };
+
+    let classAssignControlsSetup = false;
+    function setupClassAssignmentControls() {
+        if (classAssignControlsSetup) return;
+        classAssignControlsSetup = true;
+
+        // View toggle (Cards vs Table)
+        const btnCards = document.getElementById('btnAssignViewCards');
+        const btnTable = document.getElementById('btnAssignViewTable');
+        const cardsCont = document.getElementById('subjectAssignmentsCardsContainer');
+        const tableCont = document.getElementById('subjectAssignmentsTableContainer');
+
+        if (btnCards && btnTable) {
+            btnCards.addEventListener('click', () => {
+                btnCards.classList.add('active');
+                btnTable.classList.remove('active');
+                if (cardsCont) cardsCont.style.display = 'flex';
+                if (tableCont) tableCont.style.display = 'none';
+            });
+            btnTable.addEventListener('click', () => {
+                btnTable.classList.add('active');
+                btnCards.classList.remove('active');
+                if (cardsCont) cardsCont.style.display = 'none';
+                if (tableCont) tableCont.style.display = 'block';
+            });
+        }
+
+        // Search assignments input
+        const searchInput = document.getElementById('searchAssignmentsInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                activeAssignSearch = e.target.value.trim();
+                loadSubjectAssignments();
+            });
+        }
+
+        // Filter pills for course
+        document.querySelectorAll('.assign-filter-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.assign-filter-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeAssignFilter = btn.getAttribute('data-course') || 'all';
+                loadSubjectAssignments();
+            });
+        });
+
+        // Quick Year preset pills
+        document.querySelectorAll('.quick-year-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                document.querySelectorAll('.quick-year-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                const yr = pill.getAttribute('data-year');
+                const yearInput = document.getElementById('subjectAssignYear');
+                if (yearInput) {
+                    yearInput.value = yr;
+                    autoCheckAssignedSubjects();
+                }
+            });
+        });
+
+        // Select All / Deselect All
+        const btnSelectAll = document.getElementById('btnSelectAllSubjects');
+        const btnDeselectAll = document.getElementById('btnDeselectAllSubjects');
+
+        if (btnSelectAll) {
+            btnSelectAll.addEventListener('click', () => {
+                document.querySelectorAll('.subject-checkbox').forEach(cb => {
+                    const card = cb.closest('.subject-check-card');
+                    if (!card || card.style.display !== 'none') {
+                        cb.checked = true;
+                        if (card) card.classList.add('checked');
+                    }
+                });
+                updateSelectedSubjectsBadge();
+            });
+        }
+
+        if (btnDeselectAll) {
+            btnDeselectAll.addEventListener('click', () => {
+                document.querySelectorAll('.subject-checkbox').forEach(cb => {
+                    cb.checked = false;
+                    const card = cb.closest('.subject-check-card');
+                    if (card) card.classList.remove('checked');
+                });
+                updateSelectedSubjectsBadge();
+            });
+        }
+
+        // Search/Filter subjects inside the assign form
+        const assignSubjSearch = document.getElementById('assignSubjectSearchInput');
+        if (assignSubjSearch) {
+            assignSubjSearch.addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase().trim();
+                document.querySelectorAll('#subjectCheckboxes .subject-check-card').forEach(card => {
+                    const text = card.textContent.toLowerCase();
+                    const col = card.closest('.col-6, .col-md-4, .col-lg-3') || card;
+                    col.style.display = (!term || text.includes(term)) ? '' : 'none';
+                });
+            });
+        }
+
+        // Clear / Reset Form button
+        const btnClear = document.getElementById('btnClearSubjectAssign');
+        if (btnClear) {
+            btnClear.addEventListener('click', () => {
+                const form = document.getElementById('subjectAssignForm');
+                if (form) form.reset();
+                document.querySelectorAll('.quick-year-pill').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('.subject-checkbox').forEach(cb => {
+                    cb.checked = false;
+                    const card = cb.closest('.subject-check-card');
+                    if (card) card.classList.remove('checked');
+                });
+                const statusBadge = document.getElementById('assignFormStatusBadge');
+                if (statusBadge) {
+                    statusBadge.className = 'badge bg-light text-muted border rounded-pill px-3 py-1.5 fw-semibold';
+                    statusBadge.textContent = 'Select Course & Class';
+                }
+                updateSelectedSubjectsBadge();
+            });
+        }
+
+        // Listen for checkbox changes to update count badge
+        document.addEventListener('change', (e) => {
+            if (e.target.classList && e.target.classList.contains('subject-checkbox')) {
+                updateSelectedSubjectsBadge();
+            }
         });
     }
 
-    // Listen for checkbox changes to update count badge
-    document.addEventListener('change', (e) => {
-        if (e.target.classList && e.target.classList.contains('subject-checkbox')) {
-            updateSelectedSubjectsBadge();
-        }
-    });
-}
+    const subjectAssignCourse = document.getElementById('subjectAssignCourse');
+    const subjectAssignYear = document.getElementById('subjectAssignYear');
+    if (subjectAssignCourse) subjectAssignCourse.addEventListener('change', autoCheckAssignedSubjects);
+    if (subjectAssignYear) subjectAssignYear.addEventListener('input', autoCheckAssignedSubjects);
 
-const subjectAssignCourse = document.getElementById('subjectAssignCourse');
-const subjectAssignYear = document.getElementById('subjectAssignYear');
-if (subjectAssignCourse) subjectAssignCourse.addEventListener('change', autoCheckAssignedSubjects);
-if (subjectAssignYear) subjectAssignYear.addEventListener('input', autoCheckAssignedSubjects);
+    // Expose helpers globally for seamless cross-component access
+    window.loadMasterSubjects = loadMasterSubjects;
+    window.loadSubjectAssignments = loadSubjectAssignments;
+    window.defaultPermanentMasterSubjects = defaultPermanentMasterSubjects;
+    window.defaultPermanentSubjectMappings = defaultPermanentSubjectMappings;
+    window.autoCheckAssignedSubjects = autoCheckAssignedSubjects;
+    window.loadStudentsTable = loadStudentsTable;
 
-// Expose helpers globally for seamless cross-component access
-window.loadMasterSubjects = loadMasterSubjects;
-window.loadSubjectAssignments = loadSubjectAssignments;
-window.defaultPermanentMasterSubjects = defaultPermanentMasterSubjects;
-window.defaultPermanentSubjectMappings = defaultPermanentSubjectMappings;
-window.autoCheckAssignedSubjects = autoCheckAssignedSubjects;
-window.loadStudentsTable = loadStudentsTable;
-
-// Attach listener to subjects tab so switching to it always guarantees subjects are loaded
-const subjectsTabEl = document.getElementById('subjects-tab');
-if (subjectsTabEl) {
-    subjectsTabEl.addEventListener('click', () => {
-        loadMasterSubjects();
-        loadSubjectAssignments();
-    });
-    subjectsTabEl.addEventListener('shown.bs.tab', () => {
-        loadMasterSubjects();
-        loadSubjectAssignments();
-    });
-}
-
-// Initial load of permanent subjects
-try {
-    loadMasterSubjects();
-} catch (e) {
-    console.warn("Initial loadMasterSubjects error:", e);
-}
-try {
-    loadSubjectAssignments();
-} catch (e) {
-    console.warn("Initial loadSubjectAssignments error:", e);
-}
-
-// Fetch server data on init to keep permanent sync across machines
-try {
-    fetch(getApiUrl('/api/admin/data'))
-        .then(res => res.json())
-        .then(serverData => {
-            if (serverData) {
-                if (Array.isArray(serverData.masterSubjects) && serverData.masterSubjects.length > 0) {
-                    let localPool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-                    let mergedPool = Array.from(new Set([...serverData.masterSubjects, ...localPool]));
-                    localStorage.setItem('anwariyya_master_subjects', JSON.stringify(mergedPool));
-                }
-                if (Array.isArray(serverData.subjectMappings) && serverData.subjectMappings.length > 0) {
-                    let localMap = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-                    serverData.subjectMappings.forEach(sMap => {
-                        if (!localMap.some(lm => lm.course.toLowerCase() === sMap.course.toLowerCase() && String(lm.year).toLowerCase() === String(sMap.year).toLowerCase())) {
-                            localMap.push(sMap);
-                        }
-                    });
-                    localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(localMap));
-                }
-                loadMasterSubjects();
-                loadSubjectAssignments();
-            }
-        })
-        .catch(err => console.warn("Subject mappings server sync check completed:", err));
-} catch (e) { }
-
-// Form: Add Subject to Master Pool (purame aad cheyyanulla option)
-const masterSubjectForm = document.getElementById('masterSubjectForm');
-if (masterSubjectForm) {
-    masterSubjectForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const newSubInput = document.getElementById('newMasterSubject');
-        const newSub = newSubInput ? newSubInput.value.trim() : '';
-        if (!newSub) return;
-
-        let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-        if (!pool.includes(newSub)) {
-            pool.push(newSub);
-            localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
-            loadMasterSubjects();
-            try {
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ masterSubjects: pool })
-                });
-            } catch (err) { console.warn("Failed to sync new master subject:", err); }
-            window.showSnackbar(`Added "${newSub}" to master subjects pool.`);
-        } else {
-            window.showSnackbar(`Subject "${newSub}" already exists in the pool.`);
-        }
-        newSubInput.value = '';
-    });
-}
-
-
-
-// Quick Add Subject directly inside Assign Form (purame aad cheyyanulla option)
-const quickAddSubjectInput = document.getElementById('quickAddSubjectInput');
-// Quick Add Subject directly inside Assign Form (purame aad cheyyanulla option)
-const quickAddSubjectBtn = document.getElementById('quickAddSubjectBtn');
-if (quickAddSubjectBtn && quickAddSubjectInput) {
-    const handleQuickAdd = async () => {
-        const val = quickAddSubjectInput.value.trim();
-        if (!val) return;
-
-        let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-        if (!pool.includes(val)) {
-            pool.push(val);
-            localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
-            try {
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ masterSubjects: pool })
-                });
-            } catch (e) { }
-            loadMasterSubjects();
-        }
-
-        const chkId = `check_${val.replace(/[^a-zA-Z0-9]/g, '_')}`;
-        const targetChk = document.getElementById(chkId);
-        if (targetChk) targetChk.checked = true;
-
-        quickAddSubjectInput.value = '';
-        window.showSnackbar(`Subject "${val}" added to pool and selected for this class!`);
-    };
-
-    quickAddSubjectBtn.addEventListener('click', handleQuickAdd);
-    quickAddSubjectInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            handleQuickAdd();
-        }
-    });
-}
-
-// Form: Assign Subjects to Class
-const subjectAssignForm = document.getElementById('subjectAssignForm');
-if (subjectAssignForm) {
-    subjectAssignForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-
-        const course = document.getElementById('subjectAssignCourse').value;
-        const year = document.getElementById('subjectAssignYear').value.trim();
-
-        const checkedBoxes = document.querySelectorAll('.subject-checkbox:checked');
-        const subjects = Array.from(checkedBoxes).map(cb => cb.value);
-
-        if (subjects.length === 0) {
-            window.showSnackbar("Please select at least one subject from the checkboxes.");
-            return;
-        }
-
-        let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-        const idx = mappings.findIndex(m => m.course.toLowerCase() === course.toLowerCase() && String(m.year).toLowerCase() === year.toLowerCase());
-
-        if (idx > -1) {
-            mappings[idx].subjects = subjects;
-        } else {
-            mappings.push({ id: Date.now().toString(36), course, year, subjects });
-        }
-
-        localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
-        loadSubjectAssignments();
-
-        try {
-            await fetch(getApiUrl('/api/admin/sync'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ subjectMappings: mappings })
-            });
-        } catch (err) { console.warn("Failed to sync subject mappings:", err); }
-
-        window.showSnackbar(`Subjects assigned successfully for ${course} Year/Class ${year}.`);
-        subjectAssignForm.reset();
-        document.querySelectorAll('.subject-checkbox').forEach(cb => cb.checked = false);
-    });
-}
-
-// Button: Restore Official Institution Curriculum
-const btnRestoreDefaultSubjects = document.getElementById('btnRestoreDefaultSubjects');
-if (btnRestoreDefaultSubjects) {
-    btnRestoreDefaultSubjects.addEventListener('click', async () => {
-        if (confirm("Restore the official permanent institution curriculum (all 25 standard subjects & 28 class mappings)? Any unique custom subjects you created will also be preserved.")) {
-            let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
-            let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
-
-            pool = Array.from(new Set([...defaultPermanentMasterSubjects, ...pool]));
-
-            defaultPermanentSubjectMappings.forEach(defMap => {
-                const idx = mappings.findIndex(m => m.course.toLowerCase() === defMap.course.toLowerCase() && String(m.year).toLowerCase() === String(defMap.year).toLowerCase());
-                if (idx > -1) {
-                    mappings[idx].subjects = Array.from(new Set([...mappings[idx].subjects, ...defMap.subjects]));
-                } else {
-                    mappings.push({ ...defMap });
-                }
-            });
-
-            localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
-            localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
-
-            try {
-                await fetch(getApiUrl('/api/admin/sync'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        masterSubjects: pool,
-                        subjectMappings: mappings
-                    })
-                });
-            } catch (e) { }
-
+    // Attach listener to subjects tab so switching to it always guarantees subjects are loaded
+    const subjectsTabEl = document.getElementById('subjects-tab');
+    if (subjectsTabEl) {
+        subjectsTabEl.addEventListener('click', () => {
             loadMasterSubjects();
             loadSubjectAssignments();
-            window.showSnackbar("Institution curriculum subjects & class mappings restored and synced successfully!");
-        }
-    });
-}
+        });
+        subjectsTabEl.addEventListener('shown.bs.tab', () => {
+            loadMasterSubjects();
+            loadSubjectAssignments();
+        });
+    }
 
-// --- Messaging Logic ---
-const sendMessageForm = document.getElementById('sendMessageForm');
-if (sendMessageForm) {
-    const sentMessagesHistory = document.getElementById('sentMessagesHistory');
-    const messageRecipientSelect = document.getElementById('messageRecipient');
+    // Initial load of permanent subjects
+    try {
+        loadMasterSubjects();
+    } catch (e) {
+        console.warn("Initial loadMasterSubjects error:", e);
+    }
+    try {
+        loadSubjectAssignments();
+    } catch (e) {
+        console.warn("Initial loadSubjectAssignments error:", e);
+    }
 
-    const populateMessageRecipientOptions = async () => {
-        if (!messageRecipientSelect) return;
-        let students = [];
-        try {
-            const response = await fetch(getApiUrl('/api/admin/data'));
-            const data = await response.json();
-            students = data.students || [];
-        } catch (e) {
-            console.error('Failed to load students for recipients:', e);
-        }
+    // Fetch server data on init to keep permanent sync across machines
+    try {
+        fetch(getApiUrl('/api/admin/data'))
+            .then(res => res.json())
+            .then(serverData => {
+                if (serverData) {
+                    if (Array.isArray(serverData.masterSubjects) && serverData.masterSubjects.length > 0) {
+                        let localPool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+                        let mergedPool = Array.from(new Set([...serverData.masterSubjects, ...localPool]));
+                        localStorage.setItem('anwariyya_master_subjects', JSON.stringify(mergedPool));
+                    }
+                    if (Array.isArray(serverData.subjectMappings) && serverData.subjectMappings.length > 0) {
+                        let localMap = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+                        serverData.subjectMappings.forEach(sMap => {
+                            if (!localMap.some(lm => lm.course.toLowerCase() === sMap.course.toLowerCase() && String(lm.year).toLowerCase() === String(sMap.year).toLowerCase())) {
+                                localMap.push(sMap);
+                            }
+                        });
+                        localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(localMap));
+                    }
+                    loadMasterSubjects();
+                    loadSubjectAssignments();
+                }
+            })
+            .catch(err => console.warn("Subject mappings server sync check completed:", err));
+    } catch (e) { }
 
-        const curr = messageRecipientSelect.value || 'all';
-        messageRecipientSelect.innerHTML = '<option value="all" selected>All Students (Broadcast)</option>';
-        students.forEach(s => {
-            const enroll = getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']);
-            const name = s.Name || s.StudentName || 'Student';
-            const course = getStudentProp(s, ['Course', 'course', 'Class', 'class']) || '';
-            if (enroll) {
-                const opt = document.createElement('option');
-                opt.value = String(enroll);
-                opt.textContent = `${name} (Enroll: ${enroll} - ${course})`;
-                messageRecipientSelect.appendChild(opt);
+    // Form: Add Subject to Master Pool (purame aad cheyyanulla option)
+    const masterSubjectForm = document.getElementById('masterSubjectForm');
+    if (masterSubjectForm) {
+        masterSubjectForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const newSubInput = document.getElementById('newMasterSubject');
+            const newSub = newSubInput ? newSubInput.value.trim() : '';
+            if (!newSub) return;
+
+            let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+            if (!pool.includes(newSub)) {
+                pool.push(newSub);
+                localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+                loadMasterSubjects();
+                try {
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ masterSubjects: pool })
+                    });
+                } catch (err) { console.warn("Failed to sync new master subject:", err); }
+                window.showSnackbar(`Added "${newSub}" to master subjects pool.`);
+            } else {
+                window.showSnackbar(`Subject "${newSub}" already exists in the pool.`);
+            }
+            newSubInput.value = '';
+        });
+    }
+
+
+
+    // Quick Add Subject directly inside Assign Form (purame aad cheyyanulla option)
+    const quickAddSubjectInput = document.getElementById('quickAddSubjectInput');
+    // Quick Add Subject directly inside Assign Form (purame aad cheyyanulla option)
+    const quickAddSubjectBtn = document.getElementById('quickAddSubjectBtn');
+    if (quickAddSubjectBtn && quickAddSubjectInput) {
+        const handleQuickAdd = async () => {
+            const val = quickAddSubjectInput.value.trim();
+            if (!val) return;
+
+            let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+            if (!pool.includes(val)) {
+                pool.push(val);
+                localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+                try {
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ masterSubjects: pool })
+                    });
+                } catch (e) { }
+                loadMasterSubjects();
+            }
+
+            const chkId = `check_${val.replace(/[^a-zA-Z0-9]/g, '_')}`;
+            const targetChk = document.getElementById(chkId);
+            if (targetChk) targetChk.checked = true;
+
+            quickAddSubjectInput.value = '';
+            window.showSnackbar(`Subject "${val}" added to pool and selected for this class!`);
+        };
+
+        quickAddSubjectBtn.addEventListener('click', handleQuickAdd);
+        quickAddSubjectInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleQuickAdd();
             }
         });
-        messageRecipientSelect.value = curr;
-    };
+    }
 
-    const loadSentMessages = async () => {
-        try {
-            const response = await fetch(getApiUrl('/api/admin/messages'));
-            const data = await response.json();
-            const messages = data.messages || [];
-            sentMessagesHistory.innerHTML = '';
-            if (messages.length === 0) {
-                sentMessagesHistory.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No messages sent yet.</td></tr>';
+    // Form: Assign Subjects to Class
+    const subjectAssignForm = document.getElementById('subjectAssignForm');
+    if (subjectAssignForm) {
+        subjectAssignForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const course = document.getElementById('subjectAssignCourse').value;
+            const year = document.getElementById('subjectAssignYear').value.trim();
+
+            const checkedBoxes = document.querySelectorAll('.subject-checkbox:checked');
+            const subjects = Array.from(checkedBoxes).map(cb => cb.value);
+
+            if (subjects.length === 0) {
+                window.showSnackbar("Please select at least one subject from the checkboxes.");
                 return;
             }
-            messages.forEach(msg => {
-                const recipientText = msg.recipient === 'all' ? '<span class="badge bg-primary px-2 py-1">All Students</span>' : `<span class="badge bg-secondary px-2 py-1">Enroll: ${msg.recipient}</span>`;
-                const readCount = msg.readBy ? msg.readBy.length : 0;
-                const dateStr = (msg.timestamp || msg.date) ? new Date(msg.timestamp || msg.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'N/A';
-                sentMessagesHistory.innerHTML += `
+
+            let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+            const idx = mappings.findIndex(m => m.course.toLowerCase() === course.toLowerCase() && String(m.year).toLowerCase() === year.toLowerCase());
+
+            if (idx > -1) {
+                mappings[idx].subjects = subjects;
+            } else {
+                mappings.push({ id: Date.now().toString(36), course, year, subjects });
+            }
+
+            localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
+            loadSubjectAssignments();
+
+            try {
+                await fetch(getApiUrl('/api/admin/sync'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subjectMappings: mappings })
+                });
+            } catch (err) { console.warn("Failed to sync subject mappings:", err); }
+
+            window.showSnackbar(`Subjects assigned successfully for ${course} Year/Class ${year}.`);
+            subjectAssignForm.reset();
+            document.querySelectorAll('.subject-checkbox').forEach(cb => cb.checked = false);
+        });
+    }
+
+    // Button: Restore Official Institution Curriculum
+    const btnRestoreDefaultSubjects = document.getElementById('btnRestoreDefaultSubjects');
+    if (btnRestoreDefaultSubjects) {
+        btnRestoreDefaultSubjects.addEventListener('click', async () => {
+            if (confirm("Restore the official permanent institution curriculum (all 25 standard subjects & 28 class mappings)? Any unique custom subjects you created will also be preserved.")) {
+                let pool = JSON.parse(localStorage.getItem('anwariyya_master_subjects')) || [];
+                let mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
+
+                pool = Array.from(new Set([...defaultPermanentMasterSubjects, ...pool]));
+
+                defaultPermanentSubjectMappings.forEach(defMap => {
+                    const idx = mappings.findIndex(m => m.course.toLowerCase() === defMap.course.toLowerCase() && String(m.year).toLowerCase() === String(defMap.year).toLowerCase());
+                    if (idx > -1) {
+                        mappings[idx].subjects = Array.from(new Set([...mappings[idx].subjects, ...defMap.subjects]));
+                    } else {
+                        mappings.push({ ...defMap });
+                    }
+                });
+
+                localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
+                localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
+
+                try {
+                    await fetch(getApiUrl('/api/admin/sync'), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            masterSubjects: pool,
+                            subjectMappings: mappings
+                        })
+                    });
+                } catch (e) { }
+
+                loadMasterSubjects();
+                loadSubjectAssignments();
+                window.showSnackbar("Institution curriculum subjects & class mappings restored and synced successfully!");
+            }
+        });
+    }
+
+    // --- Messaging Logic ---
+    const sendMessageForm = document.getElementById('sendMessageForm');
+    if (sendMessageForm) {
+        const sentMessagesHistory = document.getElementById('sentMessagesHistory');
+        const messageRecipientSelect = document.getElementById('messageRecipient');
+
+        const populateMessageRecipientOptions = async () => {
+            if (!messageRecipientSelect) return;
+            let students = [];
+            try {
+                const response = await fetch(getApiUrl('/api/admin/data'));
+                const data = await response.json();
+                students = data.students || [];
+            } catch (e) {
+                console.error('Failed to load students for recipients:', e);
+            }
+
+            const curr = messageRecipientSelect.value || 'all';
+            messageRecipientSelect.innerHTML = '<option value="all" selected>All Students (Broadcast)</option>';
+            students.forEach(s => {
+                const enroll = getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']);
+                const name = s.Name || s.StudentName || 'Student';
+                const course = getStudentProp(s, ['Course', 'course', 'Class', 'class']) || '';
+                if (enroll) {
+                    const opt = document.createElement('option');
+                    opt.value = String(enroll);
+                    opt.textContent = `${name} (Enroll: ${enroll} - ${course})`;
+                    messageRecipientSelect.appendChild(opt);
+                }
+            });
+            messageRecipientSelect.value = curr;
+        };
+
+        const loadSentMessages = async () => {
+            try {
+                const response = await fetch(getApiUrl('/api/admin/messages'));
+                const data = await response.json();
+                const messages = data.messages || [];
+                sentMessagesHistory.innerHTML = '';
+                if (messages.length === 0) {
+                    sentMessagesHistory.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No messages sent yet.</td></tr>';
+                    return;
+                }
+                messages.forEach(msg => {
+                    const recipientText = msg.recipient === 'all' ? '<span class="badge bg-primary px-2 py-1">All Students</span>' : `<span class="badge bg-secondary px-2 py-1">Enroll: ${msg.recipient}</span>`;
+                    const readCount = msg.readBy ? msg.readBy.length : 0;
+                    const dateStr = (msg.timestamp || msg.date) ? new Date(msg.timestamp || msg.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'N/A';
+                    sentMessagesHistory.innerHTML += `
                         <tr>
                             <td class="ps-4 text-muted small">${dateStr}</td>
                             <td class="fw-semibold">${recipientText}</td>
@@ -10086,80 +10090,80 @@ if (sendMessageForm) {
                             </td>
                         </tr>
                     `;
-            });
-
-            sentMessagesHistory.querySelectorAll('.action-delete-message').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    const msgId = btn.getAttribute('data-msg-id');
-                    if (!msgId || !confirm('Are you sure you want to delete this sent message?')) return;
-                    try {
-                        const res = await fetch(getApiUrl(`/api/admin/message/${msgId}`), { method: 'DELETE' });
-                        const result = await res.json();
-                        window.showSnackbar(result.message || 'Message deleted.');
-                        loadSentMessages();
-                    } catch (e) {
-                        window.showSnackbar('Error deleting message.');
-                    }
                 });
-            });
-        } catch (err) {
-            sentMessagesHistory.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Failed to load message history.</td></tr>';
-        }
-    };
 
-    const messagingTab = document.getElementById('messaging-tab');
-    if (messagingTab) {
-        messagingTab.addEventListener('click', () => {
-            populateMessageRecipientOptions();
-            loadSentMessages();
-        });
-    }
-    populateMessageRecipientOptions();
-    loadSentMessages();
-    // Auto-refresh sent messages & read statuses from backend every 5 seconds
-    setInterval(loadSentMessages, 5000);
-
-    sendMessageForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('sendMessageBtn');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Sending...';
-
-        const payload = {
-            recipient: document.getElementById('messageRecipient').value,
-            subject: document.getElementById('messageSubject').value,
-            body: document.getElementById('messageBody').value,
+                sentMessagesHistory.querySelectorAll('.action-delete-message').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const msgId = btn.getAttribute('data-msg-id');
+                        if (!msgId || !confirm('Are you sure you want to delete this sent message?')) return;
+                        try {
+                            const res = await fetch(getApiUrl(`/api/admin/message/${msgId}`), { method: 'DELETE' });
+                            const result = await res.json();
+                            window.showSnackbar(result.message || 'Message deleted.');
+                            loadSentMessages();
+                        } catch (e) {
+                            window.showSnackbar('Error deleting message.');
+                        }
+                    });
+                });
+            } catch (err) {
+                sentMessagesHistory.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">Failed to load message history.</td></tr>';
+            }
         };
 
-        const response = await fetch(getApiUrl('/api/admin/message'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        const result = await response.json();
-        window.showSnackbar(result.message || (result.success ? "Message sent!" : "Failed to send message."));
-        if (result.success) { sendMessageForm.reset(); loadSentMessages(); }
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-send me-2"></i>Send Message';
-    });
-}
+        const messagingTab = document.getElementById('messaging-tab');
+        if (messagingTab) {
+            messagingTab.addEventListener('click', () => {
+                populateMessageRecipientOptions();
+                loadSentMessages();
+            });
+        }
+        populateMessageRecipientOptions();
+        loadSentMessages();
+        // Auto-refresh sent messages & read statuses from backend every 5 seconds
+        setInterval(loadSentMessages, 5000);
 
-// --- News & Events Logic ---
-const newsEventForm = document.getElementById('newsEventForm');
-if (newsEventForm) {
-    const newsTableBody = document.getElementById('newsEventsTableBody');
+        sendMessageForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('sendMessageBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Sending...';
 
-    const loadNewsItems = async () => {
-        try {
-            const response = await fetch(getApiUrl('/api/admin/data'));
-            const data = await response.json();
-            const news = data.news || []; // This is correct
-            localStorage.setItem('anwariyya_news_db', JSON.stringify(news)); // Cache for editing
+            const payload = {
+                recipient: document.getElementById('messageRecipient').value,
+                subject: document.getElementById('messageSubject').value,
+                body: document.getElementById('messageBody').value,
+            };
 
-            newsTableBody.innerHTML = '';
-            if (news.length === 0) {
-                newsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No news or events published yet.</td></tr>';
-                return;
-            }
-            news.slice().reverse().forEach(item => {
-                const categoryBadge = item.category === 'Event' ? 'bg-success' : (item.category === 'Achievement' ? 'bg-info' : 'bg-secondary');
-                newsTableBody.innerHTML += `
+            const response = await fetch(getApiUrl('/api/admin/message'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            window.showSnackbar(result.message || (result.success ? "Message sent!" : "Failed to send message."));
+            if (result.success) { sendMessageForm.reset(); loadSentMessages(); }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send me-2"></i>Send Message';
+        });
+    }
+
+    // --- News & Events Logic ---
+    const newsEventForm = document.getElementById('newsEventForm');
+    if (newsEventForm) {
+        const newsTableBody = document.getElementById('newsEventsTableBody');
+
+        const loadNewsItems = async () => {
+            try {
+                const response = await fetch(getApiUrl('/api/admin/data'));
+                const data = await response.json();
+                const news = data.news || []; // This is correct
+                localStorage.setItem('anwariyya_news_db', JSON.stringify(news)); // Cache for editing
+
+                newsTableBody.innerHTML = '';
+                if (news.length === 0) {
+                    newsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No news or events published yet.</td></tr>';
+                    return;
+                }
+                news.slice().reverse().forEach(item => {
+                    const categoryBadge = item.category === 'Event' ? 'bg-success' : (item.category === 'Achievement' ? 'bg-info' : 'bg-secondary');
+                    newsTableBody.innerHTML += `
                         <tr>
                             <td class="ps-4 fw-bold">${item.title}</td>
                             <td><span class="badge ${categoryBadge}">${item.category}</span></td>
@@ -10170,75 +10174,75 @@ if (newsEventForm) {
                             </td>
                         </tr>
                     `;
-            });
-        } catch (err) {
-            newsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load news items.</td></tr>';
-        }
-    };
-
-    document.getElementById('news-tab').addEventListener('shown.bs.tab', loadNewsItems);
-    const newsTab = document.getElementById('news-tab');
-    if (newsTab) newsTab.addEventListener('shown.bs.tab', loadNewsItems);
-
-    newsEventForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('publishNewsBtn');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Publishing...';
-
-        const payload = {
-            id: document.getElementById('newsItemId').value || null,
-            title: document.getElementById('newsItemTitle').value,
-            content: document.getElementById('newsItemContent').value,
-            category: document.getElementById('newsItemCategory').value
+                });
+            } catch (err) {
+                newsTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load news items.</td></tr>';
+            }
         };
 
-        const response = await fetch(getApiUrl('/api/admin/news'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        const result = await response.json();
-        window.showSnackbar(result.message);
-        if (result.success) {
-            newsEventForm.reset();
-            document.getElementById('cancelNewsEditBtn').click();
-            const cancelBtn = document.getElementById('cancelNewsEditBtn');
-            if (cancelBtn) cancelBtn.click();
-            loadNewsItems();
-        }
-        btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-send-plus me-2"></i>Publish';
-    });
+        document.getElementById('news-tab').addEventListener('shown.bs.tab', loadNewsItems);
+        const newsTab = document.getElementById('news-tab');
+        if (newsTab) newsTab.addEventListener('shown.bs.tab', loadNewsItems);
 
-    document.getElementById('cancelNewsEditBtn').addEventListener('click', () => {
-        newsEventForm.reset();
-        document.getElementById('newsItemId').value = '';
-        document.getElementById('newsFormTitle').innerText = 'Publish New Item';
-        document.getElementById('publishNewsBtn').innerText = 'Publish';
-        document.getElementById('cancelNewsEditBtn').style.display = 'none';
-    });
-    const cancelNewsEditBtn = document.getElementById('cancelNewsEditBtn');
-    if (cancelNewsEditBtn) {
-        cancelNewsEditBtn.addEventListener('click', () => {
+        newsEventForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('publishNewsBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Publishing...';
+
+            const payload = {
+                id: document.getElementById('newsItemId').value || null,
+                title: document.getElementById('newsItemTitle').value,
+                content: document.getElementById('newsItemContent').value,
+                category: document.getElementById('newsItemCategory').value
+            };
+
+            const response = await fetch(getApiUrl('/api/admin/news'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            window.showSnackbar(result.message);
+            if (result.success) {
+                newsEventForm.reset();
+                document.getElementById('cancelNewsEditBtn').click();
+                const cancelBtn = document.getElementById('cancelNewsEditBtn');
+                if (cancelBtn) cancelBtn.click();
+                loadNewsItems();
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-plus me-2"></i>Publish';
+        });
+
+        document.getElementById('cancelNewsEditBtn').addEventListener('click', () => {
             newsEventForm.reset();
             document.getElementById('newsItemId').value = '';
             document.getElementById('newsFormTitle').innerText = 'Publish New Item';
             document.getElementById('publishNewsBtn').innerText = 'Publish';
-            cancelNewsEditBtn.style.display = 'none';
+            document.getElementById('cancelNewsEditBtn').style.display = 'none';
+        });
+        const cancelNewsEditBtn = document.getElementById('cancelNewsEditBtn');
+        if (cancelNewsEditBtn) {
+            cancelNewsEditBtn.addEventListener('click', () => {
+                newsEventForm.reset();
+                document.getElementById('newsItemId').value = '';
+                document.getElementById('newsFormTitle').innerText = 'Publish New Item';
+                document.getElementById('publishNewsBtn').innerText = 'Publish';
+                cancelNewsEditBtn.style.display = 'none';
+            });
+        }
+
+        newsTableBody.addEventListener('click', async (e) => {
+            if (e.target.closest('.action-delete-news')) {
+                const id = e.target.closest('.action-delete-news').getAttribute('data-id');
+                if (confirm('Are you sure you want to delete this news item?')) {
+                    const response = await fetch(getApiUrl(`/api/admin/news/${id}`), { method: 'DELETE' });
+                    const result = await response.json();
+                    window.showSnackbar(result.message);
+                    if (result.success) loadNewsItems();
+                }
+            }
         });
     }
 
-    newsTableBody.addEventListener('click', async (e) => {
-        if (e.target.closest('.action-delete-news')) {
-            const id = e.target.closest('.action-delete-news').getAttribute('data-id');
-            if (confirm('Are you sure you want to delete this news item?')) {
-                const response = await fetch(getApiUrl(`/api/admin/news/${id}`), { method: 'DELETE' });
-                const result = await response.json();
-                window.showSnackbar(result.message);
-                if (result.success) loadNewsItems();
-            }
-        }
-    });
-}
-
-setupHallTicketEvents();
+    setupHallTicketEvents();
 };
 window.initAdminDashboard = initAdminDashboard;
 
