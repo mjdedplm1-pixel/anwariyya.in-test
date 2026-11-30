@@ -928,7 +928,10 @@ const initAdminDashboard = () => {
             try { if (typeof window.loadCollectedSubmissions === 'function') window.loadCollectedSubmissions(); } catch (e) { }
         };
 
-        const isSuperUser = (!user || user.toLowerCase() === 'principal' || user.toLowerCase() === 'admin');
+        const customAdminUser = (localStorage.getItem('anwariyya_admin_username') || '').trim().toLowerCase();
+        const isSuperUser = customAdminUser
+            ? (!user || user.toLowerCase() === customAdminUser)
+            : (!user || user.toLowerCase() === 'principal' || user.toLowerCase() === 'admin');
         const storedPass = localStorage.getItem('anwariyya_admin_password');
         let currentMasterPassword = 'admin123';
         if (storedPass) {
@@ -1811,6 +1814,12 @@ const initAdminDashboard = () => {
             const studentModeRadio = document.querySelector(`input[name="studentSettingAuthMode"][value="${currentStudentMode}"]`);
             if (studentModeRadio) studentModeRadio.checked = true;
 
+            // Populate Admin Username input
+            const setUsernameInput = document.getElementById('adminNewUsername');
+            if (setUsernameInput) {
+                setUsernameInput.value = sessionStorage.getItem('admin_username') || localStorage.getItem('anwariyya_admin_username') || 'principal';
+            }
+
             // Populate PIN inputs
             const setPinInput = document.getElementById('adminSettingPinInput');
             const setPinConfirm = document.getElementById('adminSettingPinConfirm');
@@ -1921,6 +1930,10 @@ const initAdminDashboard = () => {
             const selectedStudentRadio = document.querySelector('input[name="studentSettingAuthMode"]:checked');
             const selectedStudentMode = selectedStudentRadio ? selectedStudentRadio.value : 'password';
 
+            const newUsernameInputVal = document.getElementById('adminNewUsername') ? document.getElementById('adminNewUsername').value.trim() : '';
+            const currentStoredUsername = sessionStorage.getItem('admin_username') || localStorage.getItem('anwariyya_admin_username') || 'principal';
+            const isUsernameChanged = Boolean(newUsernameInputVal && newUsernameInputVal !== currentStoredUsername);
+
             const currentPass = document.getElementById('adminCurrentPassword') ? document.getElementById('adminCurrentPassword').value.trim() : '';
             const newPass = document.getElementById('adminNewPassword') ? document.getElementById('adminNewPassword').value.trim() : '';
             const confirmPass = document.getElementById('adminConfirmPassword') ? document.getElementById('adminConfirmPassword').value.trim() : '';
@@ -1956,103 +1969,109 @@ const initAdminDashboard = () => {
                 }
             }
 
-            // Password validation
-            if (newPass) {
-                if (newPass !== confirmPass) {
-                    if (window.showSnackbar) window.showSnackbar("Error: New passwords do not match.");
-                    else alert("Error: New passwords do not match.");
-                    return;
-                }
-                if (!currentPass) {
-                    if (window.showSnackbar) window.showSnackbar("Please enter your current master password.");
-                    else alert("Please enter your current master password.");
-                    return;
-                }
-            }
-
-            try {
-                const chgRes = await fetch(getApiUrl('/api/admin/change-password'), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({
-                        currentPassword: currentPass,
-                        newPassword: newPass || undefined,
-                        newPin: pinVal || undefined,
-                        newPattern: patternVal || undefined,
-                        authMode: selectedAdminMode
-                    })
-                });
-                const chgData = await chgRes.json();
-                if (!chgData.success) {
-                    if (window.showSnackbar) window.showSnackbar("Error: " + (chgData.message || "Failed to update password."));
-                    else alert("Error: " + (chgData.message || "Failed to update password."));
-                    return;
-                }
-
-                if (newPass) {
-                    localStorage.setItem('anwariyya_admin_password', btoa(newPass));
-                }
-                if (pinVal) {
-                    localStorage.setItem('anwariyya_admin_pin', pinVal);
-                }
-                if (patternVal) {
-                    localStorage.setItem('anwariyya_admin_pattern', patternVal);
-                }
-                localStorage.setItem('anwariyya_admin_auth_mode', selectedAdminMode);
-                localStorage.setItem('anwariyya_student_auth_mode', selectedStudentMode);
-
-                // Save Security Questions if answered
-                const q1Val = document.getElementById('adminSecQuestion1') ? document.getElementById('adminSecQuestion1').value : '';
-                const a1Val = document.getElementById('adminSecAnswer1') ? document.getElementById('adminSecAnswer1').value.trim() : '';
-                const q2Val = document.getElementById('adminSecQuestion2') ? document.getElementById('adminSecQuestion2').value : '';
-                const a2Val = document.getElementById('adminSecAnswer2') ? document.getElementById('adminSecAnswer2').value.trim() : '';
-
-                if (a1Val || a2Val) {
-                    if (!a1Val || !a2Val) {
-                        if (window.showSnackbar) window.showSnackbar("Please provide answers for both recovery questions.");
-                        else alert("Please provide answers for both recovery questions.");
-                        return;
+                    // Password / Username validation
+                    if (newPass || isUsernameChanged) {
+                        if (newPass && newPass !== confirmPass) {
+                            if (window.showSnackbar) window.showSnackbar("Error: New passwords do not match.");
+                            else alert("Error: New passwords do not match.");
+                            return;
+                        }
+                        if (!currentPass) {
+                            if (window.showSnackbar) window.showSnackbar("Please enter your current master password.");
+                            else alert("Please enter your current master password.");
+                            return;
+                        }
                     }
+
                     try {
-                        const sqRes = await fetch(getApiUrl('/api/admin/security-questions'), {
+                        const chgRes = await fetch(getApiUrl('/api/admin/change-password'), {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             credentials: 'include',
-                            body: JSON.stringify({ question1: q1Val, answer1: a1Val, question2: q2Val, answer2: a2Val })
+                            body: JSON.stringify({
+                                currentPassword: currentPass,
+                                newUsername: isUsernameChanged ? newUsernameInputVal : undefined,
+                                newPassword: newPass || undefined,
+                                newPin: pinVal || undefined,
+                                newPattern: patternVal || undefined,
+                                authMode: selectedAdminMode
+                            })
                         });
-                        const sqData = await sqRes.json();
-                        if (!sqData.success) {
-                            if (window.showSnackbar) window.showSnackbar("Error saving recovery questions: " + (sqData.message || "Failed"));
-                            else alert("Error saving recovery questions: " + (sqData.message || "Failed"));
+                        const chgData = await chgRes.json();
+                        if (!chgData.success) {
+                            if (window.showSnackbar) window.showSnackbar("Error: " + (chgData.message || "Failed to update credentials."));
+                            else alert("Error: " + (chgData.message || "Failed to update credentials."));
                             return;
                         }
-                    } catch (sqErr) {
-                        console.error("Error saving security questions:", sqErr);
+
+                        if (chgData.username) {
+                            sessionStorage.setItem('admin_username', chgData.username);
+                            localStorage.setItem('anwariyya_admin_username', chgData.username);
+                        }
+
+                        if (newPass) {
+                            localStorage.setItem('anwariyya_admin_password', btoa(newPass));
+                        }
+                        if (pinVal) {
+                            localStorage.setItem('anwariyya_admin_pin', pinVal);
+                        }
+                        if (patternVal) {
+                            localStorage.setItem('anwariyya_admin_pattern', patternVal);
+                        }
+                        localStorage.setItem('anwariyya_admin_auth_mode', selectedAdminMode);
+                        localStorage.setItem('anwariyya_student_auth_mode', selectedStudentMode);
+
+                        // Save Security Questions if answered
+                        const q1Val = document.getElementById('adminSecQuestion1') ? document.getElementById('adminSecQuestion1').value : '';
+                        const a1Val = document.getElementById('adminSecAnswer1') ? document.getElementById('adminSecAnswer1').value.trim() : '';
+                        const q2Val = document.getElementById('adminSecQuestion2') ? document.getElementById('adminSecQuestion2').value : '';
+                        const a2Val = document.getElementById('adminSecAnswer2') ? document.getElementById('adminSecAnswer2').value.trim() : '';
+
+                        if (a1Val || a2Val) {
+                            if (!a1Val || !a2Val) {
+                                if (window.showSnackbar) window.showSnackbar("Please provide answers for both recovery questions.");
+                                else alert("Please provide answers for both recovery questions.");
+                                return;
+                            }
+                            try {
+                                const sqRes = await fetch(getApiUrl('/api/admin/security-questions'), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    credentials: 'include',
+                                    body: JSON.stringify({ question1: q1Val, answer1: a1Val, question2: q2Val, answer2: a2Val })
+                                });
+                                const sqData = await sqRes.json();
+                                if (!sqData.success) {
+                                    if (window.showSnackbar) window.showSnackbar("Error saving recovery questions: " + (sqData.message || "Failed"));
+                                    else alert("Error saving recovery questions: " + (sqData.message || "Failed"));
+                                    return;
+                                }
+                            } catch (sqErr) {
+                                console.error("Error saving security questions:", sqErr);
+                            }
+                        }
+
+                        // Clear input fields
+                        if (document.getElementById('adminCurrentPassword')) document.getElementById('adminCurrentPassword').value = '';
+                        if (document.getElementById('adminNewPassword')) document.getElementById('adminNewPassword').value = '';
+                        if (document.getElementById('adminConfirmPassword')) document.getElementById('adminConfirmPassword').value = '';
+                        if (document.getElementById('adminSecAnswer1')) document.getElementById('adminSecAnswer1').value = '';
+                        if (document.getElementById('adminSecAnswer2')) document.getElementById('adminSecAnswer2').value = '';
+
+                        if (window.showSnackbar) {
+                            window.showSnackbar(chgData.message || "Security credentials updated successfully!");
+                        } else {
+                            alert(chgData.message || "Security credentials updated successfully!");
+                        }
+
+                        const modal = bootstrap.Modal.getInstance(changeAdminPasswordModalEl);
+                        if (modal) modal.hide();
+                    } catch (err) {
+                        console.error("Change password request error:", err);
+                        if (window.showSnackbar) window.showSnackbar("Error: " + (err.message || "Failed to communicate with server."));
+                        else alert("Error: " + (err.message || "Failed to communicate with server."));
                     }
-                }
-
-                // Clear input fields
-                if (document.getElementById('adminCurrentPassword')) document.getElementById('adminCurrentPassword').value = '';
-                if (document.getElementById('adminNewPassword')) document.getElementById('adminNewPassword').value = '';
-                if (document.getElementById('adminConfirmPassword')) document.getElementById('adminConfirmPassword').value = '';
-                if (document.getElementById('adminSecAnswer1')) document.getElementById('adminSecAnswer1').value = '';
-                if (document.getElementById('adminSecAnswer2')) document.getElementById('adminSecAnswer2').value = '';
-
-                if (window.showSnackbar) {
-                    window.showSnackbar(chgData.message || "Security credentials updated successfully!");
-                } else {
-                    alert(chgData.message || "Security credentials updated successfully!");
-                }
-
-                const modal = bootstrap.Modal.getInstance(changeAdminPasswordModalEl);
-                if (modal) modal.hide();
-            } catch (err) {
-                console.error("Change password request error:", err);
-                if (window.showSnackbar) window.showSnackbar("Error: " + (err.message || "Failed to communicate with server."));
-                else alert("Error: " + (err.message || "Failed to communicate with server."));
-            }
-        });
+                });
     }
 
     // Number Count-Up Animation for Dashboard Stats
@@ -2203,11 +2222,8 @@ const initAdminDashboard = () => {
                     }
                 }
                 const errText = isAuthErr
-                    ? 'Session expired or unauthorized. Please log out and log in again.'
-                        ? 'Session expired. Please log in again.'
-                        : 'Failed to load applications from server. Please refresh or check server logs.';
-                        ?'Session expired. Please log in again.'
-                        : 'Failed to load applications from server. Please refresh or check server logs.';
+                    ?'Session expired. Please log in again.'
+                    : 'Failed to load applications from server. Please refresh or check server logs.';
 if (fullTable) fullTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${errText}</td></tr>`;
 if (recentTable) recentTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${isAuthErr ? 'Session expired.' : 'Failed to load applications.'}</td></tr>`;
                 }
