@@ -837,8 +837,9 @@ const initAdminDashboard = () => {
         }
     };
 
-    // Check if session exists (user is already logged in during this browser session)
-    if (sessionStorage.getItem('admin_logged_in') === 'true') {
+    // Check if session exists AND has a valid token
+    const existingAdminToken = sessionStorage.getItem('admin_token') || localStorage.getItem('admin_token');
+    if (sessionStorage.getItem('admin_logged_in') === 'true' && existingAdminToken) {
         if (adminLoginOverlay) {
             adminLoginOverlay.classList.remove('d-flex');
             adminLoginOverlay.style.setProperty('display', 'none', 'important');
@@ -851,6 +852,8 @@ const initAdminDashboard = () => {
         } catch (err) {
             console.warn('initAdmissionNotifications run warning:', err);
         }
+    } else if (sessionStorage.getItem('admin_logged_in') === 'true' && !existingAdminToken) {
+        sessionStorage.removeItem('admin_logged_in');
     }
 
     // Handle Login attempt
@@ -1600,30 +1603,76 @@ const initAdminDashboard = () => {
                         if (cfg.showRanks !== undefined) localStorage.setItem('anwariyya_show_ranks', cfg.showRanks);
                     }
 
-                    // Restore all server data collections
-                    const response = await fetch(getApiUrl('/api/admin/sync'), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        credentials: 'include',
-                        body: JSON.stringify(finalPayload)
-                    });
-                    const result = await response.json();
-                    if (result.success) {
-                        const modeMsg = restoreMode === 'add' ? 'Update & Merge (Existing data preserved)' : 'Full Overwrite';
-                        window.showSnackbar(`Backup restored successfully (${modeMsg})! Reloading page...`);
-                        setTimeout(() => window.location.reload(), 1500);
-                    } else {
-                        window.showSnackbar("Restore failed on server: " + (result.message || "Unknown error"));
+                        // Restore all server data collections safely (with chunking for >2.5MB payloads on serverless hosts)
+                        const postSyncChunk = async (payloadObj) => {
+                            const res = await fetch(getApiUrl('/api/admin/sync'), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include',
+                                body: JSON.stringify(payloadObj)
+                            });
+                            const rawText = await res.text();
+                            let parsed = null;
+                            try {
+                                parsed = JSON.parse(rawText);
+                            } catch (parseErr) {
+                                if (res.status === 413) throw new Error('Backup payload too large for server limit (413).');
+                                if (res.status === 401) throw new Error('Session expired. Please log out and log in again.');
+                                throw new Error(`Server returned HTTP ${res.status} (invalid JSON).`);
+                            }
+                            if (!res.ok || !parsed.success) {
+                                throw new Error(parsed.message || `Server error HTTP ${res.status}`);
+                            }
+                            return parsed;
+                        };
+
+                        const rawPayloadSize = JSON.stringify(finalPayload).length;
+                        let result;
+                        if (rawPayloadSize <= 2.5 * 1024 * 1024) {
+                            result = await postSyncChunk(finalPayload);
+                        } else {
+                            const arrayKeys = ['students', 'results', 'admissions', 'gallery', 'news', 'messages', 'masters', 'student_data_submissions', 'subjectMappings', 'masterSubjects', 'examTimetable'];
+                            const basePayload = { ...finalPayload };
+                            arrayKeys.forEach(k => { if (Array.isArray(basePayload[k])) basePayload[k] = []; });
+                            result = await postSyncChunk(basePayload);
+
+                            for (const key of arrayKeys) {
+                                const items = finalPayload[key];
+                                if (!Array.isArray(items) || items.length === 0) continue;
+                                let batch = [];
+                                let batchSize = 0;
+                                for (const item of items) {
+                                    const itemSize = JSON.stringify(item).length;
+                                    if (batch.length > 0 && batchSize + itemSize > 1.8 * 1024 * 1024) {
+                                        result = await postSyncChunk({ [key]: batch, restoreMode: 'update_merge' });
+                                        batch = [];
+                                        batchSize = 0;
+                                    }
+                                    batch.push(item);
+                                    batchSize += itemSize;
+                                }
+                                if (batch.length > 0) {
+                                    result = await postSyncChunk({ [key]: batch, restoreMode: 'update_merge' });
+                                }
+                            }
+                        }
+
+                        if (result && result.success) {
+                            const modeMsg = restoreMode === 'add' ? 'Update & Merge (Existing data preserved)' : 'Full Overwrite';
+                            window.showSnackbar(`Backup restored successfully (${modeMsg})! Reloading page...`);
+                            setTimeout(() => window.location.reload(), 1500);
+                        } else {
+                            window.showSnackbar("Restore failed on server: " + ((result && result.message) || "Unknown error"));
+                        }
+                    } catch (err) {
+                        console.error("Restore error:", err);
+                        window.showSnackbar("Restore failed: " + (err.message || "Invalid or corrupt backup file."));
+                    } finally {
+                        restoreDataInput.value = '';
                     }
-                } catch (err) {
-                    console.error("Restore error:", err);
-                    window.showSnackbar("Restore failed: " + (err.message || "Invalid or corrupt backup file."));
-                } finally {
-                    restoreDataInput.value = '';
-                }
-            };
-            reader.readAsText(file);
-        });
+                };
+                reader.readAsText(file);
+            });
     }
 
     // --- Master Accounts & Permissions Management ---
@@ -2139,8 +2188,22 @@ const initAdminDashboard = () => {
                 renderTable(recentTable, fallbackAdmissions, 5);
             } else {
                 const isAuthErr = err && String(err.message || '').includes('401');
+                if (isAuthErr) {
+                    sessionStorage.removeItem('admin_logged_in');
+                    sessionStorage.removeItem('admin_token');
+                    localStorage.removeItem('admin_token');
+                    if (adminLoginOverlay) {
+                        adminLoginOverlay.classList.remove('d-none');
+                        adminLoginOverlay.classList.add('d-flex');
+                        adminLoginOverlay.style.setProperty('display', 'flex', 'important');
+                    }
+                    if (adminLoginError) {
+                        adminLoginError.innerText = 'Session expired. Please log in again.';
+                        adminLoginError.style.display = 'block';
+                    }
+                }
                 const errText = isAuthErr
-                    ? 'Session expired or unauthorized. Please log out and log in again.'
+                    ? 'Session expired. Please log in again.'
                     : 'Failed to load applications from server. Please refresh or check server logs.';
                 if (fullTable) fullTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${errText}</td></tr>`;
                 if (recentTable) recentTable.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">${isAuthErr ? 'Session expired.' : 'Failed to load applications.'}</td></tr>`;
