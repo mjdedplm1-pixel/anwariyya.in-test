@@ -4329,13 +4329,6 @@ const initAdminDashboard = () => {
         studentCourseFilter.addEventListener('change', applyStudentFilter);
     }
 
-    // Load all tables and media when the page initializes
-    loadStudentsTable();
-    loadAdmissionsTables();
-    loadResultsTable();
-    loadMastersTable();
-    if (typeof loadAdminGallery === 'function') loadAdminGallery();
-    if (typeof window.loadCollectedSubmissions === 'function') window.loadCollectedSubmissions();
     // Load all tables and media only when authenticated with a valid token
     if (sessionStorage.getItem('admin_logged_in') === 'true' && (sessionStorage.getItem('admin_token') || localStorage.getItem('admin_token'))) {
         loadStudentsTable();
