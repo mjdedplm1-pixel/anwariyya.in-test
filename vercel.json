@@ -1,0 +1,87 @@
+{
+  "version": 2,
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/server.js"
+    },
+    {
+      "source": "/admin",
+      "destination": "/assets/subpages/admin/admin.html"
+    },
+    {
+      "source": "/student",
+      "destination": "/assets/subpages/student_portel/student_portal.html"
+    },
+    {
+      "source": "/portal",
+      "destination": "/assets/subpages/student_portel/student_portal.html"
+    },
+    {
+      "source": "/student-portal",
+      "destination": "/assets/subpages/student_portel/student_portal.html"
+    },
+    {
+      "source": "/admission",
+      "destination": "/admission.html"
+    },
+    {
+      "source": "/muthawal-admission",
+      "destination": "/muthawal-admission.html"
+    },
+    {
+      "source": "/student-data-collection",
+      "destination": "/student-data-collection.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/assets/subpages/admin/admin.html",
+      "destination": "/admin",
+      "permanent": true
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/admin",
+      "permanent": true
+    },
+    {
+      "source": "/assets/subpages/student_portel/student_portal.html",
+      "destination": "/student",
+      "permanent": true
+    },
+    {
+      "source": "/student_portal.html",
+      "destination": "/student",
+      "permanent": true
+    },
+    {
+      "source": "/admission.html",
+      "destination": "/admission",
+      "permanent": true
+    },
+    {
+      "source": "/muthawal-admission.html",
+      "destination": "/muthawal-admission",
+      "permanent": true
+    },
+    {
+      "source": "/student-data-collection.html",
+      "destination": "/student-data-collection",
+      "permanent": true
+    }
+  ]
+}

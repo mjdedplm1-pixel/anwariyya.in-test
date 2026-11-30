@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <script>
+        // Clean / Masked URL: Keep address bar showing /student-data-collection without hashes or .html
+        (function () {
+            try {
+                if (window.history && window.history.replaceState && window.location.protocol.startsWith('http')) {
+                    if (window.location.pathname !== '/student-data-collection' || window.location.hash) {
+                        window.history.replaceState(null, '', '/student-data-collection');
+                    }
+                }
+            } catch (e) { }
+        })();
+        document.addEventListener('click', function(e) {
+            var a = e.target.closest('a[href="#"]');
+            if (a) {
+                e.preventDefault();
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', window.location.pathname);
+                }
+            }
+        });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Existing Student Data Collection | Anwariyya Arabic College</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/assets/images/image.png">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --primary-green: #0d5c3a;
+            --primary-dark: #083c25;
+            --accent-gold: #c69214;
+            --accent-gold-light: #fef8e7;
+            --bg-soft: #f4f7f6;
+            --card-border: #e2e8f0;
+            --text-dark: #1e293b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-soft);
+            color: var(--text-dark);
+            min-height: 100vh;
+        }
+
+        .malayalam-font {
+            font-family: 'Noto Sans Malayalam', sans-serif;
+        }
+
+        /* Top Bar & Header */
+        .header-banner {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--primary-dark) 100%);
+            color: #ffffff;
+            padding: 30px 15px;
+            border-bottom: 4px solid var(--accent-gold);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        img[src*="image.png"],
+        .college-logo {
+            border-radius: 50% !important;
+            overflow: hidden !important;
+            aspect-ratio: 1 / 1 !important;
+            object-fit: cover !important;
+        }
+
+        .college-logo {
+            width: 72px;
+            height: 72px;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.2));
+            background: #ffffff;
+            padding: 4px;
+        }
+
+        .main-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            margin-top: -20px;
+            margin-bottom: 40px;
+        }
+
+        .lookup-box {
+            background: var(--accent-gold-light);
+            border: 1px solid rgba(198, 146, 20, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            margin-top: 25px;
+        }
+
+        .section-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(13, 92, 58, 0.1);
+            color: var(--primary-green);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .form-label {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 8px;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 3px rgba(13, 92, 58, 0.15);
+        }
+
+        /* Photo Upload Box */
+        .photo-upload-box {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            background: #fafafa;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .photo-upload-box:hover {
+            border-color: var(--primary-green);
+            background: #f0fdf4;
+        }
+
+        .photo-preview {
+            width: 130px;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            display: none;
+            margin: 0 auto 12px;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary-green) 0%, var(--primary-dark) 100%);
+            color: #fff;
+            padding: 14px 28px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 14px rgba(13, 92, 58, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .btn-submit:hover {
+            background: linear-gradient(135deg, #0a492e 0%, #05291a 100%);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(13, 92, 58, 0.4);
+        }
+
+        .badge-academic {
+            background-color: var(--primary-green);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* Success Card */
+        #successCard {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: #16a34a;
+            margin-bottom: 15px;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .header-banner {
+                background: #fff !important;
+                color: #000 !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 10px 0 !important;
+            }
+
+            .main-card {
+                box-shadow: none !important;
+                border: none !important;
+                margin-top: 0 !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header Banner -->
+    <header class="header-banner text-center">
+        <div class="container">
+            <img src="assets/images/image.png" alt="Anwariyya Logo" class="college-logo mb-2">
+            <h1 class="h3 fw-bold mb-1 tracking-tight">ANWARIYYA ARABIC COLLEGE</h1>
+            <p class="mb-1 text-light opacity-90 fs-6 malayalam-font">അൻവരിയ്യ അറബിക് കോളേജ്</p>
+            <div class="mt-2">
+                <span class="badge bg-warning text-dark px-3 py-2 fw-bold text-uppercase"
+                    style="letter-spacing: 0.5px;">
+                    <i class="bi bi-person-lines-fill me-1"></i> Existing Students Bio-Data Verification
+                </span>
+            </div>
+            <p class="text-white-50 small mt-2 mb-0 malayalam-font">നിലവിൽ പഠിച്ചുകൊണ്ടിരിക്കുന്ന വിദ്യാർത്ഥികളുടെ വിവര
+                ശേഖരണ ഫോറം</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9 col-md-11">
+                <div class="main-card p-4 p-md-5">
+
+                    <!-- SUCCESS STATE -->
+                    <div id="successCard">
+                        <i class="bi bi-check-circle-fill success-icon"></i>
+                        <h2 class="h3 fw-bold text-success mb-2">Bio-Data Submitted Successfully!</h2>
+                        <p class="text-muted malayalam-font mb-4">വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ വിജയകരമായി സമർപ്പിച്ചു.
+                            അഡ്മിനിസ്ട്രേഷൻ പരിശോധിച്ചു <span class="badge bg-success-subtle text-success">Accept</span>
+                            ചെയ്ത ശേഷം ഇത് ഔദ്യോഗിക ലിസ്റ്റിൽ ഉൾപ്പെടുത്തുന്നതാണ്.</p>
+
+                        <div class="card p-4 bg-light border text-start mb-4 mx-auto"
+                            style="max-width: 520px; border-radius: 12px;">
+                            <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                                <img id="successPhoto" src="assets/images/image.png" alt="Student Photo"
+                                    style="width: 70px; height: 85px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc;">
+                                <div>
+                                    <h4 class="h5 fw-bold mb-1" id="successName">-</h4>
+                                    <div class="text-muted small">Proposed Enroll No: <strong id="successEnroll"
+                                            class="text-primary font-monospace">-</strong></div>
+                                    <div class="text-muted small">Course & Class: <strong id="successClass"
+                                            class="text-dark">-</strong></div>
+                                </div>
+                            </div>
+                            <div class="row g-2 small">
+                                <div class="col-6"><span class="text-muted">Contact:</span> <strong
+                                        id="successContact">-</strong></div>
+                                <div class="col-6"><span class="text-muted">Blood Group:</span> <strong
+                                        id="successBlood">-</strong></div>
+                                <div class="col-12"><span class="text-muted">Guardian:</span> <strong
+                                        id="successGuardian">-</strong></div>
+                                <div class="col-12"><span class="text-muted">Place:</span> <strong
+                                        id="successPlace">-</strong></div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-center gap-2 no-print">
+                            <button class="btn btn-outline-dark px-4" onclick="window.print()">
+                                <i class="bi bi-printer me-1"></i> Print Receipt
+                            </button>
+                            <button class="btn btn-success px-4" onclick="location.reload()">
+                                <i class="bi bi-plus-circle me-1"></i> Submit Another Form
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- FORM CONTAINER -->
+                    <div id="formContainer">
+
+                        <!-- INFO NOTICE (NO ENROLLMENT NUMBER NEEDED) -->
+                        <div class="lookup-box">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="bi bi-info-circle-fill text-warning fs-5"></i>
+                                <h3 class="h6 fw-bold mb-0 text-dark">Existing Students Bio-Data & Enrollment Generation
+                                </h3>
+                            </div>
+
+                        </div>
+
+                        <form id="studentCollectionForm" novalidate>
+
+                            <!-- 1. PERSONAL INFORMATION -->
+                            <div class="section-header">
+                                <div class="section-icon"><i class="bi bi-person"></i></div>
+                                <div>
+                                    <h2 class="h5 fw-bold mb-0">1. Personal Information (വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ)</h2>
+                                    <small class="text-muted">Please fill in exact details matching official
+                                        records</small>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label class="form-label">Full Name in English (ക്യാപിറ്റൽ ലെറ്ററിൽ) <span
+                                            class="text-danger">*</span></label>
+                                    <input type="text" class="form-control text-uppercase" id="stdName"
+                                        placeholder="e.g. MOHAMMED BILAL P" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label">Name in Malayalam <span
+                                            class="malayalam-font">(മലയാളത്തിൽ)</span></label>
+                                    <input type="text" class="form-control" id="stdNameMl"
+                                        placeholder="ഉദാ: മുഹമ്മദ് ബിലാൽ">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Date of Birth (ജനന തീയതി) <span
+                                            class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="stdDob" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Blood Group (രക്തഗ്രൂപ്പ്)</label>
+                                    <select class="form-select" id="stdBlood">
+                                        <option value="">Select Blood Group</option>
+                                        <option value="A+">A +ve</option>
+                                        <option value="A-">A -ve</option>
+                                        <option value="B+">B +ve</option>
+                                        <option value="B-">B -ve</option>
+                                        <option value="O+">O +ve</option>
+                                        <option value="O-">O -ve</option>
+                                        <option value="AB+">AB +ve</option>
+                                        <option value="AB-">AB -ve</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Aadhaar Number (ആധാർ നമ്പർ)</label>
+                                    <input type="text" class="form-control" id="stdAadhaar"
+                                        placeholder="12-digit Aadhaar Number" maxlength="14">
+                                </div>
+                            </div>
+
+                            <!-- 2. ACADEMIC & CLASS HIERARCHY -->
+                            <div class="section-header">
+                                <div class="section-icon"><i class="bi bi-mortarboard"></i></div>
+                                <div>
+                                    <h2 class="h5 fw-bold mb-0">2. Academic & Class System (കോഴ്സും ക്ലാസ്സും)</h2>
+                                    <small class="text-muted">According to the College 10-Year Class Hierarchy</small>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Course (കോഴ്സ്) <span class="text-danger">*</span></label>
+                                    <select class="form-select fw-semibold" id="stdCourse" required>
+                                        <option value="" disabled selected>Select Course</option>
+                                        <option value="Shareeath">Shareeath (ശരീഅത്ത് - 10 Years)</option>
+                                        <option value="Muthawal">Muthawal (മുത്വവ്വൽ - 4 Categories / Tracks)</option>
+                                        <option value="Hifz">Hifz (ഹിഫ്ള് - 3 Years)</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12" id="stdMuthawalTrackContainer" style="display: none;">
+                                    <div class="p-3 rounded-3 border bg-light shadow-sm"
+                                        style="border-left: 4px solid var(--primary-green) !important;">
+                                        <label
+                                            class="form-label fw-bold text-dark d-flex align-items-center gap-2 mb-1">
+                                            <i class="bi bi-diagram-3-fill text-success"></i> Muthawal Category & Track
+                                            (മുത്വവ്വൽ വിഭാഗം) <span class="text-danger">*</span>
+                                        </label>
+                                        <select class="form-select fw-semibold" id="stdMuthawalTrack">
+                                            <option value="10-Year Track" selected>1) 10-Varshakkar: 10-Year Track (8-ാം
+                                                ക്ലാസ് മുതൽ അൻവരിയ്യയിൽ പഠിച്ച് D3 കഴിഞ്ഞവർ - No Interview)</option>
+                                            <option value="Direct 2-Year">2) Direct Muthawal - 2-Year Track
+                                                (മുത്വവ്വലിലേക്ക് മാത്രം വന്നവർ - 2 കൊല്ലം കോഴ്സ്)</option>
+                                            <option value="Direct 1-Year">3) Direct Muthawal - 1-Year Fast-Track
+                                                (മുത്വവ്വലിലേക്ക് മാത്രം വന്നവർ - 1 കൊല്ലം കോഴ്സ്)</option>
+                                        </select>
+                                        <div class="form-text small text-muted mt-2" id="muthawalTrackExplainer">
+                                            <i class="bi bi-info-circle text-primary me-1"></i><strong>10
+                                                വർഷക്കാർ:</strong> അൻവരിയ്യയിൽ D3 (മുഖ്തസർ) പൂർത്തിയായവർക്ക് ഇന്റർവ്യൂ
+                                            ഇല്ലാതെ നേരിട്ട് മുത്വവ്വൽ ഒന്നാം വർഷത്തിലേക്ക് (Year 9) പ്രവേശനം.
+                                            പുറത്തുനിന്ന് വരുന്നവർക്ക് ഇന്റർവ്യൂ അടിസ്ഥാനത്തിൽ 1 കൊല്ലമോ 2 കൊല്ലമോ
+                                            നിശ്ചയിക്കുന്നു.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Current College Class / Year (നിലവിലെ ക്ലാസ്സ്) <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select fw-semibold" id="stdYear" required>
+                                        <option value="" disabled selected>Select Current Class</option>
+                                        <!-- Dynamically updated based on Course -->
+                                        <option value="1">Year 1 (School 8th Std)</option>
+                                        <option value="2">Year 2 (School 9th Std)</option>
+                                        <option value="3">Year 3 (School 10th / SSLC)</option>
+                                        <option value="4">Year 4 (Plus One / +1)</option>
+                                        <option value="5">Year 5 (Plus Two / +2)</option>
+                                        <option value="6">Year 6 (Degree 1st Year / D1)</option>
+                                        <option value="7">Year 7 (Degree 2nd Year / D2)</option>
+                                        <option value="8">Year 8 (Mukhthasar / D3)</option>
+                                        <option value="9">Year 9 (Muthawal 1st Year)</option>
+                                        <option value="10">Year 10 (Muthawal Final)</option>
+                                    </select>
+                                    <div class="form-text small text-muted" id="classExplainer">
+                                        College 1st Year = School 8th Std | Year 8 = Mukhthasar | Year 9 & 10 = Muthawal
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Admission / Joined Year (പ്രവേശനം നേടിയ / ചേർന്ന വർഷം)
+                                        <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control fw-bold" id="stdJoinedYear"
+                                        placeholder="e.g. 2026" min="2000" max="2035" required value="2026">
+                                    <div class="form-text small text-muted">എന്റോൾമെന്റ് നമ്പറിന്റെ ആദ്യ 4 അക്ക
+                                        പ്രിഫിക്സ് (Prefix) ആയി ഇത് ഉപയോഗിക്കും.</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label">Current Class Roll Number (ക്ലാസ്സിലെ റോൾ നമ്പർ) <span
+                                            class="text-danger">*</span></label>
+                                    <input type="number" class="form-control fw-bold text-primary" id="stdRollNo"
+                                        placeholder="ഉദാ: 5" min="1" max="9999" required>
+                                    <div class="form-text small text-muted">നിലവിലെ നിങ്ങളുടെ ക്ലാസ്സിലെ നമ്പർ (Roll
+                                        Number) നൽകുക.</div>
+                                </div>
+
+
+
+                                <div class="col-12 mt-2">
+                                    <div class="p-3 rounded-3 border bg-light d-flex flex-wrap align-items-center justify-content-between gap-2"
+                                        style="border-left: 4px solid var(--primary-green) !important;">
+
+                                        <div>
+                                            <span id="enrollPreviewBadge"
+                                                class="badge bg-primary fs-5 px-3 py-2 font-monospace shadow-sm"
+                                                style="letter-spacing: 1.5px;">20260001</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. FAMILY & CONTACT DETAILS -->
+                            <div class="section-header">
+                                <div class="section-icon"><i class="bi bi-people"></i></div>
+                                <div>
+                                    <h2 class="h5 fw-bold mb-0">3. Family & Contact (രക്ഷിതാവിന്റെ വിവരങ്ങൾ)</h2>
+                                    <small class="text-muted">Guardian phone number will be used for SMS and WhatsApp
+                                        communications</small>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Father / Guardian's Name <span
+                                            class="text-danger">*</span></label>
+                                    <input type="text" class="form-control text-uppercase" id="stdFather"
+                                        placeholder="e.g. ABDULLA P" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Father / Guardian WhatsApp Contact <span
+                                            class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i
+                                                class="bi bi-whatsapp text-success"></i></span>
+                                        <input type="tel" class="form-control" id="stdContact"
+                                            placeholder="10-digit mobile number" maxlength="15" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Mother's Name (മാതാവിന്റെ പേര്)</label>
+                                    <input type="text" class="form-control text-uppercase" id="stdMother"
+                                        placeholder="e.g. KHADEEJA">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Alternate / Student Phone</label>
+                                    <input type="tel" class="form-control" id="stdAltContact"
+                                        placeholder="Optional phone number" maxlength="15">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Permanent Address (മേൽവിലാസം) <span
+                                            class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="stdAddress" rows="2"
+                                        placeholder="House Name, Post Office, Land Mark" required></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Place / Town (സ്ഥലം) <span
+                                            class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="stdPlace" placeholder="e.g. Manjeri"
+                                        required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">District (ജില്ല) <span
+                                            class="text-danger">*</span></label>
+                                    <select class="form-select" id="stdDistrict" required>
+                                        <option value="" selected disabled>Select District</option>
+                                        <option value="Malappuram">Malappuram (മലപ്പുറം)</option>
+                                        <option value="Kozhikode">Kozhikode (കോഴിക്കോട്)</option>
+                                        <option value="Wayanad">Wayanad (വയനാട്)</option>
+                                        <option value="Kannur">Kannur (കണ്ണൂർ)</option>
+                                        <option value="Kasaragod">Kasaragod (കാസർഗോഡ്)</option>
+                                        <option value="Palakkad">Palakkad (പാലക്കാട്)</option>
+                                        <option value="Thrissur">Thrissur (തൃശ്ശൂർ)</option>
+                                        <option value="Ernakulam">Ernakulam (എറണാകുളം)</option>
+                                        <option value="Other">Other / മറ്റ് ജില്ലകൾ</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">PIN Code (പിൻകോഡ്)</label>
+                                    <input type="text" class="form-control" id="stdPincode" placeholder="6-digit PIN"
+                                        maxlength="6">
+                                </div>
+
+                                <!-- Manual District & State Input for Other Districts -->
+                                <div class="col-12" id="stdOtherLocationContainer" style="display: none;">
+                                    <div class="p-3 rounded-3 border bg-light shadow-sm"
+                                        style="border-left: 4px solid var(--primary-green) !important;">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label
+                                                    class="form-label fw-bold text-dark d-flex align-items-center gap-1 mb-1">
+                                                    <i class="bi bi-geo-alt-fill text-success"></i> District Name
+                                                    (ജില്ലയുടെ പേര്) <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="text" class="form-control fw-semibold"
+                                                    id="stdOtherDistrict"
+                                                    placeholder="Enter District Name (ജില്ലയുടെ പേര് ടൈപ്പ് ചെയ്യുക)">
+                                                <div class="form-text mt-1 text-muted" style="font-size: 0.78rem;"><i
+                                                        class="bi bi-pencil me-1"></i>മാനുവലായി ജില്ലയുടെ പേര്
+                                                    രേഖപ്പെടുത്തുക</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label
+                                                    class="form-label fw-bold text-dark d-flex align-items-center gap-1 mb-1">
+                                                    <i class="bi bi-map-fill text-success"></i> State (സംസ്ഥാനം) <span
+                                                        class="text-danger">*</span>
+                                                </label>
+                                                <input type="text" class="form-control fw-semibold" id="stdState"
+                                                    placeholder="Enter State (e.g. Kerala / Karnataka / Tamil Nadu)">
+                                                <div class="form-text mt-1 text-muted" style="font-size: 0.78rem;"><i
+                                                        class="bi bi-pencil me-1"></i>മാനുവലായി സംസ്ഥാനത്തിന്റെ പേര്
+                                                    രേഖപ്പെടുത്തുക (Manual Input)</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. STUDENT PHOTO UPLOAD -->
+                            <div class="section-header">
+                                <div class="section-icon"><i class="bi bi-camera"></i></div>
+                                <div>
+                                    <h2 class="h5 fw-bold mb-0">4. Student Passport Photo (ഫോട്ടോ)</h2>
+                                    <small class="text-muted">Clear front-facing passport size photograph</small>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="photo-upload-box" id="photoDropArea">
+                                        <img id="photoPreviewImg" class="photo-preview" src="#" alt="Preview">
+                                        <div id="photoPlaceholder">
+                                            <i class="bi bi-cloud-arrow-up text-success fs-1 mb-2 d-block"></i>
+                                            <div class="fw-semibold text-dark">Click or Drag & Drop Student Photo Here
+                                            </div>
+                                            <div class="text-muted small mt-1">JPEG, PNG or WEBP formats (Max 5MB)</div>
+                                        </div>
+                                        <input type="file" id="photoFileInput" accept="image/*" style="display: none;">
+                                        <input type="hidden" id="photoBase64">
+                                        <div id="photoActionBtns" class="mt-2" style="display:none;">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                id="removePhotoBtn">
+                                                <i class="bi bi-trash me-1"></i> Remove Photo
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 5. DECLARATION & SUBMISSION -->
+                            <div class="mt-4 pt-3 border-top">
+                                <div class="form-check mb-4">
+                                    <input class="form-check-input" type="checkbox" id="declarationCheck" required>
+                                    <label class="form-check-label small text-dark" for="declarationCheck">
+                                        ഞാൻ മുകളിൽ നൽകിയിട്ടുള്ള എല്ലാ വിവരങ്ങളും സത്യസന്ധവും പൂർണ്ണവുമാണെന്ന്
+                                        സാക്ഷ്യപ്പെടുത്തുന്നു. (I hereby certify that all the information provided above
+                                        is true and accurate to the best of my knowledge.)
+                                    </label>
+                                </div>
+
+                                <div class="d-grid">
+                                    <button type="submit" id="submitBtn" class="btn btn-submit">
+                                        <span id="submitSpinner" class="spinner-border spinner-border-sm me-2"
+                                            style="display: none;" role="status"></span>
+                                        <i class="bi bi-send-check me-2"></i> Submit & Verify Bio-Data
+                                    </button>
+                                </div>
+                            </div>
+
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // College 10-Year Class System Helper
+        function getCollegeClassDetails(yearVal, courseVal = '') {
+            const course = String(courseVal || '').trim();
+            const isHifz = /hifz/i.test(course);
+            const isMuthawalOnly = /muthaw?al/i.test(course) && !/shareeath/i.test(course);
+
+            let raw = String(yearVal || '').trim().toLowerCase();
+
+            if (isHifz) {
+                let num = parseInt(raw.replace(/[^0-9]/g, '')) || 1;
+                if (num < 1) num = 1;
+                if (num > 3) num = 3;
+                return {
+                    collegeYear: num,
+                    maxYear: 3,
+                    courseName: 'Hifz',
+                    shortName: `Hifz Year ${num}`,
+                    academicLevel: `Year ${num}`,
+                    fullName: `Hifz - Year ${num}`,
+                    fullLabel: `Hifz - Year ${num} of 3`
+                };
+            }
+
+            let num = 1;
+            if (raw === '1' || raw === 'year 1') {
+                num = isMuthawalOnly ? 9 : 1;
+            } else if (raw === '2' || raw === 'year 2') {
+                num = isMuthawalOnly ? 10 : 2;
+            } else if (raw === '3' || raw === 'year 3') {
+                num = 3;
+            } else if (raw === '4' || raw === '+1' || raw === 'plus one') {
+                num = 4;
+            } else if (raw === '5' || raw === '+2' || raw === 'plus two') {
+                num = 5;
+            } else if (raw === '6' || raw === 'd1' || raw === 'degree 1') {
+                num = 6;
+            } else if (raw === '7' || raw === 'd2' || raw === 'degree 2') {
+                num = 7;
+            } else if (raw === '8' || raw === 'd3' || raw === 'mukhthasar') {
+                num = 8;
+            } else if (raw === '9' || raw.includes('muthawal 1') || raw.includes('muthaval 1')) {
+                num = 9;
+            } else if (raw === '10' || raw.includes('muthawal 2') || raw.includes('muthaval 2') || raw.includes('final')) {
+                num = 10;
+            } else {
+                let p = parseInt(raw.replace(/[^0-9]/g, ''));
+                if (!isNaN(p) && p >= 1 && p <= 10) num = p;
+                else num = 1;
+            }
+
+            const classDefs = {
+                1: { academic: 'School 8th Std', name: 'Year 1 (School 8th)', short: 'Year 1 (8th Std)' },
+                2: { academic: 'School 9th Std', name: 'Year 2 (School 9th)', short: 'Year 2 (9th Std)' },
+                3: { academic: 'School 10th / SSLC', name: 'Year 3 (SSLC / 10th)', short: 'Year 3 (SSLC)' },
+                4: { academic: 'Plus One (+1)', name: 'Year 4 (Plus One / +1)', short: 'Year 4 (+1)' },
+                5: { academic: 'Plus Two (+2)', name: 'Year 5 (Plus Two / +2)', short: 'Year 5 (+2)' },
+                6: { academic: 'Degree 1st Year (D1)', name: 'Year 6 (Degree 1st Year)', short: 'Year 6 (D1)' },
+                7: { academic: 'Degree 2nd Year (D2)', name: 'Year 7 (Degree 2nd Year)', short: 'Year 7 (D2)' },
+                8: { academic: 'Degree 3rd Year / Mukhthasar', name: 'Year 8 (Mukhthasar)', short: 'Year 8 (Mukhthasar)' },
+                9: { academic: 'Muthawal 1st Year', name: 'Year 9 (Muthawal 1st Year)', short: 'Year 9 (Muthawal 1)' },
+                10: { academic: 'Muthawal 2nd Year / Final', name: 'Year 10 (Muthawal Final)', short: 'Year 10 (Muthawal Final)' }
+            };
+
+            const def = classDefs[num] || classDefs[1];
+            return {
+                collegeYear: num,
+                maxYear: 10,
+                courseName: isMuthawalOnly ? 'Muthawal' : (course || 'Shareeath'),
+                shortName: def.short,
+                academicLevel: def.academic,
+                fullName: def.name,
+                fullLabel: `${def.name} of 10`
+            };
+        }
+
+        // DOM Elements
+        const courseSelect = document.getElementById('stdCourse');
+        const yearSelect = document.getElementById('stdYear');
+        const classExplainer = document.getElementById('classExplainer');
+        const muthawalTrackContainer = document.getElementById('stdMuthawalTrackContainer');
+        const muthawalTrackSelect = document.getElementById('stdMuthawalTrack');
+        const muthawalTrackExplainer = document.getElementById('muthawalTrackExplainer');
+
+        function updateYearOptions() {
+            const course = courseSelect.value;
+            let options = '';
+
+            if (course === 'Hifz') {
+                if (muthawalTrackContainer) muthawalTrackContainer.style.display = 'none';
+                options = `
+                    <option value="1">Hifz Year 1</option>
+                    <option value="2">Hifz Year 2</option>
+                    <option value="3">Hifz Year 3</option>
+                `;
+                classExplainer.textContent = 'Hifz Course has 3 Academic Years.';
+            } else if (course === 'Muthawal') {
+                if (muthawalTrackContainer) muthawalTrackContainer.style.display = 'block';
+                const track = muthawalTrackSelect ? muthawalTrackSelect.value : '10-Year Track';
+
+                if (track === '10-Year Track') {
+                    options = `
+                        <option value="9">Year 9 (Muthawal 1st Year - മുത്വവ്വൽ ഒന്നാം വർഷം)</option>
+                        <option value="10">Year 10 (Muthawal Final Year - മുത്വവ്വൽ ഫൈനൽ ഇയർ)</option>
+                    `;
+                    classExplainer.textContent = '10-വർഷക്കാർ: കോളേജ് 8-ാം ക്ലാസ് മുതൽ പഠിച്ച് D3 കഴിഞ്ഞവർ (Year 9 = Muthawal 1st Year, Year 10 = Muthawal Final). ഇന്റർവ്യൂ ഇല്ല.';
+                    if (muthawalTrackExplainer) {
+                        muthawalTrackExplainer.innerHTML = '<i class="bi bi-info-circle text-primary me-1"></i><strong>10 വർഷക്കാർ (Internal):</strong> അൻവരിയ്യയിൽ D3 (മുഖ്തസർ) പൂർത്തിയായവർക്ക് ഇന്റർവ്യൂ ഇല്ലാതെ നേരിട്ട് മുത്വവ്വൽ ഒന്നാം വർഷത്തിലേക്ക് (Year 9) പ്രവേശനം.';
+                    }
+                } else if (track === 'Direct 2-Year') {
+                    options = `
+                        <option value="1">Year 1 (Direct Muthawal 1st Year - മുത്വവ്വൽ 1st Year)</option>
+                        <option value="2">Year 2 (Direct Muthawal 2nd Year / Final - മുത്വവ്വൽ ഫൈനൽ)</option>
+                    `;
+                    classExplainer.textContent = 'മുത്വവ്വലിലേക്ക് മാത്രം വന്നവർ: 2 കൊല്ലം കോഴ്സ് (1st Year & Final Year). ഇന്റർവ്യൂ അടിസ്ഥാനത്തിൽ പ്രവേശനം.';
+                    if (muthawalTrackExplainer) {
+                        muthawalTrackExplainer.innerHTML = '<i class="bi bi-info-circle text-info me-1"></i><strong>മുത്വവ്വൽ 2 കൊല്ലം:</strong> പുറത്തുനിന്ന് വരുന്നവർക്ക് ഇന്റർവ്യൂ അടിസ്ഥാനത്തിൽ 2 കൊല്ലം റെഗുലർ മുത്വവ്വൽ കോഴ്സ്.';
+                    }
+                } else {
+                    // Direct 1-Year
+                    options = `
+                        <option value="1">1-Year Muthawal Course (മുത്വവ്വൽ 1 കൊല്ലം കോഴ്സ്)</option>
+                    `;
+                    classExplainer.textContent = 'മുത്വവ്വലിലേക്ക് മാത്രം വന്നവർ: 1 കൊല്ലം സ്പെഷ്യലൈസേഷൻ കോഴ്സ്. (ആവശ്യമെങ്കിൽ പിന്നീട് 2 കൊല്ലത്തിലേക്ക് മാറ്റാം).';
+                    if (muthawalTrackExplainer) {
+                        muthawalTrackExplainer.innerHTML = '<i class="bi bi-info-circle text-warning-emphasis me-1"></i><strong>മുത്വവ്വൽ 1 കൊല്ലം:</strong> 1 കൊല്ലം സ്പെഷ്യലൈസേഷൻ കോഴ്സ്. പഠന മികവ് അനുസരിച്ച് മാനേജ്‌മെന്റിന് 2 കൊല്ലത്തിലേക്ക് മാറ്റാൻ അവസരമുണ്ട്.';
+                    }
+                }
+            } else {
+                // Shareeath
+                if (muthawalTrackContainer) muthawalTrackContainer.style.display = 'none';
+                options = `
+                    <option value="1">Year 1 (School 8th Std)</option>
+                    <option value="2">Year 2 (School 9th Std)</option>
+                    <option value="3">Year 3 (School 10th / SSLC)</option>
+                    <option value="4">Year 4 (Plus One / +1)</option>
+                    <option value="5">Year 5 (Plus Two / +2)</option>
+                    <option value="6">Year 6 (Degree 1st Year / D1)</option>
+                    <option value="7">Year 7 (Degree 2nd Year / D2)</option>
+                    <option value="8">Year 8 (Mukhthasar / D3)</option>
+                    <option value="9">Year 9 (Muthawal 1st Year)</option>
+                    <option value="10">Year 10 (Muthawal Final)</option>
+                `;
+                classExplainer.textContent = 'College 1st Year = School 8th Std | Year 8 = Mukhthasar | Year 9 & 10 = Muthawal.';
+            }
+            yearSelect.innerHTML = options;
+        }
+
+        courseSelect.addEventListener('change', updateYearOptions);
+        if (muthawalTrackSelect) {
+            muthawalTrackSelect.addEventListener('change', updateYearOptions);
+        }
+
+        // District "Other" change handling (Manual District & State)
+        const districtSelect = document.getElementById('stdDistrict');
+        const otherLocationContainer = document.getElementById('stdOtherLocationContainer');
+        const otherDistrictInput = document.getElementById('stdOtherDistrict');
+        const stateInput = document.getElementById('stdState');
+
+        function updateOtherLocationVisibility() {
+            if (districtSelect.value === 'Other') {
+                otherLocationContainer.style.display = 'block';
+                otherDistrictInput.required = true;
+                stateInput.required = true;
+                otherDistrictInput.focus();
+            } else {
+                otherLocationContainer.style.display = 'none';
+                otherDistrictInput.required = false;
+                stateInput.required = false;
+            }
+        }
+
+        if (districtSelect) {
+            districtSelect.addEventListener('change', updateOtherLocationVisibility);
+        }
+
+        // Photo Upload Handling
+        const photoDropArea = document.getElementById('photoDropArea');
+        const photoFileInput = document.getElementById('photoFileInput');
+        const photoPreviewImg = document.getElementById('photoPreviewImg');
+        const photoPlaceholder = document.getElementById('photoPlaceholder');
+        const photoBase64 = document.getElementById('photoBase64');
+        const photoActionBtns = document.getElementById('photoActionBtns');
+        const removePhotoBtn = document.getElementById('removePhotoBtn');
+
+        photoDropArea.addEventListener('click', (e) => {
+            if (e.target !== removePhotoBtn && !removePhotoBtn.contains(e.target)) {
+                photoFileInput.click();
+            }
+        });
+
+        photoFileInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) handlePhotoFile(file);
+        });
+
+        function handlePhotoFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please upload an image file (JPEG, PNG, WEBP).');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                // Resize image to keep payload lightweight
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 600;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > height) {
+                        if (width > maxDim) {
+                            height *= maxDim / width;
+                            width = maxDim;
+                        }
+                    } else {
+                        if (height > maxDim) {
+                            width *= maxDim / height;
+                            height = maxDim;
+                        }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+                    setPhotoPreview(resizedDataUrl);
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function setPhotoPreview(dataUrl) {
+            if (!dataUrl) {
+                photoPreviewImg.style.display = 'none';
+                photoPreviewImg.src = '#';
+                photoPlaceholder.style.display = 'block';
+                photoActionBtns.style.display = 'none';
+                photoBase64.value = '';
+                return;
+            }
+            photoPreviewImg.src = dataUrl;
+            photoPreviewImg.style.display = 'block';
+            photoPlaceholder.style.display = 'none';
+            photoActionBtns.style.display = 'block';
+            photoBase64.value = dataUrl;
+        }
+
+        removePhotoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setPhotoPreview('');
+            photoFileInput.value = '';
+        });
+
+        // Auto-Generated 8-Digit Enrollment Number Preview
+        const joinedYearInput = document.getElementById('stdJoinedYear');
+        const rollNoInput = document.getElementById('stdRollNo');
+        const enrollPreviewBadge = document.getElementById('enrollPreviewBadge');
+
+        function updateGeneratedEnrollPreview() {
+            if (!enrollPreviewBadge) return;
+            let prefix = (joinedYearInput && joinedYearInput.value.trim()) ? joinedYearInput.value.trim() : (window._serverEnrollPrefix || '2026');
+            if (prefix.length < 4) prefix = prefix.padStart(4, '20');
+
+            let roll = (rollNoInput && parseInt(rollNoInput.value, 10)) ? parseInt(rollNoInput.value, 10) : 1;
+            if (roll < 1) roll = 1;
+
+            const padLen = Math.max(1, 8 - prefix.length);
+            const generated = `${prefix}${String(roll).padStart(padLen, '0')}`;
+            enrollPreviewBadge.textContent = generated;
+        }
+
+        if (joinedYearInput) {
+            joinedYearInput.addEventListener('input', updateGeneratedEnrollPreview);
+            joinedYearInput.addEventListener('change', updateGeneratedEnrollPreview);
+        }
+        if (rollNoInput) {
+            rollNoInput.addEventListener('input', updateGeneratedEnrollPreview);
+            rollNoInput.addEventListener('change', updateGeneratedEnrollPreview);
+        }
+
+        // Global API URL helper (routes to server port 3000 if running from Live Server or file://)
+        const getApiUrl = (endpoint) => {
+            if (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '3000' && window.location.port !== '80' && window.location.port !== '443')) {
+                return `http://localhost:3000${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+            }
+            return endpoint;
+        };
+
+        // Fetch current enrollment prefix from server settings
+        fetch(getApiUrl('/api/settings'))
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.settings) {
+                    window._serverEnrollPrefix = data.settings.enrollPrefix || '2026';
+                    if (joinedYearInput && (!joinedYearInput.value || joinedYearInput.value === '2026')) {
+                        joinedYearInput.value = window._serverEnrollPrefix;
+                    }
+                    updateGeneratedEnrollPreview();
+                }
+            })
+            .catch(() => {
+                updateGeneratedEnrollPreview();
+            });
+
+        // Success Screen Renderer
+        function renderSuccessScreen(data, enrollNo) {
+            const classInfo = getCollegeClassDetails(data.CurrentYear, data.Course);
+            document.getElementById('successName').textContent = data.Name;
+            document.getElementById('successEnroll').textContent = enrollNo || 'Assigned';
+            document.getElementById('successClass').textContent = `${data.Course} - ${classInfo.fullName}`;
+            document.getElementById('successContact').textContent = data.Contact;
+            document.getElementById('successBlood').textContent = data.BloodGroup || 'N/A';
+            document.getElementById('successGuardian').textContent = data.FatherName;
+            const locationText = `${data.Place}, ${data.District}${data.State && data.State !== 'Kerala' ? ` (${data.State})` : ''}`;
+            document.getElementById('successPlace').textContent = locationText;
+
+            if (data.Photo) {
+                document.getElementById('successPhoto').src = data.Photo;
+            }
+
+            document.getElementById('formContainer').style.display = 'none';
+            document.getElementById('successCard').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Form Submit
+        const form = document.getElementById('studentCollectionForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitSpinner = document.getElementById('submitSpinner');
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            // Clear any previous alerts
+            if (!form.checkValidity()) {
+                form.classList.add('was-validated');
+                const firstInvalid = form.querySelector(':invalid');
+                if (firstInvalid) {
+                    firstInvalid.focus();
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const container = firstInvalid.closest('.col-md-6, .col-md-4, .col-md-5, .col-12, .mb-3, .form-check');
+                    const labelText = container?.querySelector('.form-label, .form-check-label')?.innerText?.replace('*', '').trim() || firstInvalid.placeholder || 'Required field';
+                    alert(`ദയവായി താഴെ പറയുന്ന ഫീൽഡ് പൂർത്തിയാക്കുക:\n"${labelText}"\n\nPlease complete this required field.`);
+                }
+                return;
+            }
+
+            // Clean & validate phone number (at least 10 digits)
+            const rawContact = document.getElementById('stdContact').value.trim();
+            const cleanContact = rawContact.replace(/[^0-9]/g, '');
+            if (cleanContact.length < 10) {
+                const contactInput = document.getElementById('stdContact');
+                contactInput.focus();
+                contactInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                alert('ദയവായി സാധുവായ 10 അക്ക മൊബൈൽ നമ്പർ നൽകുക.\n\nPlease enter a valid 10-digit mobile number.');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitSpinner.style.display = 'inline-block';
+
+            const isOtherDistrict = document.getElementById('stdDistrict').value === 'Other';
+            const manualDistrict = document.getElementById('stdOtherDistrict')?.value.trim();
+            const manualState = document.getElementById('stdState')?.value.trim();
+
+            const finalDistrict = isOtherDistrict ? (manualDistrict || 'Other') : document.getElementById('stdDistrict').value;
+            const finalState = isOtherDistrict ? (manualState || '') : 'Kerala';
+
+            const photoVal = (photoBase64 && photoBase64.value) ? photoBase64.value : '';
+
+            const payload = {
+                Name: document.getElementById('stdName').value.trim().toUpperCase(),
+                NameMl: document.getElementById('stdNameMl').value.trim(),
+                DOB: document.getElementById('stdDob').value,
+                BloodGroup: document.getElementById('stdBlood').value,
+                Aadhaar: document.getElementById('stdAadhaar').value.trim(),
+                Gender: 'Male',
+                Course: document.getElementById('stdCourse').value,
+                MuthawalTrack: (document.getElementById('stdCourse').value === 'Muthawal' ? (document.getElementById('stdMuthawalTrack')?.value || '10-Year Track') : ''),
+                CurrentYear: parseInt(document.getElementById('stdYear').value) || 1,
+                JoinedYear: (document.getElementById('stdJoinedYear').value.trim() || '2026'),
+                RollNo: parseInt(document.getElementById('stdRollNo').value, 10) || 1,
+                ResidenceStatus: document.getElementById('stdResidence').value,
+                FatherName: document.getElementById('stdFather').value.trim().toUpperCase(),
+                Contact: cleanContact,
+                MotherName: document.getElementById('stdMother').value.trim().toUpperCase(),
+                AltContact: document.getElementById('stdAltContact').value.trim(),
+                Address: document.getElementById('stdAddress').value.trim(),
+                Place: document.getElementById('stdPlace').value.trim(),
+                District: finalDistrict,
+                State: finalState,
+                Pincode: document.getElementById('stdPincode').value.trim(),
+                Photo: photoVal,
+                photo: photoVal
+            };
+
+            // Attempt online submission first
+            try {
+                const res = await fetch(getApiUrl('/api/student-collection/submit'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    const result = await res.json();
+                    if (result.success) {
+                        // Store submission locally as well for admin instant sync
+                        try {
+                            const subRecord = {
+                                id: result.submissionId || ('SUB-' + Date.now()),
+                                submittedAt: new Date().toISOString(),
+                                status: 'Pending',
+                                ...payload,
+                                EnrollNo: result.enrollNo
+                            };
+                            let localSubs = JSON.parse(localStorage.getItem('anwariyya_student_collection_submissions')) || [];
+                            if (!localSubs.some(s => s.id === subRecord.id)) {
+                                localSubs.unshift(subRecord);
+                                localStorage.setItem('anwariyya_student_collection_submissions', JSON.stringify(localSubs));
+                            }
+                            // Broadcast notification to Admin Dashboard
+                            const notifyPayload = {
+                                type: 'NEW_STUDENT_COLLECTION',
+                                id: subRecord.id,
+                                name: payload.Name,
+                                course: payload.Course,
+                                enrollNo: result.enrollNo,
+                                timestamp: Date.now()
+                            };
+                            localStorage.setItem('anwariyya_new_submission_alert', JSON.stringify(notifyPayload));
+                            if (typeof BroadcastChannel !== 'undefined') {
+                                const bc = new BroadcastChannel('anwariyya_notifications');
+                                bc.postMessage(notifyPayload);
+                                setTimeout(() => { try { bc.close(); } catch (e) { } }, 500);
+                            }
+                        } catch (e) { }
+
+                        renderSuccessScreen(payload, result.enrollNo);
+                        return;
+                    } else {
+                        alert(result.message || 'Error saving student bio-data.');
+                        return;
+                    }
+                }
+            } catch (netErr) {
+                console.warn('Network submission failed or server offline, using local offline storage:', netErr);
+            }
+
+            // Offline Fallback Execution (never reject submission when server is offline)
+            const padLen = Math.max(1, 8 - payload.JoinedYear.length);
+            const fallbackEnroll = `${payload.JoinedYear}${String(payload.RollNo).padStart(padLen, '0')}`;
+            const fallbackRecord = {
+                id: 'SUB-' + Date.now(),
+                submittedAt: new Date().toISOString(),
+                status: 'Pending',
+                ...payload,
+                EnrollNo: fallbackEnroll
+            };
+
+            try {
+                let localSubs = JSON.parse(localStorage.getItem('anwariyya_student_collection_submissions')) || [];
+                localSubs.unshift(fallbackRecord);
+                localStorage.setItem('anwariyya_student_collection_submissions', JSON.stringify(localSubs));
+
+                // Broadcast notification to Admin Dashboard
+                const notifyPayload = {
+                    type: 'NEW_STUDENT_COLLECTION',
+                    id: fallbackRecord.id,
+                    name: payload.Name,
+                    course: payload.Course,
+                    enrollNo: fallbackEnroll,
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('anwariyya_new_submission_alert', JSON.stringify(notifyPayload));
+                if (typeof BroadcastChannel !== 'undefined') {
+                    const bc = new BroadcastChannel('anwariyya_notifications');
+                    bc.postMessage(notifyPayload);
+                    setTimeout(() => { try { bc.close(); } catch (e) { } }, 500);
+                }
+            } catch (e) {
+                console.error('Error saving local fallback submission:', e);
+            }
+
+            renderSuccessScreen(payload, fallbackEnroll);
+        });
+    </script>
+</body>
+
+</html>

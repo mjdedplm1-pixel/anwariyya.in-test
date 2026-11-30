@@ -1,0 +1,694 @@
+.logo_name {
+    width: 50%;
+    height: 80px;
+    overflow: hidden;
+    float: left;
+
+
+}
+
+body {
+    margin: 0;
+    padding-top: 5rem;
+    /* Adjust this value based on your navbar's height */
+    background-color: #f2f2f2;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* Ensure image.png is always 50% border-radius (perfectly circular) across all views and screen sizes */
+img[src*="image.png"],
+img.logo,
+img.doc-logo-img,
+img.watermark-logo,
+.lo img,
+.logo-box img {
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    aspect-ratio: 1 / 1 !important;
+    object-fit: cover !important;
+    -webkit-border-radius: 50% !important;
+    -moz-border-radius: 50% !important;
+}
+
+.lo,
+.logo-box,
+.doc-logo-area {
+    /* border-radius: 50% !important;
+    overflow: hidden !important; */
+}
+
+.logo {
+    width: 4rem;
+    height: 4rem;
+    float: left;
+    border-radius: 50% !important;
+    aspect-ratio: 1 / 1 !important;
+    object-fit: cover !important;
+    overflow: hidden !important;
+    margin-right: 20px;
+}
+
+.banner {
+    height: 75vh;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+.banner_img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Dark green overlay to make text readable */
+.banner::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(16, 83, 33, 0.65);
+    pointer-events: none;
+}
+
+.buttons {
+    position: absolute;
+    z-index: 100;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.buttons img {
+    width: 10rem;
+    height: 10rem;
+    border-radius: 50%;
+    margin-right: 20px;
+    color: aliceblue;
+}
+
+.buttons h1,
+h4 {
+    color: aliceblue;
+}
+
+.buttons h4 {
+    color: aliceblue;
+}
+
+.box {
+    margin: 20px;
+    padding: 20px;
+    background-color: #f2f2f2;
+    border-radius: 10px;
+    height: auto;
+    width: 400px;
+    margin-left: 30%;
+    overflow: hidden;
+}
+
+.text {
+    margin: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    width: 100%;
+}
+
+.box button {
+    margin-left: 40%;
+    margin-top: 10px;
+}
+
+footer {
+    background-color: #333;
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+    bottom: 0;
+    width: 100%;
+}
+
+.footer_img {
+    width: 4rem;
+    height: 4rem;
+    float: left;
+    border-radius: 50%;
+    margin-right: 20px;
+
+}
+
+/* Custom Table Headings Background Color */
+.table thead th,
+table th {
+    background-color: #105321 !important;
+    color: #ffffff !important;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    padding: 16px 12px !important;
+    border-bottom: 2px solid #0b3b17 !important;
+}
+
+.table tbody td {
+    padding: 16px 12px;
+}
+
+.table-hover tbody tr:hover,
+.table-hover tbody tr:hover td {
+    background-color: rgba(16, 83, 33, 0.04) !important;
+}
+
+/* ==========================================================================
+   Admission Portal Modern Design System
+   ========================================================================== */
+:root {
+    --adm-primary: #105321;
+    --adm-primary-dark: #0b3b17;
+    --adm-primary-light: #1b7a36;
+    --adm-accent: #25d366;
+    --adm-bg-soft: #f4f7f4;
+    --adm-border-soft: #e2e8e2;
+}
+
+.admission-hero {
+    background: linear-gradient(135deg, #07280e 0%, #105321 55%, #1b7a36 100%);
+    position: relative;
+    overflow: hidden;
+    color: #ffffff;
+    border-radius: 0 0 28px 28px;
+    box-shadow: 0 12px 30px rgba(11, 59, 23, 0.25);
+}
+
+.admission-hero::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.admission-hero .hero-badge {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    padding: 6px 16px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.admission-nav-pills {
+    background: rgba(0, 0, 0, 0.18);
+    padding: 5px;
+    border-radius: 50px;
+    display: inline-flex;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.admission-nav-pills .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 50px;
+    padding: 8px 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+}
+
+.admission-nav-pills .nav-link.active {
+    background: #ffffff;
+    color: var(--adm-primary-dark);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Multi-Step Progress Tracker */
+.admission-stepper-container {
+    margin-top: -30px;
+    position: relative;
+    z-index: 10;
+}
+
+.admission-stepper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    padding: 0 10px;
+}
+
+.admission-stepper::before {
+    content: "";
+    position: absolute;
+    top: 22px;
+    left: 10%;
+    right: 10%;
+    height: 3px;
+    background: #e0e0e0;
+    z-index: 1;
+}
+
+.admission-stepper-progress {
+    position: absolute;
+    top: 22px;
+    left: 10%;
+    height: 3px;
+    background: linear-gradient(90deg, #105321, #198754);
+    z-index: 1;
+    transition: width 0.4s ease-in-out;
+    width: 0%;
+}
+
+.step-item {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    background: transparent;
+    cursor: pointer;
+    border: none;
+    padding: 0;
+}
+
+.step-circle {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid #e0e0e0;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin: 0 auto 8px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.step-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #6c757d;
+    transition: color 0.3s ease;
+}
+
+.step-item.active .step-circle {
+    border-color: var(--adm-primary);
+    background: var(--adm-primary);
+    color: #ffffff;
+    box-shadow: 0 0 0 5px rgba(16, 83, 33, 0.18), 0 6px 15px rgba(16, 83, 33, 0.3);
+    transform: scale(1.1);
+}
+
+.step-item.active .step-title {
+    color: var(--adm-primary);
+    font-weight: 700;
+}
+
+.step-item.completed .step-circle {
+    border-color: #198754;
+    background: #198754;
+    color: #ffffff;
+}
+
+.step-item.completed .step-title {
+    color: #198754;
+}
+
+/* Card & Form Enhancements */
+.admission-card {
+    background: #ffffff;
+    border-radius: 24px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+}
+
+.form-step-pane {
+    display: none;
+    animation: fadeInStep 0.4s ease-in-out forwards;
+}
+
+.form-step-pane.active {
+    display: block;
+}
+
+@keyframes fadeInStep {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.form-section-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--adm-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--adm-bg-soft);
+    margin-bottom: 24px;
+}
+
+.form-section-title i {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(16, 83, 33, 0.08);
+    color: var(--adm-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.adm-input-group {
+    position: relative;
+}
+
+.adm-input-group .input-group-text {
+    background-color: #f8faf8;
+    border-color: #dbe4db;
+    color: var(--adm-primary);
+    font-size: 1.1rem;
+    border-top-left-radius: 12px;
+    border-bottom-left-radius: 12px;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+.adm-input-group .form-control,
+.adm-input-group .form-select {
+    border-color: #dbe4db;
+    border-top-right-radius: 12px;
+    border-bottom-right-radius: 12px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    transition: all 0.25s ease;
+}
+
+.adm-input-group .form-control:focus,
+.adm-input-group .form-select:focus {
+    border-color: var(--adm-primary);
+    box-shadow: 0 0 0 4px rgba(16, 83, 33, 0.12);
+}
+
+/* Photo Dropzone Container */
+.photo-upload-zone {
+    border: 2px dashed #b2d4b8;
+    background: #f9fbf9;
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+}
+
+.photo-upload-zone:hover,
+.photo-upload-zone.dragover {
+    border-color: var(--adm-primary);
+    background: #eef7ef;
+}
+
+.photo-preview-box {
+    width: 130px;
+    height: 150px;
+    border-radius: 12px;
+    border: 2px solid var(--adm-primary);
+    object-fit: cover;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    display: none;
+    margin: 0 auto 12px;
+}
+
+/* Action Buttons */
+.btn-emerald {
+    background: linear-gradient(135deg, #105321 0%, #198754 100%);
+    color: #ffffff;
+    border: none;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    border-radius: 50px;
+    padding: 12px 32px;
+    box-shadow: 0 6px 18px rgba(16, 83, 33, 0.25);
+    transition: all 0.3s ease;
+}
+
+.btn-emerald:hover {
+    background: linear-gradient(135deg, #0b3b17 0%, #146c43 100%);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(16, 83, 33, 0.35);
+}
+
+.btn-outline-emerald {
+    color: var(--adm-primary);
+    border: 2px solid var(--adm-primary);
+    background: transparent;
+    font-weight: 600;
+    border-radius: 50px;
+    padding: 10px 28px;
+    transition: all 0.3s ease;
+}
+
+.btn-outline-emerald:hover {
+    background: var(--adm-primary);
+    color: #ffffff;
+}
+
+@media (max-width: 768px) {
+    .step-title {
+        font-size: 0.72rem;
+    }
+
+    .step-circle {
+        width: 38px;
+        height: 38px;
+        font-size: 0.95rem;
+    }
+
+    .admission-stepper::before,
+    .admission-stepper-progress {
+        top: 18px;
+    }
+}
+
+/* ==========================================================================
+   Loading Animation (Uiverse.io by alexruix)
+   ========================================================================== */
+.page-loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(16, 30, 20, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 999999;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+    opacity: 1;
+    visibility: visible;
+}
+
+.page-loader-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.loader {
+    width: 80px;
+    height: 50px;
+    position: relative;
+}
+
+.loader-text {
+    position: absolute;
+    top: 0;
+    padding: 0;
+    margin: 0;
+    color: #C8B6FF;
+    animation: text_713 3.5s ease both infinite;
+    font-size: .8rem;
+    letter-spacing: 1px;
+}
+
+.load {
+    background-color: #9A79FF;
+    border-radius: 50px;
+    display: block;
+    height: 16px;
+    width: 16px;
+    bottom: 0;
+    position: absolute;
+    transform: translateX(64px);
+    animation: loading_713 3.5s ease both infinite;
+}
+
+.load::before {
+    position: absolute;
+    content: "";
+    width: 100%;
+    height: 100%;
+    background-color: #D1C2FF;
+    border-radius: inherit;
+    animation: loading2_713 3.5s ease both infinite;
+}
+
+@keyframes text_713 {
+    0% {
+        letter-spacing: 1px;
+        transform: translateX(0px);
+    }
+
+    40% {
+        letter-spacing: 2px;
+        transform: translateX(26px);
+    }
+
+    80% {
+        letter-spacing: 1px;
+        transform: translateX(32px);
+    }
+
+    90% {
+        letter-spacing: 2px;
+        transform: translateX(0px);
+    }
+
+    100% {
+        letter-spacing: 1px;
+        transform: translateX(0px);
+    }
+}
+
+@keyframes loading_713 {
+    0% {
+        width: 16px;
+        transform: translateX(0px);
+    }
+
+    40% {
+        width: 100%;
+        transform: translateX(0px);
+    }
+
+    80% {
+        width: 16px;
+        transform: translateX(64px);
+    }
+
+    90% {
+        width: 100%;
+        transform: translateX(0px);
+    }
+
+    100% {
+        width: 16px;
+        transform: translateX(0px);
+    }
+}
+
+@keyframes loading2_713 {
+    0% {
+        transform: translateX(0px);
+        width: 16px;
+    }
+
+    40% {
+        transform: translateX(0%);
+        width: 80%;
+    }
+
+    80% {
+        width: 100%;
+        transform: translateX(0px);
+    }
+
+    90% {
+        width: 80%;
+        transform: translateX(15px);
+    }
+
+    100% {
+        transform: translateX(0px);
+        width: 16px;
+    }
+}
+
+/* --- Security Lock & Authentication Styles (Pattern, PIN, Password) --- */
+.student-pin-key,
+.admin-pin-key {
+    height: 44px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.student-pin-key:active,
+.admin-pin-key:active {
+    transform: scale(0.94);
+    background-color: #cbd5e1 !important;
+}
+
+.toggle-pass-visibility {
+    border-color: #dee2e6;
+}
+
+canvas#studentPatternCanvas,
+
+canvas#adminPatternCanvas,
+canvas#adminSettingPatternCanvas {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+/* Strict print rules for circular image.png */
+@media print {
+
+    img[src*="image.png"],
+    img.logo,
+    img.doc-logo-img,
+    img.watermark-logo,
+    .lo img,
+    .logo-box img {
+        border-radius: 50% !important;
+        -webkit-border-radius: 50% !important;
+        aspect-ratio: 1 / 1 !important;
+        object-fit: cover !important;
+        overflow: hidden !important;
+    }
+}
