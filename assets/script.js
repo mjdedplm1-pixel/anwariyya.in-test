@@ -2445,7 +2445,7 @@ const initApp = function () {
                 resultMessage.innerHTML = 'Result found successfully!';
 
                 // --- New Result Display Logic ---
-                const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects'];
+                const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
                 const personalDetails = {};
                 const subjectMarks = {};
 
@@ -2543,7 +2543,7 @@ const initApp = function () {
                     const yearText = yearInput ? ` - Year ${yearInput}` : '';
                     resultMessage.innerHTML = `Found ${classResults.length} records for Class/Course: <strong>${searchInput.toUpperCase()}${yearText}</strong>`;
                     // Hide all metadata so only Name, Enroll No, and Subjects/Marks are shown
-                    const hiddenFields = ['password', 'pin', 'appid', 'photo', 'course', 'class', 'currentyear', 'contact', 'email', 'status', 'address', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects'];
+                    const hiddenFields = ['password', 'pin', 'appid', 'photo', 'course', 'class', 'currentyear', 'contact', 'email', 'status', 'address', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
                     const headers = Object.keys(classResults[0]).filter(k => !hiddenFields.includes(k.trim().toLowerCase()));
                     const theadHTML = `<thead class="table-dark"><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
 
@@ -2589,7 +2589,7 @@ const initApp = function () {
             };
             const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const bgText = 'ANWARIYYA ARABIC COLLEGE • OFFICIAL EXAMINATION RESULT SHEET • '.repeat(120);
-            const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects'];
+            const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
 
             const resObj = opts.result || {};
             const isResEdited = Boolean(resObj.isEdited || resObj.edited);
@@ -2976,14 +2976,16 @@ const initApp = function () {
         // 2. Default fallback data (Used if the internet is down or the URL above is invalid)
         const defaultFooterData = {
             collegeName: 'Anwariyya Arabic College',
-            location: 'Pottachira, Nellaya, Palakkad, Kerala',
-            phone: '',
-            email: 'info@anwariyya.in',
+            location: 'MUEENABAD, BEEVIPADI, NELLAYA (P.O), PALAKKAD (DIST), KERALA - PIN : 679 335',
+            phone: '0466 - 2288 178, 9961 388 178',
+            email: 'anwariyya300@gmail.com',
+            website: 'www.anwariyya.in',
             copyright: 'All Rights Reserved.',
             logo: 'assets/images/image.png'
         };
 
         const renderFooter = (data) => {
+            if (footerElement.querySelector('.row')) return; // Preserve structured multi-column footer in index.html
             footerElement.innerHTML = `
                 <div class="container d-flex flex-column align-items-center">
                     ${data.logo ? `<img src="${data.logo}" class="footer_img mb-3" alt="College Logo" style="width: 60px; height: 60px; border-radius: 50%;">` : ''}
@@ -2992,6 +2994,7 @@ const initApp = function () {
                     <p class="mb-2">
                         ${data.phone ? `<i class="bi bi-telephone-fill text-info me-1"></i> ${data.phone} &nbsp;|&nbsp; ` : ''}
                         <i class="bi bi-envelope-fill text-danger me-1"></i> ${data.email}
+                        ${data.website ? ` &nbsp;|&nbsp; <i class="bi bi-globe text-success me-1"></i> ${data.website}` : ''}
                     </p>
                     <div class="w-100 border-top border-secondary my-3 opacity-50"></div>
                     <p class="mb-0 small text-light opacity-75">&copy; ${new Date().getFullYear()} ${data.collegeName}. ${data.copyright}</p>

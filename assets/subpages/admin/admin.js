@@ -4759,7 +4759,7 @@ const initAdminDashboard = () => {
             document.getElementById('editResultStudentInfo').innerText = `Enroll No: ${enroll} | Course: ${studentDetails?.Course || studentResult?.Course || '-'}`;
 
             if (studentResult) {
-                const excludedKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects'];
+                const excludedKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
                 let fieldHtml = '';
                 for (const key in studentResult) {
                     if (!excludedKeys.includes(key.trim().toLowerCase())) {
@@ -6113,7 +6113,7 @@ const initAdminDashboard = () => {
                                 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank',
                                 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status',
                                 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno',
-                                'isedited', 'edited', 'editedat', 'editedsubjects'
+                                'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'
                             ];
                             const isResEdited = Boolean(studentResult.isEdited || studentResult.edited);
                             const editedSubs = Array.isArray(studentResult.editedSubjects) ? studentResult.editedSubjects : [];
@@ -7195,10 +7195,10 @@ const initAdminDashboard = () => {
                 if (student && typeof student === 'object') {
                     Object.keys(student).forEach(key => {
                         const lk = key.toLowerCase();
-                        if (!['password', 'pin', '_id', 'id', 'isedited', 'edited', 'editedat', 'editedsubjects'].includes(lk)) {
-                            allKeys.add(key);
-                        }
-                    });
+                            if (!['password', 'pin', '_id', 'id', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lk)) {
+                                allKeys.add(key);
+                            }
+                        });
                 }
             });
 
