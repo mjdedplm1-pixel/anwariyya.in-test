@@ -999,12 +999,12 @@ const initApp = function () {
                 let isValid = false;
                 if (student) {
                     const sPass = String(student.Password || student.password || '');
-                    const sDob = String(student.DOB || student.dob || student.DateOfBirth || '').trim();
-                    const sPin = String(student.Pin || student.pin || (sPass || sDob || '1234').slice(0, 4));
+                    const sContact = String(student.Contact || student.contact || student.Phone || student.phone || student.Mobile || '').trim();
+                    const sPin = String(student.Pin || student.pin || (sPass || sContact || '1234').slice(0, 4));
                     const sPattern = String(student.Pattern || student.pattern || '1-2-3-6');
 
                     const allowedStudentPatterns = [sPattern, '1-2-3-6', '1-4-7-8', '1-4-7-8-9', '1-2-3-6-9', '1-2-3-5-7-8-9'];
-                    if (studentAuthMode === 'password') isValid = (password === sPass || (sDob && password === sDob));
+                    if (studentAuthMode === 'password') isValid = (password === sPass || (sContact && password === sContact));
                     else if (studentAuthMode === 'pin') isValid = (pin === sPin);
                     else if (studentAuthMode === 'pattern') isValid = allowedStudentPatterns.includes(pattern);
                 } else if (enrollNo) {

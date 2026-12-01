@@ -4691,7 +4691,7 @@ const initAdminDashboard = () => {
 
                 document.getElementById('modalStudentYear').value = getStudentProp(student, ['CurrentYear', 'year']) || 1;
                 document.getElementById('modalStudentStatus').value = getStudentProp(student, ['Status']) || 'Active';
-                document.getElementById('modalStudentPassword').value = getStudentProp(student, ['Password', 'password']) || getStudentProp(student, ['DOB', 'dob', 'Date of Birth']) || '123456';
+                document.getElementById('modalStudentPassword').value = getStudentProp(student, ['Password', 'password']) || getStudentProp(student, ['Contact', 'Phone', 'Mobile']) || '123456';
 
                 // Personal & Contact
                 document.getElementById('modalStudentHouseName').value = getStudentProp(student, ['houseName']) || '';
@@ -7619,7 +7619,7 @@ const initAdminDashboard = () => {
                         if (defaultCourse && !newStudent.Course) newStudent.Course = defaultCourse;
                         if (defaultYear && !newStudent.CurrentYear) newStudent.CurrentYear = parseInt(defaultYear);
                         if (!newStudent.Status) newStudent.Status = 'Active';
-                        if (!newStudent.Password) newStudent.Password = newStudent.DOB || newStudent.dob || '123456';
+                        if (!newStudent.Password) newStudent.Password = newStudent.Contact || newStudent.contact || newStudent.Phone || newStudent.Mobile || '123456';
 
                         if (uploadMode === 'overwrite') {
                             newStudent.EnrollNo = enrollNo;

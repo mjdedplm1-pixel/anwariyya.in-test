@@ -138,6 +138,24 @@ function verifyPassword(inputPassword, storedHashOrPlain) {
   return inputPassword === storedHashOrPlain;
 }
 
+function verifyStudentContactPassword(inputPassword, student) {
+  if (!inputPassword || !student) return false;
+  const decrypted = decryptStudentSensitiveFields(student);
+  const rawContact = String(
+    decrypted.Contact || decrypted.contact || decrypted.Phone || decrypted.phone ||
+    decrypted.Mobile || decrypted.mobile || decrypted.GuardianPhone || decrypted.guardianPhone || decrypted.admPhone || ''
+  ).trim();
+  if (!rawContact) return false;
+  const input = String(inputPassword).trim();
+  if (input === rawContact) return true;
+  const cleanContact = rawContact.replace(/\D/g, '');
+  const cleanInput = input.replace(/\D/g, '');
+  if (cleanContact && cleanInput && (cleanInput === cleanContact || (cleanContact.length >= 10 && cleanInput.slice(-10) === cleanContact.slice(-10)))) {
+    return true;
+  }
+  return false;
+}
+
 function verifyStudentDobPassword(inputPassword, student) {
   if (!inputPassword || !student) return false;
   const decrypted = decryptStudentSensitiveFields(student);
@@ -176,42 +194,42 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
   : ['https://anwariyya.in', 'https://www.anwariyya.in', 'http://localhost:3000', 'http://127.0.0.1:3000'];
 
 app.use(cors((req, callback) => {
-    const origin = req.headers.origin;
-    const host = req.headers['x-forwarded-host'] || req.headers.host || '';
-    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
-    const sameOriginHttps = host ? `https://${host}` : '';
-    const sameOriginHttp = host ? `http://${host}` : '';
+  const origin = req.headers.origin;
+  const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const sameOriginHttps = host ? `https://${host}` : '';
+  const sameOriginHttp = host ? `http://${host}` : '';
 
-    const isAllowed = !origin
-      || origin === sameOriginHttps
-      || origin === sameOriginHttp
-      || allowedOrigins.includes(origin)
-      || allowedOrigins.includes('*')
-      || /^https:\/\/[a-z0-9-]+\.(onrender\.com|vercel\.app)$/i.test(origin)
-      || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  const isAllowed = !origin
+    || origin === sameOriginHttps
+    || origin === sameOriginHttp
+    || allowedOrigins.includes(origin)
+    || allowedOrigins.includes('*')
+    || /^https:\/\/[a-z0-9-]+\.(onrender\.com|vercel\.app)$/i.test(origin)
+    || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
 
-    if (isAllowed) {
-      callback(null, { origin: true, credentials: true });
-    } else {
-      callback(new Error('CORS policy: Not allowed by Access-Control-Allow-Origin'));
-    }
-  }));
-
-  app.use(cookieParser());
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
-
-  // Recursive Input Sanitizer (Strip HTML/script tags from user inputs)
-  function sanitizeInput(obj) {
-    if(!obj || typeof obj !== 'object') return obj;
-for (const key of Object.keys(obj)) {
-  if (typeof obj[key] === 'string') {
-    obj[key] = obj[key].replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '').trim();
-  } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-    sanitizeInput(obj[key]);
+  if (isAllowed) {
+    callback(null, { origin: true, credentials: true });
+  } else {
+    callback(new Error('CORS policy: Not allowed by Access-Control-Allow-Origin'));
   }
-}
-return obj;
+}));
+
+app.use(cookieParser());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Recursive Input Sanitizer (Strip HTML/script tags from user inputs)
+function sanitizeInput(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  for (const key of Object.keys(obj)) {
+    if (typeof obj[key] === 'string') {
+      obj[key] = obj[key].replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '').trim();
+    } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+      sanitizeInput(obj[key]);
+    }
+  }
+  return obj;
 }
 
 app.use((req, res, next) => {
@@ -988,7 +1006,7 @@ app.post('/api/login', (req, res) => {
     const validStudentPatterns = [studentPattern.trim(), '1-2-3-6', '1-4-7-8', '1-2-3-6-9'];
     isValid = validStudentPatterns.includes(p);
   } else {
-    isValid = verifyPassword(password, studentPass) || verifyStudentDobPassword(password, student);
+    isValid = verifyPassword(password, studentPass) || verifyStudentContactPassword(password, student);
   }
 
   if (isValid) {
@@ -1287,44 +1305,44 @@ app.post('/api/results', (req, res) => {
 
   if (password !== undefined && studentRecord) {
     const storedPass = studentRecord.Password || studentRecord.password || '123456';
-    if (!verifyPassword(String(password), storedPass) && !verifyStudentDobPassword(String(password), studentRecord)) {
-      return res.status(401).json({ success: false, message: 'Incorrect password.' });
+      if (!verifyPassword(String(password), storedPass) && !verifyStudentContactPassword(String(password), studentRecord)) {
+        return res.status(401).json({ success: false, message: 'Incorrect password.' });
+      }
     }
-  }
 
-  const matchedResults = allResults.filter(r => {
-    const rReg = String(r.RollNo || r.RegNo || r.EnrollNo || r['Enroll No'] || r['Enroll No.'] || r.enrollNo || r['Enrollment Number'] || '').trim().toLowerCase();
-    const matchReg = rReg ? (rReg === cleanReg) : Object.values(r).some(val => String(val).trim().toLowerCase() === cleanReg);
-    const matchCourse = course ? String(r.Course || r.course || '').toLowerCase() === String(course).toLowerCase() : true;
-    const matchYear = year ? String(r.Year || r.CurrentYear || r.Class || '').toLowerCase() === String(year).toLowerCase() : true;
-    return matchReg && matchCourse && matchYear;
-  });
+    const matchedResults = allResults.filter(r => {
+      const rReg = String(r.RollNo || r.RegNo || r.EnrollNo || r['Enroll No'] || r['Enroll No.'] || r.enrollNo || r['Enrollment Number'] || '').trim().toLowerCase();
+      const matchReg = rReg ? (rReg === cleanReg) : Object.values(r).some(val => String(val).trim().toLowerCase() === cleanReg);
+      const matchCourse = course ? String(r.Course || r.course || '').toLowerCase() === String(course).toLowerCase() : true;
+      const matchYear = year ? String(r.Year || r.CurrentYear || r.Class || '').toLowerCase() === String(year).toLowerCase() : true;
+      return matchReg && matchCourse && matchYear;
+    });
 
-  if (matchedResults.length === 0) {
-    return res.status(404).json({ success: false, message: 'No result uploaded for the provided Enrollment Number.' });
-  }
-
-  if (password !== undefined && !studentRecord) {
-    const rowPass = matchedResults[0].Password || matchedResults[0].password || matchedResults[0].PIN || '';
-    if (rowPass && !verifyPassword(String(password), String(rowPass))) {
-      return res.status(401).json({ success: false, message: 'Incorrect password.' });
+    if (matchedResults.length === 0) {
+      return res.status(404).json({ success: false, message: 'No result uploaded for the provided Enrollment Number.' });
     }
-  }
 
-  const studentInfo = studentRecord ? {
-    EnrollNo: studentRecord.EnrollNo || studentRecord['Enroll No'] || studentRecord['Enroll No.'] || studentRecord.enrollNo || regNo,
-    Name: studentRecord.Name || studentRecord.StudentName || '',
-    Course: studentRecord.Course || studentRecord.course || '',
-    CurrentYear: studentRecord.CurrentYear || studentRecord.Year || studentRecord.Class || '',
-    MuthawalTrack: studentRecord.MuthawalTrack || ''
-  } : null;
+    if (password !== undefined && !studentRecord) {
+      const rowPass = matchedResults[0].Password || matchedResults[0].password || matchedResults[0].PIN || '';
+      if (rowPass && !verifyPassword(String(password), String(rowPass))) {
+        return res.status(401).json({ success: false, message: 'Incorrect password.' });
+      }
+    }
 
-  res.json({
-    success: true,
-    results: matchedResults.map(sanitizeResultRow),
-    studentInfo
+    const studentInfo = studentRecord ? {
+      EnrollNo: studentRecord.EnrollNo || studentRecord['Enroll No'] || studentRecord['Enroll No.'] || studentRecord.enrollNo || regNo,
+      Name: studentRecord.Name || studentRecord.StudentName || '',
+      Course: studentRecord.Course || studentRecord.course || '',
+      CurrentYear: studentRecord.CurrentYear || studentRecord.Year || studentRecord.Class || '',
+      MuthawalTrack: studentRecord.MuthawalTrack || ''
+    } : null;
+
+    res.json({
+      success: true,
+      results: matchedResults.map(sanitizeResultRow),
+      studentInfo
+    });
   });
-});
 
 // Student Lookup (Sanitized minimal info for bio-data collection form)
 app.get('/api/student-lookup', (req, res) => {
@@ -1575,8 +1593,8 @@ app.post('/api/admin/admissions/approve', requireAdminAuth, (req, res) => {
       startingYear = parseInt(customCurrentYear, 10) || startingYear;
     }
 
-    const dobVal = appItem.dob || appItem.DOB || '';
-    const rawPass = dobVal || appItem.phone || appItem.admPhone || '123456';
+    const contactVal = appItem.phone || appItem.admPhone || appItem.Contact || appItem.contact || '';
+    const rawPass = contactVal || appItem.dob || appItem.DOB || '123456';
     const newStudent = encryptStudentSensitiveFields({
       EnrollNo: enrollNo,
       applicationId: appId,
@@ -1915,8 +1933,8 @@ app.post('/api/admin/students/upload', requireAdminAuth, upload.single('file'), 
         return sEnr === cleanEnroll;
       });
 
-      const dobVal = item.DOB || item.dob || item.DateOfBirth || '';
-      const rawPass = item.Password || item.password || item['Login Password'] || dobVal || '123456';
+      const contactVal = item.Contact || item.contact || item.Phone || item.phone || item.Mobile || '';
+      const rawPass = item.Password || item.password || item['Login Password'] || contactVal || '123456';
       const safeRecord = encryptStudentSensitiveFields({
         ...item,
         EnrollNo: enroll,

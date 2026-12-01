@@ -1374,62 +1374,62 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const pass = prompt("Please enter your password to confirm printing:");
                         if (pass === null) return;
                         const actualPass = student.Password || student.password || '';
-                        const actualDob = String(student.DOB || student.dob || student.DateOfBirth || '').trim();
-                        if (pass !== String(actualPass) && (!actualDob || pass !== actualDob)) {
-                            alert("Incorrect password! Printing cancelled.");
-                            return;
-                        }
+                            const actualContact = String(student.Contact || student.contact || student.Phone || student.phone || student.Mobile || '').trim();
+                            if (pass !== String(actualPass) && (!actualContact || pass !== actualContact)) {
+                                alert("Incorrect password! Printing cancelled.");
+                                return;
+                            }
 
-                        const selectedFilter = document.getElementById('resultYearFilter')?.value || 'all';
-                        let printResultsList = allStudentResults;
-                        if (selectedFilter !== 'all') {
-                            printResultsList = allStudentResults.filter(r => String(r.CurrentYear || r.Year || r.year || r.Class) === selectedFilter);
-                        }
+                            const selectedFilter = document.getElementById('resultYearFilter')?.value || 'all';
+                            let printResultsList = allStudentResults;
+                            if (selectedFilter !== 'all') {
+                                printResultsList = allStudentResults.filter(r => String(r.CurrentYear || r.Year || r.year || r.Class) === selectedFilter);
+                            }
 
-                        const words = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
-                        const toDigitWords = (n, minDigits = 3) => {
-                            const num = parseInt(n, 10);
-                            if (isNaN(num)) return String(n || '').toUpperCase();
-                            return String(Math.max(0, num)).padStart(minDigits, '0').split('').map(d => words[parseInt(d, 10)] || d).join('  ');
-                        };
-                        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                        const bgText = 'ANWARIYYA ARABIC COLLEGE • OFFICIAL EXAMINATION RESULT SHEET • '.repeat(120);
-                        const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects'];
+                            const words = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+                            const toDigitWords = (n, minDigits = 3) => {
+                                const num = parseInt(n, 10);
+                                if (isNaN(num)) return String(n || '').toUpperCase();
+                                return String(Math.max(0, num)).padStart(minDigits, '0').split('').map(d => words[parseInt(d, 10)] || d).join('  ');
+                            };
+                            const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            const bgText = 'ANWARIYYA ARABIC COLLEGE • OFFICIAL EXAMINATION RESULT SHEET • '.repeat(120);
+                            const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects'];
 
-                        const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: MEMORANDUM OF MARKS\nNAME: ${String(name).toUpperCase()}\nENROLL NO: ${enroll}\nCOURSE: ${course}\nSTATUS: VERIFIED`;
+                            const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: MEMORANDUM OF MARKS\nNAME: ${String(name).toUpperCase()}\nENROLL NO: ${enroll}\nCOURSE: ${course}\nSTATUS: VERIFIED`;
 
-                        const pagesHtml = printResultsList.map((res, idx) => {
-                            const rYear = res.CurrentYear || res.Year || res.year || res.Class || (idx + 1);
-                            const rCourse = res.Course || course || '-';
-                            const isResEdited = Boolean(res.isEdited || res.edited);
-                            const editedSubs = Array.isArray(res.editedSubjects) ? res.editedSubjects : [];
-                            let totalObtained = 0;
-                            let totalMax = 0;
-                            let yearPass = true;
-                            let hasNumericMarks = false;
-                            let rowsHtml = '';
+                            const pagesHtml = printResultsList.map((res, idx) => {
+                                const rYear = res.CurrentYear || res.Year || res.year || res.Class || (idx + 1);
+                                const rCourse = res.Course || course || '-';
+                                const isResEdited = Boolean(res.isEdited || res.edited);
+                                const editedSubs = Array.isArray(res.editedSubjects) ? res.editedSubjects : [];
+                                let totalObtained = 0;
+                                let totalMax = 0;
+                                let yearPass = true;
+                                let hasNumericMarks = false;
+                                let rowsHtml = '';
 
-                            for (const key in res) {
-                                if (!detailKeys.includes(key.trim().toLowerCase())) {
-                                    const markVal = res[key];
-                                    const numMark = parseFloat(markVal);
-                                    let isFail = false;
-                                    const maxM = 100;
-                                    if (!isNaN(numMark)) {
-                                        hasNumericMarks = true;
-                                        totalObtained += numMark;
-                                        totalMax += maxM;
-                                        if (numMark < 35) { isFail = true; yearPass = false; }
-                                    } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
-                                        isFail = true; yearPass = false;
-                                    }
-                                    const isSubEdited = editedSubs.includes(key) || (isResEdited && editedSubs.length === 0);
-                                    const figHtml = isFail
-                                        ? `<span style="color:#c62828; font-weight:800;">${esc(markVal)} FAIL${isSubEdited ? ' *' : ''}</span>`
-                                        : `<span style="font-weight:700;">${esc(markVal)}${isSubEdited ? ' *' : ''}</span>`;
-                                    const wordStr = !isNaN(numMark) ? toDigitWords(numMark, 3) : esc(String(markVal).toUpperCase());
-                                    const wordColor = isFail ? '#c62828' : '#111111';
-                                    rowsHtml += `
+                                for (const key in res) {
+                                    if (!detailKeys.includes(key.trim().toLowerCase())) {
+                                        const markVal = res[key];
+                                        const numMark = parseFloat(markVal);
+                                        let isFail = false;
+                                        const maxM = 100;
+                                        if (!isNaN(numMark)) {
+                                            hasNumericMarks = true;
+                                            totalObtained += numMark;
+                                            totalMax += maxM;
+                                            if (numMark < 35) { isFail = true; yearPass = false; }
+                                        } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
+                                            isFail = true; yearPass = false;
+                                        }
+                                        const isSubEdited = editedSubs.includes(key) || (isResEdited && editedSubs.length === 0);
+                                        const figHtml = isFail
+                                            ? `<span style="color:#c62828; font-weight:800;">${esc(markVal)} FAIL${isSubEdited ? ' *' : ''}</span>`
+                                            : `<span style="font-weight:700;">${esc(markVal)}${isSubEdited ? ' *' : ''}</span>`;
+                                        const wordStr = !isNaN(numMark) ? toDigitWords(numMark, 3) : esc(String(markVal).toUpperCase());
+                                        const wordColor = isFail ? '#c62828' : '#111111';
+                                        rowsHtml += `
                                         <tr>
                                             <td style="font-weight:700; text-transform:uppercase;">${esc(key)}</td>
                                             <td style="text-align:center; font-weight:600;">${maxM}</td>
@@ -1440,17 +1440,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                                                 </div>
                                             </td>
                                         </tr>`;
+                                    }
                                 }
-                            }
 
-                            const statusStr = yearPass ? 'PASS' : 'FAIL';
-                            const overallText = yearPass ? 'PASSED' : 'FAILED (BELOW 35 MARKS)';
-                            const statusColor = yearPass ? '#157347' : '#c62828';
-                            const auditLine = (isResEdited || res.editedAt)
-                                ? `AUDIT RECORD: isEdited: ${Boolean(res.isEdited)} | edited: ${Boolean(res.edited)} | editedAt: ${esc(res.editedAt || '-')}`
-                                : '';
+                                const statusStr = yearPass ? 'PASS' : 'FAIL';
+                                const overallText = yearPass ? 'PASSED' : 'FAILED (BELOW 35 MARKS)';
+                                const statusColor = yearPass ? '#157347' : '#c62828';
+                                const auditLine = (isResEdited || res.editedAt)
+                                    ? `AUDIT RECORD: isEdited: ${Boolean(res.isEdited)} | edited: ${Boolean(res.edited)} | editedAt: ${esc(res.editedAt || '-')}`
+                                    : '';
 
-                            return `
+                                return `
     <div class="outer-frame" style="${idx > 0 ? 'page-break-before: always;' : ''}">
         <div class="inner-frame">
             <div class="micro-bg">${bgText}</div>
@@ -1549,9 +1549,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         </div>
     </div>`;
-                        }).join('\n');
+                            }).join('\n');
 
-                        const docHTML = `<!DOCTYPE html>
+                            const docHTML = `<!DOCTYPE html>
 <html>
 <head>
     <title>Official Examination Result Sheet - ${esc(enroll)}</title>
@@ -1604,16 +1604,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     ${pagesHtml}
 </body>
 </html>`;
-                        const printWindow = window.open('', '_blank', 'height=650,width=900');
-                        if (!printWindow) {
-                            alert("Popup blocker prevented printing. Please allow popups and try again.");
-                            return;
-                        }
-                        printWindow.document.write(docHTML);
-                        printWindow.document.close();
-                        printWindow.focus();
-                        setTimeout(function () { printWindow.print(); }, 400);
-                    });
+                            const printWindow = window.open('', '_blank', 'height=650,width=900');
+                            if (!printWindow) {
+                                alert("Popup blocker prevented printing. Please allow popups and try again.");
+                                return;
+                            }
+                            printWindow.document.write(docHTML);
+                            printWindow.document.close();
+                            printWindow.focus();
+                            setTimeout(function () { printWindow.print(); }, 400);
+                        });
                 }
 
                 // Bind Download Full Progress Card (PDF)
