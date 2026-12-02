@@ -193,7 +193,7 @@ window.getCollegeClassDetails = function (yearVal, courseVal = '', trackVal = ''
         5: { academic: 'Plus Two (+2)', name: 'Year 5 (Plus Two / +2)', short: 'Year 5 (+2)' },
         6: { academic: 'Degree 1st Year (D1)', name: 'Year 6 (Degree 1st Year)', short: 'Year 6 (D1)' },
         7: { academic: 'Degree 2nd Year (D2)', name: 'Year 7 (Degree 2nd Year)', short: 'Year 7 (D2)' },
-        8: { academic: 'Degree 3rd Year / Mukhthasar', name: 'Year 8 (Mukhthasar)', short: 'Year 8 (Mukhthasar)' },
+        8: { academic: 'Degree 3rd Year (D3 / Mukhthasar)', name: 'Year 8 (Degree 3 / D3)', short: 'Year 8 (D3)' },
         9: { academic: 'Muthawal 1st Year', name: 'Year 9 (Muthawal 1st Year)', short: 'Year 9 (Muthawal 1)' },
         10: { academic: 'Muthawal 2nd Year / Final', name: 'Year 10 (Muthawal Final)', short: 'Year 10 (Muthawal Final)' }
     };
@@ -211,34 +211,72 @@ window.getCollegeClassDetails = function (yearVal, courseVal = '', trackVal = ''
     };
 };
 
-// Page Preloader & Async Loader Controller
+// Page Preloader & Async Loader Controller + Reload Scroll Preservation
+window.__aacScrollRestored = false;
+(function initReloadScrollPreservation() {
+    const key = 'anwariyya_scroll_y:' + window.location.pathname;
+    let timer = null;
+    const saveScroll = () => {
+        if (document.body.classList.contains('aac-loading')) return;
+        try { sessionStorage.setItem(key, String(window.scrollY || window.pageYOffset || 0)); } catch (e) { }
+    };
+    window.addEventListener('scroll', () => {
+        if (timer) return;
+        timer = setTimeout(() => { timer = null; saveScroll(); }, 150);
+    }, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+})();
+
 window.hidePageLoader = function () {
     const loader = document.getElementById('page-loader');
+    document.body.classList.remove('aac-loading');
+    if (!window.__aacScrollRestored) {
+        window.__aacScrollRestored = true;
+        try {
+            const key = 'anwariyya_scroll_y:' + window.location.pathname;
+            const savedY = parseInt(sessionStorage.getItem(key), 10);
+            if (!isNaN(savedY) && savedY > 0) {
+                requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: 'instant' }));
+            }
+        } catch (e) { }
+    }
     if (loader) {
-        loader.classList.add('hidden');
+        loader.classList.add('hidden', 'aac-hide');
         setTimeout(() => {
             if (loader.classList.contains('hidden')) {
                 loader.style.display = 'none';
             }
-        }, 500);
+        }, 750);
     }
 };
 
 window.showPageLoader = function () {
     const loader = document.getElementById('page-loader');
+    document.body.classList.add('aac-loading');
     if (loader) {
         loader.style.display = 'flex';
         void loader.offsetWidth;
-        loader.classList.remove('hidden');
+        loader.classList.remove('hidden', 'aac-hide');
     }
 };
 
-if (document.readyState === 'complete') {
-    window.hidePageLoader();
-} else {
-    window.addEventListener('load', window.hidePageLoader);
-    setTimeout(window.hidePageLoader, 1200);
-}
+(function initAacPageLoader() {
+    const minTime = 1200;
+    const start = Date.now();
+    let dismissed = false;
+    function dismissInitial() {
+        if (dismissed) return;
+        dismissed = true;
+        const wait = Math.max(0, minTime - (Date.now() - start));
+        setTimeout(window.hidePageLoader, wait);
+    }
+    if (document.readyState === 'complete') {
+        dismissInitial();
+    } else {
+        window.addEventListener('load', dismissInitial);
+        setTimeout(dismissInitial, 8000);
+    }
+})();
 
 // --- Dynamic Rounded Favicon (Browser Tab Icon) ---
 (function makeFaviconRound() {
@@ -3552,6 +3590,98 @@ const initAdminDashboard = () => {
         });
     }
 
+    // --- Home Screen Result Visibility Toggle Logic ---
+    const toggleHomeResultsBtn = document.getElementById('toggleHomeResultsBtn');
+    if (toggleHomeResultsBtn) {
+        const resLabel = toggleHomeResultsBtn.nextElementSibling;
+        const updateHomeResultsUI = (isVisible) => {
+            toggleHomeResultsBtn.checked = isVisible;
+            if (resLabel) {
+                resLabel.innerText = isVisible ? 'Home Results Visible' : 'Home Results Hidden';
+                if (isVisible) {
+                    resLabel.classList.remove('text-danger');
+                    resLabel.classList.add('text-success');
+                } else {
+                    resLabel.classList.remove('text-success');
+                    resLabel.classList.add('text-danger');
+                }
+            }
+            localStorage.setItem('anwariyya_show_home_results', isVisible ? 'true' : 'false');
+        };
+
+        const cachedHomeRes = localStorage.getItem('anwariyya_show_home_results');
+        if (cachedHomeRes !== null) {
+            updateHomeResultsUI(cachedHomeRes !== 'false');
+        }
+
+        fetch(getApiUrl('/api/settings'))
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.success && data.settings) {
+                    updateHomeResultsUI(data.settings.showHomeResults !== false);
+                }
+            }).catch(() => { });
+
+        toggleHomeResultsBtn.addEventListener('change', async (e) => {
+            const isVisible = e.target.checked;
+            try {
+                const res = await fetch(getApiUrl('/api/admin/settings'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ showHomeResults: isVisible })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    updateHomeResultsUI(isVisible);
+                    window.showSnackbar(isVisible ? 'Exam Results section is now VISIBLE on the home page.' : 'Exam Results section is now HIDDEN on the home page.');
+                }
+            } catch (err) {
+                window.showSnackbar('Error updating Home Results visibility.');
+            }
+        });
+    }
+
+    // --- Admission Fee Setting ---
+    const adminAdmissionFeeInput = document.getElementById('adminAdmissionFeeInput');
+    const saveAdmissionFeeBtn = document.getElementById('saveAdmissionFeeBtn');
+    if (adminAdmissionFeeInput && saveAdmissionFeeBtn) {
+        const cachedFee = localStorage.getItem('anwariyya_admission_fee');
+        if (cachedFee !== null) {
+            adminAdmissionFeeInput.value = cachedFee;
+        }
+        fetch(getApiUrl('/api/settings'))
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.success && data.settings && data.settings.admissionFee !== undefined) {
+                    const feeStr = String(data.settings.admissionFee);
+                    adminAdmissionFeeInput.value = feeStr;
+                    localStorage.setItem('anwariyya_admission_fee', feeStr);
+                }
+            }).catch(() => { });
+
+        saveAdmissionFeeBtn.addEventListener('click', async () => {
+            const feeVal = adminAdmissionFeeInput.value.trim();
+            try {
+                const res = await fetch(getApiUrl('/api/admin/settings'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ admissionFee: feeVal })
+                });
+                const result = await res.json();
+                if (result.success) {
+                    localStorage.setItem('anwariyya_admission_fee', feeVal);
+                    window.showSnackbar(feeVal && feeVal !== '0'
+                        ? `Admission Fee updated to ₹${feeVal}.`
+                        : 'Admission Fee notice hidden (set to 0/empty).');
+                } else {
+                    window.showSnackbar(result.message || 'Failed to update Admission Fee.');
+                }
+            } catch (err) {
+                window.showSnackbar('Error saving Admission Fee.');
+            }
+        });
+    }
+
     // --- Results Counter Logic & Dashboard Failed Students Sync ---
     const updateResultsCount = async (resultsData = null, studentsData = null) => {
         const resultsCounter = document.getElementById('resultsPublishedCount');
@@ -3584,26 +3714,31 @@ const initAdminDashboard = () => {
     // --- Results Directory & Failed Students Logic ---
     window.isResultFailed = function (row) {
         if (!row) return false;
-        const st = String(row.Status || row.status || row.Result || row.result || '').toLowerCase().trim();
-        if (st === 'fail' || st === 'failed') return true;
-
         const ignoredKeys = [
             'enrollno', 'enrollment number', 'enroll no', 'enroll no.',
             'name', 'full name', 'studentname',
             'course', 'class', 'year', 'currentyear',
-            'status', 'rank', 'isedited', 'edited', 'editedsubjects',
+            'status', 'rank', 'isedited', 'edited', 'editedat', 'editedsubjects',
             'savedtoprogresscardat', 'photo', '_id', 'id',
-            'total', 'grandtotal', 'percentage', 'remarks'
+            'total', 'total marks', 'grandtotal', 'percentage', 'percentage %',
+            'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks',
+            'sl. no', 'sl.no', 'roll no', 'rollno', 'muthawaltrack', 'updatedat', 'createdat',
+            'password', 'pin', 'contact', 'email', 'address', 'appid'
         ];
+        let hasSubjectEntries = false;
         for (const key in row) {
             if (ignoredKeys.includes(key.toLowerCase().trim())) continue;
             const val = row[key];
+            if (val === undefined || val === null || val === '') continue;
+            hasSubjectEntries = true;
             const mark = parseFloat(val);
             if (!isNaN(mark) && mark < 35) return true;
             const strVal = String(val).toLowerCase().trim();
-            if (strVal === 'fail' || strVal === 'failed') return true;
+            if (strVal === 'fail' || strVal === 'failed' || strVal === 'f') return true;
         }
-        return false;
+        if (hasSubjectEntries) return false;
+        const st = String(row.Status || row.status || row.Result || row.result || '').toLowerCase().trim();
+        return (st === 'fail' || st === 'failed');
     };
 
     window.getFailedSubjects = function (row) {
@@ -3944,7 +4079,7 @@ const initAdminDashboard = () => {
                     const failedSubs = window.getFailedSubjects(result);
                     statusBadge = `<span class="badge bg-danger text-white border border-danger shadow-sm" title="Failed in: ${failedSubs.join(', ')}"><i class="bi bi-x-circle-fill me-1"></i>Failed</span>`;
                 } else if (isEdited) {
-                    statusBadge = `<span class="badge bg-warning text-dark border border-warning shadow-sm" title="${editedSubjectsTooltip}"><i class="bi bi-pencil-fill me-1"></i>Edited</span>`;
+                    statusBadge = `<span class="badge bg-success-subtle text-success border border-success-subtle me-1"><i class="bi bi-check-circle-fill me-1"></i>Passed</span><span class="badge bg-warning text-dark border border-warning shadow-sm" title="${editedSubjectsTooltip}"><i class="bi bi-pencil-fill me-1"></i>Edited</span>`;
                 } else {
                     statusBadge = `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle-fill me-1"></i>Passed</span>`;
                 }
@@ -4735,11 +4870,13 @@ const initAdminDashboard = () => {
 
         // Populate form for Edit Result
         if (editResultBtn) {
-            const enroll = editResultBtn.getAttribute('data-enroll');
+            const enroll = String(editResultBtn.getAttribute('data-enroll') || '').trim();
+            const cleanEnroll = enroll.toLowerCase();
             let resultsDb = [];
             let studentsDb = [];
             try {
                 const res = await fetch(getApiUrl('/api/admin/data'));
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 resultsDb = data.results || [];
                 studentsDb = data.students || [];
@@ -4748,8 +4885,8 @@ const initAdminDashboard = () => {
                 studentsDb = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
             }
 
-            const studentResult = resultsDb.find(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim() === String(enroll).trim());
-            const studentDetails = studentsDb.find(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim() === String(enroll).trim());
+            const studentResult = resultsDb.find(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
+            const studentDetails = studentsDb.find(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
             const fieldsContainer = document.getElementById('editResultFieldsContainer');
             fieldsContainer.innerHTML = ''; // Clear previous fields
 
@@ -4764,13 +4901,14 @@ const initAdminDashboard = () => {
                 for (const key in studentResult) {
                     if (!excludedKeys.includes(key.trim().toLowerCase())) {
                         const isSubjectEdited = Boolean(studentResult.editedSubjects && studentResult.editedSubjects.includes(key));
+                        const val = (studentResult[key] !== undefined && studentResult[key] !== null) ? studentResult[key] : '';
                         fieldHtml += `
                             <div class="col-6 col-md-4">
                                 <label class="form-label fw-semibold d-flex justify-content-between align-items-center mb-1">
                                     <span>${key}</span>
                                     ${isSubjectEdited ? '<span class="badge bg-warning text-dark" style="font-size:10px;">Edited</span>' : ''}
                                 </label>
-                                <input type="text" class="form-control ${isSubjectEdited ? 'border-warning border-2' : ''}" data-subject="${key}" value="${studentResult[key] || ''}">
+                                <input type="text" class="form-control ${isSubjectEdited ? 'border-warning border-2' : ''}" data-subject="${key}" value="${val}">
                             </div>
                         `;
                     }
@@ -4796,7 +4934,7 @@ const initAdminDashboard = () => {
 
             const modalEl = document.getElementById('editResultModal');
             if (modalEl) {
-                new bootstrap.Modal(modalEl).show();
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
             }
         }
 
@@ -5144,19 +5282,48 @@ const initAdminDashboard = () => {
                 }
 
                 const docHTML = `<!DOCTYPE html>
-<html>
+<html lang="ml">
 <head>
-    <title>Application Form - ${appIdStr}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;600;700&family=Amiri:wght@700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>പ്രവേശന അപേക്ഷാ ഫോറം - ${appIdStr}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4 portrait; margin: 8mm 10mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; color: #111; background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        .print-frame { border: 3px double #105321; padding: 16px; position: relative; min-height: 98vh; }
-        .watermark-logo { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.05; width: 380px; pointer-events: none; z-index: 0; border-radius: 50%; }
-        
-        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #105321; padding-bottom: 10px; margin-bottom: 14px; position: relative; z-index: 1; }
-
+        body {
+            font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif;
+            color: #111111;
+            background: #ffffff;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .muthawal-page-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 11mm 15mm 9mm;
+            position: relative;
+            background: #ffffff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .watermark-logo {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 390px;
+            height: 390px;
+            object-fit: contain;
+            opacity: 0.065;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
+        }
         .official-doc-header {
             display: flex;
             justify-content: space-between;
@@ -5204,205 +5371,100 @@ const initAdminDashboard = () => {
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .header-text-center {
-            flex-grow: 1;
-            text-align: center;
-            padding: 0 8px;
-        }
-        .header-text-center .hdr-arabic {
-            font-family: 'Amiri', 'Traditional Arabic', serif;
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.15;
-            color: #000000;
-            direction: rtl;
-            margin-bottom: 1px;
-        }
-        .header-text-center .hdr-english {
-            font-family: 'Times New Roman', Arial, sans-serif;
-            font-size: 13.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            color: #000000;
-            margin-bottom: 2px;
-            text-transform: uppercase;
-        }
-        .header-text-center .hdr-address {
-            font-family: Arial, sans-serif;
-            font-size: 8.5px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.2px;
-            margin-bottom: 2px;
-        }
-        .header-text-center .hdr-contact {
-            font-family: Arial, sans-serif;
-            font-size: 8px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.1px;
-        }
-        .header-logo-right {
-            width: 70px;
-            height: 70px;
-            flex-shrink: 0;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-        }
-        .header-logo-right img {
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            border-radius: 50%;
-        }
-        .official-header-divider {
-            border-bottom: 2px solid #000000;
-            width: 100%;
-            margin-top: 4px;
-            margin-bottom: 8px;
-            position: relative;
-            z-index: 2;
-        }
-        .logo-box { width: 80px; text-align: left; }
-        .logo-box img { width: 70px; height: 70px; border-radius: 50%; border: 2px solid #105321; object-fit: cover; }
-        .title-box { text-align: center; flex-grow: 1; padding: 0 10px; }
-        .college-en { font-size: 19px; font-weight: 800; color: #0b3b17; text-transform: uppercase; letter-spacing: 0.5px; margin: 0; }
-        .college-ml { font-family: 'Anek Malayalam', sans-serif; font-size: 14px; color: #105321; font-weight: 700; margin: 2px 0 5px; }
-        .doc-badge { display: inline-block; background: #105321; color: #ffffff; font-size: 10.5px; font-weight: 700; letter-spacing: 1px; padding: 3px 14px; border-radius: 20px; text-transform: uppercase; }
-        
-        .media-box { display: flex; gap: 8px; align-items: center; }
-        .qr-box, .photo-box { border: 1.5px solid #105321; border-radius: 6px; overflow: hidden; background: #fff; text-align: center; }
-        .qr-box img { width: 68px; height: 68px; display: block; }
-        .photo-box img { width: 78px; height: 92px; object-fit: cover; display: block; }
-        .photo-placeholder { width: 78px; height: 92px; display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: bold; color: #777; background: #f8f9fa; border: 1px dashed #aaa; text-align: center; padding: 4px; }
-        
-        .meta-bar { display: flex; justify-content: space-between; align-items: center; background: #f2f7f3; border: 1px solid #cce2d0; border-radius: 8px; padding: 7px 12px; margin-bottom: 14px; font-size: 11.5px; position: relative; z-index: 1; }
-        .meta-item { display: flex; gap: 4px; align-items: center; }
-        .meta-label { font-weight: 600; color: #555; }
-        .meta-value { font-weight: 700; color: #0b3b17; }
-        .status-badge { padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 10.5px; text-transform: uppercase; }
-        .status-Approved { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
-        .status-Pending { background: #fff3cd; color: #664d03; border: 1px solid #ffecb5; }
-        .status-Rejected { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
-
-        .section-ribbon { background: #105321; color: #ffffff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; padding: 4px 10px; border-radius: 4px; margin: 12px 0 6px; display: flex; justify-content: space-between; align-items: center; }
-        .section-ribbon .ml-title { font-family: 'Anek Malayalam', sans-serif; font-weight: 600; font-size: 11.5px; }
-        
-        .grid-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; position: relative; z-index: 1; }
-        .grid-table td { padding: 5px 8px; font-size: 11.5px; border-bottom: 1px solid #e9ecef; vertical-align: top; }
-        .grid-table .label-col { width: 24%; font-weight: 600; color: #495057; background: #fcfdfe; border-right: 1px solid #f0f0f0; }
-        .grid-table .val-col { width: 26%; font-weight: 700; color: #111; }
-        
-        .declaration-box { border: 1px dashed #105321; background: #fbfdfb; padding: 8px 10px; border-radius: 6px; font-size: 10px; color: #333; margin: 14px 0 24px; line-height: 1.4; position: relative; z-index: 1; }
-        .footer-signatures { display: flex; justify-content: space-between; margin-top: 25px; padding: 0 10px; position: relative; z-index: 1; page-break-inside: avoid; }
-        .sig-block { width: 160px; text-align: center; }
-        .sig-line { border-top: 1.5px solid #105321; padding-top: 4px; font-size: 10.5px; font-weight: 700; color: #0b3b17; }
-    </style>
+        .header-text-center { flex-grow: 1; text-align: center; padding: 0 8px; }
+        .header-text-center .hdr-arabic { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 24px; font-weight: 800; line-height: 1.15; color: #000000; direction: rtl; margin-bottom: 1px; }
+        .header-text-center .hdr-english { font-family: 'Times New Roman', Arial, sans-serif; font-size: 13.5px; font-weight: 800; letter-spacing: 0.5px; color: #000000; margin-bottom: 2px; text-transform: uppercase; }
+        .header-text-center .hdr-address { font-family: Arial, sans-serif; font-size: 8.5px; font-weight: 700; color: #111111; letter-spacing: 0.2px; margin-bottom: 2px; }
+        .header-text-center .hdr-contact { font-family: Arial, sans-serif; font-size: 8px; font-weight: 700; color: #111111; letter-spacing: 0.1px; }
+        .header-logo-right { width: 70px; height: 70px; flex-shrink: 0; display: flex; justify-content: flex-end; align-items: center; }
+        .header-logo-right img { width: 64px; height: 64px; object-fit: contain; border-radius: 50%; }
+        .official-header-divider { border-bottom: 2px solid #000000; width: 100%; margin-top: 4px; margin-bottom: 8px; position: relative; z-index: 2; }
+        .title-photo-row { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 8px; position: relative; z-index: 2; }
+        .form-title-wrap { flex: 1; text-align: center; }
+        .form-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2.5px 28px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; background: #ffffff; }
+        .photo-frame { width: 78px; height: 94px; border: 1.5px solid #000000; background: #ffffff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8px; font-weight: 700; color: #444; overflow: hidden; flex-shrink: 0; }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .form-rows-container { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; position: relative; z-index: 2; }
+        .form-row { display: flex; align-items: baseline; min-height: 20px; line-height: 1.4; }
+        .form-label { width: 235px; flex-shrink: 0; font-weight: 700; color: #111111; }
+        .form-colon { width: 16px; flex-shrink: 0; text-align: center; font-weight: 800; color: #222222; }
+        .form-val { flex-grow: 1; padding-left: 6px; font-size: 12.5px; font-weight: 600; color: #000000; word-break: break-word; }
+        .dec-title-wrap { text-align: center; margin: 6px 0 3px; position: relative; z-index: 2; }
+        .dec-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2px 26px; font-family: 'Anek Malayalam', sans-serif; font-size: 13px; font-weight: 700; background: #ffffff; }
+        .undertaking-text { font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 10.5px; line-height: 1.4; margin: 5px 0 4px; text-align: justify; color: #000000; position: relative; z-index: 2; }
+        .sig-row { display: flex; justify-content: space-between; align-items: flex-end; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; margin: 14px 0 6px; position: relative; z-index: 2; }
+        .sig-val { display: inline-block; border-bottom: 1.5px dotted #000000; min-width: 110px; padding: 0 4px; font-weight: 700; min-height: 17px; margin-left: 6px; }
+        .office-divider { display: flex; align-items: center; margin: 6px 0 5px; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; position: relative; z-index: 2; }
+        .office-divider-line { flex-grow: 1; border-bottom: 1.5px dotted #000000; height: 1px; }
+        .office-divider-text { padding: 0 8px; white-space: nowrap; }
+        .office-row { display: flex; justify-content: space-between; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; margin-bottom: 4px; gap: 16px; position: relative; z-index: 2; }
+        .office-col { flex: 1; display: flex; align-items: flex-end; white-space: nowrap; }
+        .office-val { flex-grow: 1; border-bottom: 1.5px dotted #000000; min-height: 16px; margin-left: 6px; padding-left: 6px; font-weight: 700; }
+</style>
 </head>
 <body>
-    <div class="print-frame">
-        <img src="../../../assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
-        
-        <!-- Official Document Header (Unified Standard) -->
-        <div class="official-doc-header">
-            <div class="header-sl-box">
-                <div class="sl-tag">
-                    <span>Sl</span>
-                    <span>No.</span>
+    <div class="muthawal-page-sheet">
+        <img src="${window.location.origin}/assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
+        <div>
+            <div class="official-doc-header">
+                <div class="header-sl-box">
+                    <div class="sl-tag"><span>Sl</span><span>No.</span></div>
+                    <div class="sl-val">${appIdStr}</div>
                 </div>
-                <div class="sl-val">${appIdStr}</div>
+                <div class="header-text-center">
+                    <div class="hdr-arabic">الكلية الأنورية العربية</div>
+                    <div class="hdr-english">ANWARIYYA ARABIC COLLEGE, POTTACHIRA</div>
+                    <div class="hdr-address">MUEENABAD, BEEVIPADI, NELLAYA (P.O), PALAKKAD (DIST), KERALA – PIN : 679 335,</div>
+                    <div class="hdr-contact">E-mail : anwariyya300@gmail.com &nbsp;&nbsp; Web : www.anwariyya.in &nbsp;&nbsp; Ph : 0466 - 2288 178, 9961 388 178</div>
+                </div>
+                <div class="header-logo-right">
+                    <img src="../../../assets/images/image.png" alt="College Crest" onerror="this.src='/assets/images/image.png'">
+                </div>
             </div>
-            <div class="header-text-center">
-                <div class="hdr-arabic">الكلية الأنورية العربية</div>
-                <div class="hdr-english">ANWARIYYA ARABIC COLLEGE, POTTACHIRA</div>
-                <div class="hdr-address">MUEENABAD, BEEVIPADI, NELLAYA (P.O), PALAKKAD (DIST), KERALA – PIN : 679 335,</div>
-                <div class="hdr-contact">E-mail : anwariyya300@gmail.com &nbsp;&nbsp; Web : www.anwariyya.in &nbsp;&nbsp; Ph : 0466 - 2288 178, 9961 388 178</div>
+            <div class="official-header-divider"></div>
+
+            <div class="title-photo-row">
+                <div style="width:78px; flex-shrink:0;"></div>
+                <div class="form-title-wrap">
+                    <div class="form-title-box">പ്രവേശന അപേക്ഷാ ഫോറം (ADMISSION FORM)</div>
+                </div>
+                <div class="photo-frame">
+                    ${app.photo ? `<img src="${app.photo}" alt="Photo">` : 'AFFIX RECENT<br>PASSPORT SIZE<br>PHOTO'}
+                </div>
             </div>
-            <div class="header-logo-right">
-                <img src="../../../assets/images/image.png" alt="College Crest">
+
+            <div class="form-rows-container">
+                <div class="form-row"><span class="form-label">വിദ്യാർത്ഥിയുടെ പേര് (Name)</span><span class="form-colon">:</span><span class="form-val">${app.name || app.admName || '-'}</span></div>
+                <div class="form-row"><span class="form-label">ചേരാൻ ആഗ്രഹിക്കുന്ന കോഴ്‌സ് (Course)</span><span class="form-colon">:</span><span class="form-val">${app.course || app.admCourse || 'General Admission'}</span></div>
+                <div class="form-row"><span class="form-label">പിതാവിന്റെ പേരും ജോലിയും</span><span class="form-colon">:</span><span class="form-val">${app.fatherName || '-'}${app.fatherOccupation ? ' (' + app.fatherOccupation + ')' : ''}</span></div>
+                <div class="form-row"><span class="form-label">മാതാവിന്റെ പേര് (Mother's Name)</span><span class="form-colon">:</span><span class="form-val">${app.motherName || '-'}</span></div>
+                <div class="form-row"><span class="form-label">വീട്ടുപേരും മേൽവിലാസവും (Address)</span><span class="form-colon">:</span><span class="form-val">${app.houseName ? app.houseName + ', ' : ''}${app.address || '-'}${app.pincode ? ' – PIN : ' + app.pincode : ''}</span></div>
+                <div class="form-row"><span class="form-label">ബന്ധപ്പെടാനുള്ള ഫോൺ നമ്പർ</span><span class="form-colon">:</span><span class="form-val">${app.phone || app.admPhone || '-'}${app.email ? ' &nbsp;|&nbsp; Email: ' + app.email : ''}</span></div>
+                <div class="form-row"><span class="form-label">ജനന തിയ്യതി &amp; വയസ്സ് (DOB / Age)</span><span class="form-colon">:</span><span class="form-val">${app.dob || '-'}${app.age ? ' (' + app.age + ' yrs)' : ''}</span></div>
+                <div class="form-row"><span class="form-label">ആധാർ നമ്പർ (Aadhar No)</span><span class="form-colon">:</span><span class="form-val">${app.aadhar || '-'}</span></div>
+                <div class="form-row"><span class="form-label">മദ്രസ പഠനം (Class 5 / 7)</span><span class="form-colon">:</span><span class="form-val">${[app.madrasa5Name || app.madrasaName ? '5th: ' + (app.madrasa5Name || app.madrasaName) + (app.madrasa5Mark ? ' (' + app.madrasa5Mark + ')' : '') : '', app.madrasa7Name ? '7th: ' + app.madrasa7Name + (app.madrasa7Mark ? ' (' + app.madrasa7Mark + ')' : '') : ''].filter(Boolean).join(' | ') || '-'}</span></div>
+                <div class="form-row"><span class="form-label">സ്കൂൾ പഠനം (School)</span><span class="form-colon">:</span><span class="form-val">${app.schoolName || app.physicalEducation || '-'}</span></div>
+                ${(app.darsName || app.usthathName || app.learnedKithabs) ? `
+                <div class="form-row"><span class="form-label">ദർസ് &amp; ഉസ്താദിന്റെ പേര്</span><span class="form-colon">:</span><span class="form-val">${app.darsName || '-'}${app.usthathName ? ' — Usthath: ' + app.usthathName : ''}</span></div>
+                <div class="form-row"><span class="form-label">ഓതിയ കിത്താബുകൾ</span><span class="form-colon">:</span><span class="form-val">${app.learnedKithabs || '-'}</span></div>` : ''}
             </div>
         </div>
-        <div class="official-header-divider"></div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; position:relative; z-index:1;">
-            <div>
-                <div class="doc-badge">Admission Application Form</div>
-                <div style="font-family:'Anek Malayalam', sans-serif; font-size:11px; font-weight:700; color:#105321; margin-top:2px;">പ്രവേശന അപേക്ഷാ ഫോറം</div>
+        <div>
+            <div class="dec-title-wrap"><div class="dec-title-box">സത്യപ്രസ്താവന (DECLARATION)</div></div>
+            <p class="undertaking-text">
+                കോളേജിന്റെ എല്ലാ നിയമങ്ങളും ചട്ടങ്ങളും അനുസരിച്ച് പ്രവർത്തിക്കുവാൻ ഞാൻ സന്നദ്ധനാണെന്നും, മേൽ കാണിച്ച വിവരങ്ങളെല്ലാം സത്യമാണെന്നും ഞാൻ ഇതിനാൽ സാക്ഷ്യപ്പെടുത്തുന്നു.
+            </p>
+            ${(() => { const f = localStorage.getItem('anwariyya_admission_fee') || '500'; return (f && f !== '0') ? `<div style="border:1px dashed #105321; background:#f8faf9; padding:5px 9px; margin:6px 0 8px 0; font-size:10.5px; line-height:1.4; color:#111;"><strong>Admission Fee: ₹${f}</strong> — സൈറ്റിൽ ഓൺലൈൻ പേയ്‌മെന്റ് സൗകര്യം ഇല്ലാത്തതിനാൽ അഡ്മിഷൻ ഫീസ് (₹${f}) കോളേജ് ഓഫീസിൽ / ഇന്റർവ്യൂ സമയത്ത് നേരിട്ട് അടക്കേണ്ടതാണ്.</div>` : ''; })()}
+            <div class="sig-row">
+                <div style="flex:1; display:flex; align-items:flex-end;"><span>തിയ്യതി :</span><span class="sig-val">${app.date || app.admDate || ''}</span></div>
+                <div style="flex:1.4; display:flex; align-items:flex-end; justify-content:center;"><span>അപേക്ഷകന്റെ പേര്:</span><span class="sig-val">${app.name || app.admName || ''}</span></div>
+                <div style="flex:1; display:flex; align-items:flex-end; justify-content:flex-end;"><span>ഒപ്പ്:</span><span class="sig-val" style="width:95px;"></span></div>
             </div>
-            <div class="media-box">
-                ${qrHTML}
-                ${photoHTML}
-            </div>
-        </div>
-
-        <div class="meta-bar">
-            <div class="meta-item">
-                <span class="meta-label">APPLICATION ID:</span>
-                <span class="meta-value">${appIdStr}</span>
-            </div>
-            <div class="meta-item">
-                <span class="meta-label">DATE APPLIED:</span>
-                <span class="meta-value">${app.date || app.appliedDate || new Date().toISOString().split('T')[0]}</span>
-            </div>
-            <div class="meta-item">
-                <span class="meta-label">STATUS:</span>
-                <span class="status-badge ${statusClass}">${status}</span>
-            </div>
-        </div>
-
-        <div class="section-ribbon">
-            <span>1. PERSONAL DETAILS</span>
-            <span class="ml-title">വ്യക്തിഗത വിവരങ്ങൾ</span>
-        </div>
-        <table class="grid-table">
-            <tbody>
-                <tr>
-                    <td class="label-col">APPLICANT NAME</td><td class="val-col" style="color:#0b3b17;">${app.name || app.admName || '-'}</td>
-                    <td class="label-col">COURSE / CLASS</td><td class="val-col" style="color:#105321;">${app.course || app.admCourse || '-'}</td>
-                </tr>
-                <tr>
-                    <td class="label-col">HOUSE NAME</td><td class="val-col">${app.houseName || '-'}</td>
-                    <td class="label-col">AADHAR NUMBER</td><td class="val-col">${app.aadhar || '-'}</td>
-                </tr>
-                <tr>
-                    <td class="label-col">FATHER'S NAME</td><td class="val-col">${app.fatherName || '-'}</td>
-                    <td class="label-col">FATHER'S OCCUPATION</td><td class="val-col">${app.fatherOccupation || '-'}</td>
-                </tr>
-                <tr>
-                    <td class="label-col">MOTHER'S NAME</td><td class="val-col">${app.motherName || '-'}</td>
-                    <td class="label-col">DATE OF BIRTH / AGE</td><td class="val-col">${app.dob || '-'}${app.age ? ' (' + app.age + ' yrs)' : ''}</td>
-                </tr>
-                <tr>
-                    <td class="label-col">CONTACT PHONE</td><td class="val-col">${app.phone || app.admPhone || '-'}</td>
-                    <td class="label-col">EMAIL ADDRESS</td><td class="val-col">${app.email || '-'}</td>
-                </tr>
-                <tr>
-                    <td class="label-col">PERMANENT ADDRESS</td><td class="val-col" colspan="3">${app.address || '-'}${app.pincode ? ' - Pin: ' + app.pincode : ''}</td>
-                </tr>
-            </tbody>
-        </table>
-
-        ${madrasa5Section}
-        ${madrasa7Section}
-        ${schoolSection}
-        ${darsSection}
-
-        <div class="declaration-box">
-            <strong>DECLARATION / സാക്ഷ്യപ്പെടുത്തൽ:</strong><br>
-            I hereby declare that all the information provided in this application form is true and correct to the best of my knowledge and belief.<br>
-            <span style="font-family:'Anek Malayalam', sans-serif;">മുകളിൽ നൽകിയ വിവരങ്ങൾ എല്ലാം സത്യവും ശരിയുമാണെന്ന് ഞാൻ ഇതിനാൽ ബോധിപ്പിക്കുന്നു.</span>
-        </div>
-
-        <div class="footer-signatures">
-            <div class="sig-block">
-                <div class="sig-line">Date & Applicant Signature</div>
-            </div>
-            <div class="sig-block">
-                <div class="sig-line">Parent / Guardian Signature</div>
-            </div>
-            <div class="sig-block">
-                <div class="sig-line">Principal / College Seal</div>
+            <div class="office-divider"><span class="office-divider-line"></span><span class="office-divider-text">(For Office Use)</span><span class="office-divider-line"></span></div>
+            <div class="office-row">
+                <div class="office-col">Application Status : <span class="office-val">${status}</span></div>
+                <div class="office-col">Signature of Principal : <span class="office-val"></span></div>
             </div>
         </div>
     </div>
@@ -5476,39 +5538,48 @@ const initAdminDashboard = () => {
                 : `<div class="bio-photo-box bio-photo-placeholder">AFFIX RECENT<br>PASSPORT SIZE<br>PHOTO</div>`;
 
             return `<!DOCTYPE html>
-<html>
+<html lang="ml">
 <head>
-    <title>Student Profile - ${enroll} - ${name}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;600;700&family=Amiri:wght@700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>Student Bio-Data - ${enroll} - ${name}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4 portrait; margin: 8mm 12mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
-        body { 
-            font-family: 'Plus Jakarta Sans', Arial, sans-serif; 
-            color: #000; 
-            background: #fff; 
-            margin: 0; 
-            padding: 0; 
-            -webkit-print-color-adjust: exact !important; 
-            print-color-adjust: exact !important; 
+        body {
+            font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif;
+            color: #111111;
+            background: #ffffff;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
-        .bio-page-container {
-            border: 2px solid #000;
-            padding: 14px 18px 12px 18px;
-            min-height: 97vh;
+        .muthawal-page-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 11mm 15mm 9mm;
+            position: relative;
+            background: #ffffff;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
-        .college-header-wrap {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 2px solid #000;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
+        .watermark-logo {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 390px;
+            height: 390px;
+            object-fit: contain;
+            opacity: 0.065;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
         }
-
         .official-doc-header {
             display: flex;
             justify-content: space-between;
@@ -5556,269 +5627,44 @@ const initAdminDashboard = () => {
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .header-text-center {
-            flex-grow: 1;
-            text-align: center;
-            padding: 0 8px;
-        }
-        .header-text-center .hdr-arabic {
-            font-family: 'Amiri', 'Traditional Arabic', serif;
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.15;
-            color: #000000;
-            direction: rtl;
-            margin-bottom: 1px;
-        }
-        .header-text-center .hdr-english {
-            font-family: 'Times New Roman', Arial, sans-serif;
-            font-size: 13.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            color: #000000;
-            margin-bottom: 2px;
-            text-transform: uppercase;
-        }
-        .header-text-center .hdr-address {
-            font-family: Arial, sans-serif;
-            font-size: 8.5px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.2px;
-            margin-bottom: 2px;
-        }
-        .header-text-center .hdr-contact {
-            font-family: Arial, sans-serif;
-            font-size: 8px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.1px;
-        }
-        .header-logo-right {
-            width: 70px;
-            height: 70px;
-            flex-shrink: 0;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-        }
-        .header-logo-right img {
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            border-radius: 50%;
-        }
-        .official-header-divider {
-            border-bottom: 2px solid #000000;
-            width: 100%;
-            margin-top: 4px;
-            margin-bottom: 8px;
-            position: relative;
-            z-index: 2;
-        }
-        .college-branding {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex: 1;
-        }
-        .college-logo-img {
-            width: 68px;
-            height: 68px;
-            object-fit: cover;
-            border-radius: 50%;
-            border: 1.5px solid #000;
-        }
-        .college-titles {
-            flex: 1;
-        }
-        .college-title-en {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            color: #000;
-            margin: 0 0 2px 0;
-            text-transform: uppercase;
-        }
-        .college-title-ml {
-            font-family: 'Anek Malayalam', sans-serif;
-            font-size: 13px;
-            font-weight: 700;
-            color: #222;
-            margin-bottom: 3px;
-        }
-        .form-badge-title {
-            display: inline-block;
-            font-size: 10.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            background: #f0f0f0;
-            border: 1.5px solid #000;
-            padding: 2px 10px;
-            border-radius: 3px;
-            text-transform: uppercase;
-        }
-        .form-sub-ml {
-            font-family: 'Anek Malayalam', sans-serif;
-            font-size: 10px;
-            font-weight: 600;
-            color: #333;
-            margin-top: 2px;
-        }
-        .bio-photo-box {
-            width: 100px;
-            height: 120px;
-            border: 2px solid #000;
-            background: #fff;
-            overflow: hidden;
-            text-align: center;
-            flex-shrink: 0;
-            margin-left: 10px;
-        }
-        .bio-photo-box img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .bio-photo-placeholder {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 9px;
-            font-weight: 800;
-            color: #555;
-            padding: 6px;
-            line-height: 1.3;
-            background: #f9f9f9;
-        }
-        .section-heading {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            color: #000;
-            margin: 8px 0 5px 0;
-            border-bottom: 1.5px solid #000;
-            padding-bottom: 2px;
-        }
-        .bio-line {
-            display: flex;
-            align-items: flex-end;
-            margin-bottom: 5px;
-            font-size: 11.5px;
-            line-height: 1.3;
-        }
-        .bio-row-2 {
-            display: flex;
-            gap: 14px;
-            margin-bottom: 5px;
-        }
-        .bio-row-2 .bio-col {
-            flex: 1;
-            display: flex;
-            align-items: flex-end;
-            min-width: 0;
-            font-size: 11.5px;
-            line-height: 1.3;
-        }
-        .bio-lbl {
-            font-weight: 700;
-            color: #000;
-            white-space: nowrap;
-            margin-right: 6px;
-            font-size: 11px;
-        }
-        .bio-val {
-            flex: 1;
-            border-bottom: 1px solid #000;
-            padding-bottom: 1px;
-            padding-left: 4px;
-            font-weight: 600;
-            color: #000;
-            min-height: 16px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .bio-val.bold {
-            font-weight: 800;
-        }
-        .bio-status-bar {
-            margin: 8px 0 6px 0;
-            border: 2px solid #000;
-            background: #fdfdfd;
-            padding: 5px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .bio-status-text {
-            font-size: 11.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .bio-status-ml {
-            font-family: 'Anek Malayalam', sans-serif;
-            font-size: 10.5px;
-            font-weight: 600;
-            color: #333;
-            margin-left: 6px;
-        }
-        .bio-status-badge {
-            font-size: 12.5px;
-            font-weight: 800;
-            border: 1.5px solid #000;
-            padding: 2px 14px;
-            background: #fff;
-            letter-spacing: 0.6px;
-            text-transform: uppercase;
-        }
-        .bio-cert-box {
-            border: 1.5px solid #000;
-            padding: 8px 12px;
-            margin-top: 4px;
-            background: #fff;
-        }
-        .bio-cert-text {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 10.5px;
-            line-height: 1.35;
-            color: #111;
-            margin: 0 0 20px 0;
-            text-align: justify;
-        }
-        .bio-cert-sigs {
-            display: flex;
-            justify-content: space-between;
-            padding: 0 6px;
-        }
-        .bio-sig-col {
-            width: 160px;
-            text-align: center;
-        }
-        .bio-sig-line {
-            border-top: 1px solid #000;
-            padding-top: 3px;
-            font-size: 10.5px;
-            font-weight: 700;
-            color: #000;
-        }
-    </style>
+        .header-text-center { flex-grow: 1; text-align: center; padding: 0 8px; }
+        .header-text-center .hdr-arabic { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 24px; font-weight: 800; line-height: 1.15; color: #000000; direction: rtl; margin-bottom: 1px; }
+        .header-text-center .hdr-english { font-family: 'Times New Roman', Arial, sans-serif; font-size: 13.5px; font-weight: 800; letter-spacing: 0.5px; color: #000000; margin-bottom: 2px; text-transform: uppercase; }
+        .header-text-center .hdr-address { font-family: Arial, sans-serif; font-size: 8.5px; font-weight: 700; color: #111111; letter-spacing: 0.2px; margin-bottom: 2px; }
+        .header-text-center .hdr-contact { font-family: Arial, sans-serif; font-size: 8px; font-weight: 700; color: #111111; letter-spacing: 0.1px; }
+        .header-logo-right { width: 70px; height: 70px; flex-shrink: 0; display: flex; justify-content: flex-end; align-items: center; }
+        .header-logo-right img { width: 64px; height: 64px; object-fit: contain; border-radius: 50%; }
+        .official-header-divider { border-bottom: 2px solid #000000; width: 100%; margin-top: 4px; margin-bottom: 8px; position: relative; z-index: 2; }
+        .title-photo-row { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 8px; position: relative; z-index: 2; }
+        .form-title-wrap { flex: 1; text-align: center; }
+        .form-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2.5px 28px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; background: #ffffff; }
+        .photo-frame { width: 78px; height: 94px; border: 1.5px solid #000000; background: #ffffff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8px; font-weight: 700; color: #444; overflow: hidden; flex-shrink: 0; }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .form-rows-container { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; position: relative; z-index: 2; }
+        .form-row { display: flex; align-items: baseline; min-height: 20px; line-height: 1.4; }
+        .form-label { width: 235px; flex-shrink: 0; font-weight: 700; color: #111111; }
+        .form-colon { width: 16px; flex-shrink: 0; text-align: center; font-weight: 800; color: #222222; }
+        .form-val { flex-grow: 1; padding-left: 6px; font-size: 12.5px; font-weight: 600; color: #000000; word-break: break-word; }
+        .dec-title-wrap { text-align: center; margin: 6px 0 3px; position: relative; z-index: 2; }
+        .dec-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2px 26px; font-family: 'Anek Malayalam', sans-serif; font-size: 13px; font-weight: 700; background: #ffffff; }
+        .undertaking-text { font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 10.5px; line-height: 1.4; margin: 5px 0 4px; text-align: justify; color: #000000; position: relative; z-index: 2; }
+        .sig-row { display: flex; justify-content: space-between; align-items: flex-end; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; margin: 14px 0 6px; position: relative; z-index: 2; }
+        .sig-val { display: inline-block; border-bottom: 1.5px dotted #000000; min-width: 110px; padding: 0 4px; font-weight: 700; min-height: 17px; margin-left: 6px; }
+        .office-divider { display: flex; align-items: center; margin: 6px 0 5px; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; position: relative; z-index: 2; }
+        .office-divider-line { flex-grow: 1; border-bottom: 1.5px dotted #000000; height: 1px; }
+        .office-divider-text { padding: 0 8px; white-space: nowrap; }
+        .office-row { display: flex; justify-content: space-between; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; margin-bottom: 4px; gap: 16px; position: relative; z-index: 2; }
+        .office-col { flex: 1; display: flex; align-items: flex-end; white-space: nowrap; }
+        .office-val { flex-grow: 1; border-bottom: 1.5px dotted #000000; min-height: 16px; margin-left: 6px; padding-left: 6px; font-weight: 700; }
+</style>
 </head>
 <body>
-    <div class="bio-page-container">
+    <div class="muthawal-page-sheet">
+        <img src="${window.location.origin}/assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
         <div>
-            <!-- Official Document Header (Unified Standard) -->
             <div class="official-doc-header">
                 <div class="header-sl-box">
-                    <div class="sl-tag">
-                        <span>Sl</span>
-                        <span>No.</span>
-                    </div>
+                    <div class="sl-tag"><span>Sl</span><span>No.</span></div>
                     <div class="sl-val">${enroll}</div>
                 </div>
                 <div class="header-text-center">
@@ -5833,187 +5679,48 @@ const initAdminDashboard = () => {
             </div>
             <div class="official-header-divider"></div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <div>
-                    <div class="form-badge-title">Student Bio-Data Record</div>
-                    <div class="form-sub-ml">വിദ്യാർത്ഥി വിവര ശേഖരണ രേഖ</div>
+            <div class="title-photo-row">
+                <div style="width:78px; flex-shrink:0;"></div>
+                <div class="form-title-wrap">
+                    <div class="form-title-box">വിദ്യാർത്ഥി വിവര ശേഖരണ ഫോറം (STUDENT BIO-DATA)</div>
                 </div>
-                ${photoHtml}
-            </div>
-
-            <div class="section-heading">PERSONAL DATA</div>
-
-            <div class="bio-line">
-                <span class="bio-lbl">Name:</span>
-                <span class="bio-val bold">${name.toUpperCase()}</span>
-            </div>
-
-            ${nameMl ? `
-            <div class="bio-line">
-                <span class="bio-lbl">Name in Malayalam:</span>
-                <span class="bio-val" style="font-family:'Anek Malayalam', sans-serif;">${nameMl}</span>
-            </div>` : ''}
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Gender:</span>
-                    <span class="bio-val">${gender}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Enrollment No:</span>
-                    <span class="bio-val bold">${enroll}</span>
+                <div class="photo-frame">
+                    ${photo ? `<img src="${photo}" alt="Student Photo">` : 'AFFIX RECENT<br>PASSPORT SIZE<br>PHOTO'}
                 </div>
             </div>
 
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Date of Birth:</span>
-                    <span class="bio-val">${dob}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Age:</span>
-                    <span class="bio-val">${age}</span>
-                </div>
-            </div>
-
-            <div class="bio-line">
-                <span class="bio-lbl">Current Address:</span>
-                <span class="bio-val">${address}</span>
-            </div>
-
-            <div class="bio-line">
-                <span class="bio-lbl">Permanent Address:</span>
-                <span class="bio-val">${address}</span>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Course / Program:</span>
-                    <span class="bio-val bold">${course}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Class / Year:</span>
-                    <span class="bio-val">${yearText}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Place / City:</span>
-                    <span class="bio-val">${place}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">District & State:</span>
-                    <span class="bio-val">${district}${state ? `, ${state}` : ''}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Telephone / Mobile:</span>
-                    <span class="bio-val">${contact}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Alternative Contact:</span>
-                    <span class="bio-val">${altContact}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Email Address:</span>
-                    <span class="bio-val">${email}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Blood Group:</span>
-                    <span class="bio-val">${blood}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Father's Name:</span>
-                    <span class="bio-val">${father}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Occupation:</span>
-                    <span class="bio-val">${fatherOcc}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Mother's Name:</span>
-                    <span class="bio-val">${mother}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">House / Residence:</span>
-                    <span class="bio-val">${house !== '-' ? house : residence}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Emergency Contact / Guardian:</span>
-                    <span class="bio-val">${father !== '-' ? father : name}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Contact No.:</span>
-                    <span class="bio-val">${contact}</span>
-                </div>
-            </div>
-
-            <div class="section-heading">EDUCATIONAL BACKGROUND</div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Madrasa Education:</span>
-                    <span class="bio-val">${madrasa}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">School / High School:</span>
-                    <span class="bio-val">${school}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Dars / Islamic Studies:</span>
-                    <span class="bio-val">${dars}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Learned Kithabs:</span>
-                    <span class="bio-val">${kithabs}</span>
-                </div>
+            <div class="form-rows-container">
+                <div class="form-row"><span class="form-label">വിദ്യാർത്ഥിയുടെ പേര് (Name)</span><span class="form-colon">:</span><span class="form-val">${name.toUpperCase()}${nameMl ? ' (' + nameMl + ')' : ''}</span></div>
+                <div class="form-row"><span class="form-label">എൻറോൾമെന്റ് നമ്പർ (Enroll No)</span><span class="form-colon">:</span><span class="form-val">${enroll}</span></div>
+                <div class="form-row"><span class="form-label">കോഴ്‌സും ക്ലാസ്സും (Course &amp; Class)</span><span class="form-colon">:</span><span class="form-val">${course} — ${yearText}</span></div>
+                <div class="form-row"><span class="form-label">താമസസ്ഥലം (Place, District)</span><span class="form-colon">:</span><span class="form-val">${place}${district && district !== '-' ? ', ' + district : ''}${state ? ', ' + state : ''}</span></div>
+                <div class="form-row"><span class="form-label">പിതാവിന്റെ പേര് (Father's Name)</span><span class="form-colon">:</span><span class="form-val">${father}${fatherOcc && fatherOcc !== '-' ? ' (' + fatherOcc + ')' : ''}</span></div>
+                <div class="form-row"><span class="form-label">മാതാവിന്റെ പേര് (Mother's Name)</span><span class="form-colon">:</span><span class="form-val">${mother}</span></div>
+                <div class="form-row"><span class="form-label">സ്ഥിരമായ മേൽവിലാസം (Address)</span><span class="form-colon">:</span><span class="form-val">${address}${pincode && pincode !== '-' ? ' – PIN : ' + pincode : ''}</span></div>
+                <div class="form-row"><span class="form-label">ഫോൺ നമ്പർ (Contact)</span><span class="form-colon">:</span><span class="form-val">${contact}${altContact && altContact !== '-' ? ' &nbsp;|&nbsp; Alt: ' + altContact : ''}</span></div>
+                <div class="form-row"><span class="form-label">ഇമെയിൽ &amp; ബ്ലഡ് ഗ്രൂപ്പ്</span><span class="form-colon">:</span><span class="form-val">${email} &nbsp;|&nbsp; Blood Group: ${blood}</span></div>
+                <div class="form-row"><span class="form-label">ജനന തിയ്യതി &amp; വയസ്സ് (DOB / Age)</span><span class="form-colon">:</span><span class="form-val">${dob} (${age})</span></div>
+                <div class="form-row"><span class="form-label">ആധാർ നമ്പർ (Aadhaar No)</span><span class="form-colon">:</span><span class="form-val">${aadhaar}</span></div>
+                <div class="form-row"><span class="form-label">താമസ സൗകര്യം (Residence)</span><span class="form-colon">:</span><span class="form-val">${residence}</span></div>
+                <div class="form-row"><span class="form-label">മദ്രസ / സ്കൂൾ പഠനം</span><span class="form-colon">:</span><span class="form-val">${madrasa !== '-' ? madrasa + ' | ' : ''}School: ${school}</span></div>
+                <div class="form-row"><span class="form-label">ദർസ് &amp; ഓതിയ കിത്താബുകൾ</span><span class="form-colon">:</span><span class="form-val">${dars}${kithabs && kithabs !== '-' ? ' — ' + kithabs : ''}</span></div>
             </div>
         </div>
 
         <div>
-            <div class="bio-status-bar">
-                <div>
-                    <span class="bio-status-text">CURRENT STUDENT STATUS:</span>
-                    <span class="bio-status-ml">(വിദ്യാർത്ഥിയുടെ നിലവിലെ അഡ്മിഷൻ അവസ്ഥ)</span>
-                </div>
-                <div class="bio-status-badge">
-                    ${status.toUpperCase()}
-                </div>
+            <div class="dec-title-wrap"><div class="dec-title-box">സത്യപ്രസ്താവന (DECLARATION)</div></div>
+            <p class="undertaking-text">
+                കോളേജിന്റെ എല്ലാ നിയമങ്ങളും ചട്ടങ്ങളും അനുസരിച്ച് പ്രവർത്തിക്കുവാൻ ഞാൻ സന്നദ്ധനാണെന്നും, മേൽ കാണിച്ച വിവരങ്ങളെല്ലാം സത്യമാണെന്നും ഞാൻ ഇതിനാൽ സാക്ഷ്യപ്പെടുത്തുന്നു.
+            </p>
+            <div class="sig-row">
+                <div style="flex:1; display:flex; align-items:flex-end;"><span>തിയ്യതി :</span><span class="sig-val"></span></div>
+                <div style="flex:1.4; display:flex; align-items:flex-end; justify-content:center;"><span>വിദ്യാർത്ഥിയുടെ പേര്:</span><span class="sig-val">${name}</span></div>
+                <div style="flex:1; display:flex; align-items:flex-end; justify-content:flex-end;"><span>ഒപ്പ്:</span><span class="sig-val" style="width:95px;"></span></div>
             </div>
-
-            <div class="bio-cert-box">
-                <p class="bio-cert-text">
-                    I hereby certify that the above information is true and correct to the best of my knowledge and belief. I also understand that any misrepresentation will be considered reason for cancellation of admission, withholding of results, or disciplinary action by the college authorities.
-                </p>
-                <div class="bio-cert-sigs">
-                    <div class="bio-sig-col">
-                        <div class="bio-sig-line">Date</div>
-                    </div>
-                    <div class="bio-sig-col">
-                        <div class="bio-sig-line">Signature of Student / Guardian</div>
-                    </div>
-                    <div class="bio-sig-col">
-                        <div class="bio-sig-line">Principal / College Seal</div>
-                    </div>
-                </div>
+            <div class="office-divider"><span class="office-divider-line"></span><span class="office-divider-text">(For Office Use)</span><span class="office-divider-line"></span></div>
+            <div class="office-row">
+                <div class="office-col">Status : <span class="office-val">${status.toUpperCase()}</span></div>
+                <div class="office-col">Signature of Principal : <span class="office-val"></span></div>
             </div>
         </div>
     </div>
@@ -6244,7 +5951,7 @@ const initAdminDashboard = () => {
 
                                     <span>STUDENT & COURSE SUMMARY</span>
                                     <span class="ml-title">വിദ്യാർത്ഥി വിവരണം</span>
-                                </div >
+                                </div>
                                 <table class="grid-table info-table">
                                     <tbody>
                                         <tr>
@@ -6314,7 +6021,7 @@ const initAdminDashboard = () => {
                         <td colspan="3" style="padding-top:2px;">IN WORDS : &nbsp; ${hasNumericMarks ? toDigitWords(totalObtained, 3) : '-'}</td>
                     </tr>
                 </table>
-            </div >
+            </div>
 
     <div class="footer-area">
         <div class="pass-info">
@@ -6328,10 +6035,10 @@ const initAdminDashboard = () => {
             <div class="sig-box">CONTROLLER OF<br>EXAMINATIONS</div>
         </div>
     </div>
-        </div >
-    </div >
-</body >
-</html > `;
+        </div>
+    </div>
+</body>
+</html> `;
                             const printWindow = window.open('', '_blank', 'height=800,width=900');
                             if (!printWindow) {
                                 alert("Popup blocker prevented printing. Please allow popups and try again.");
@@ -6344,18 +6051,18 @@ const initAdminDashboard = () => {
                             return;
                         } else {
                             contentHTML = `
-    < div style = "border:1px dashed #dc3545; background:#fff8f8; color:#721c24; padding:20px; text-align:center; border-radius:6px; margin:20px 0; font-weight:600;" >
+    <div style="border:1px dashed #dc3545; background:#fff8f8; color:#721c24; padding:20px; text-align:center; border-radius:6px; margin:20px 0; font-weight:600;">
         No examination results published for enrollment number: ${enroll}
-                                </div >
+                                </div>
     `;
                         }
                     } else {
                         // PRINT PROFILE
                         contentHTML = `
-    < div class="section-ribbon" >
+    <div class="section-ribbon">
                                 <span>1. BASIC IDENTIFICATION</span>
                                 <span class="ml-title">അടിസ്ഥാന വിവരങ്ങൾ</span>
-                            </div >
+                            </div>
                             <table class="grid-table info-table">
                                 <tbody>
                                     <tr>
@@ -6704,10 +6411,14 @@ const initAdminDashboard = () => {
             const id = deleteContentBtn.getAttribute('data-id');
             if (confirm('Are you sure you want to delete this section?')) {
                 try {
-                    const res = await fetch(getApiUrl(`/ api / admin / content / ${id} `), { method: 'DELETE' });
+                    let contents = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
+                    contents = contents.filter(c => c.id !== id);
+                    localStorage.setItem('anwariyya_dynamic_contents', JSON.stringify(contents));
+
+                    const res = await fetch(getApiUrl(`/api/admin/content/${encodeURIComponent(id)}`), { method: 'DELETE' });
                     const result = await res.json();
                     if (result.success) {
-                        window.showSnackbar(result.message);
+                        window.showSnackbar(result.message || 'Section deleted.');
                         if (typeof loadAdminContents === 'function') loadAdminContents();
                     } else {
                         window.showSnackbar(result.message || 'Failed to delete content section.');
@@ -6901,14 +6612,25 @@ const initAdminDashboard = () => {
     if (editResultForm) {
         editResultForm.addEventListener('submit', async function (e) {
             e.preventDefault();
-            const enroll = document.getElementById('editResultEnrollNo').value;
+            const enroll = String(document.getElementById('editResultEnrollNo').value || '').trim();
             if (!enroll) return;
+            const cleanEnroll = enroll.toLowerCase();
 
             try {
-                const res = await fetch(getApiUrl('/api/admin/data'));
-                const data = await res.json();
+                let data = {};
+                try {
+                    const res = await fetch(getApiUrl('/api/admin/data'));
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    data = await res.json();
+                } catch (fetchErr) {
+                    data = {
+                        results: JSON.parse(sessionStorage.getItem('anwariyya_all_results_cache')) || [],
+                        students: JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [],
+                        progressCards: {}
+                    };
+                }
                 let resultsDb = data.results || [];
-                const resultIndex = resultsDb.findIndex(r => getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) === enroll);
+                const resultIndex = resultsDb.findIndex(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
 
                 if (resultIndex > -1) {
                     const inputs = document.querySelectorAll('#editResultFieldsContainer input');
@@ -6970,8 +6692,12 @@ const initAdminDashboard = () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
                     });
+                    try {
+                        sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(resultsDb));
+                        sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(studentsDb));
+                    } catch (e) { }
 
-                    const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
+                    const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('editResultModal'));
                     if (modalInstance) modalInstance.hide();
 
                     loadResultsTable(true);
@@ -6989,7 +6715,7 @@ const initAdminDashboard = () => {
                         editedAt: new Date().toISOString(),
                         editedSubjects: []
                     };
-                    const studentDetails = (data.students || []).find(s => getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) === enroll);
+                    const studentDetails = (data.students || []).find(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
                     if (studentDetails) {
                         newResult.Name = studentDetails.Name;
                         newResult.Course = studentDetails.Course;
@@ -7036,8 +6762,12 @@ const initAdminDashboard = () => {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ results: resultsDb, students: studentsDb, progressCards: progressCards })
                     });
+                    try {
+                        sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(resultsDb));
+                        sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(studentsDb));
+                    } catch (e) { }
 
-                    const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editResultModal'));
+                    const modalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('editResultModal'));
                     if (modalInstance) modalInstance.hide();
 
                     loadResultsTable(true);
@@ -7195,10 +6925,10 @@ const initAdminDashboard = () => {
                 if (student && typeof student === 'object') {
                     Object.keys(student).forEach(key => {
                         const lk = key.toLowerCase();
-                            if (!['password', 'pin', '_id', 'id', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lk)) {
-                                allKeys.add(key);
-                            }
-                        });
+                        if (!['password', 'pin', '_id', 'id', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lk)) {
+                            allKeys.add(key);
+                        }
+                    });
                 }
             });
 
@@ -8273,22 +8003,23 @@ const initAdminDashboard = () => {
             }
         }
 
-        // Student Selection Handler
-        studentSelect.addEventListener('change', async function () {
-            const enroll = this.value;
+        // Shared Auto-Fill Helper (used by both Select dropdown and Enrollment No. typing)
+        let lastAutoFilledEnroll = '';
+        async function applyStudentAutoFill(enroll, studentName, course, year, fromTypedInput = false) {
             if (!enroll) {
+                lastAutoFilledEnroll = '';
                 modeBadge.className = 'badge bg-primary text-white';
                 modeBadge.textContent = 'New Result Entry';
                 return;
             }
+            const cleanEnroll = String(enroll).trim().toLowerCase();
+            if (fromTypedInput && lastAutoFilledEnroll === cleanEnroll) return;
+            lastAutoFilledEnroll = cleanEnroll;
 
-            const selectedOpt = this.selectedOptions[0];
-            const studentName = selectedOpt?.dataset?.name || '';
-            const course = selectedOpt?.dataset?.course || '';
-            const year = selectedOpt?.dataset?.year || '1';
-
-            enrollInput.value = enroll;
-            nameInput.value = studentName;
+            if (!fromTypedInput && enrollInput) {
+                enrollInput.value = enroll;
+            }
+            if (nameInput) nameInput.value = studentName;
             if (course) {
                 let matched = false;
                 Array.from(courseSelect.options).forEach(opt => {
@@ -8305,12 +8036,12 @@ const initAdminDashboard = () => {
                     courseSelect.value = course;
                 }
             }
-            yearInput.value = year;
+            if (yearInput) yearInput.value = year;
 
             // Check if student already has a published result
             try {
                 const allResults = JSON.parse(sessionStorage.getItem('anwariyya_all_results_cache')) || [];
-                const existingRes = allResults.find(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === String(enroll).trim().toLowerCase());
+                const existingRes = allResults.find(r => String(getStudentProp(r, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanEnroll);
 
                 if (existingRes) {
                     modeBadge.className = 'badge bg-warning text-dark';
@@ -8321,7 +8052,7 @@ const initAdminDashboard = () => {
                         'enrollno', 'enrollment number', 'enroll no', 'enroll no.',
                         'name', 'full name', 'studentname',
                         'course', 'class', 'year', 'currentyear',
-                        'status', 'rank', 'isedited', 'edited', 'editedsubjects',
+                        'status', 'rank', 'isedited', 'edited', 'editedat', 'editedsubjects',
                         'savedtoprogresscardat', 'photo', '_id', 'id',
                         'total', 'grandtotal', 'percentage', 'remarks'
                     ];
@@ -8347,7 +8078,60 @@ const initAdminDashboard = () => {
                 console.error('Error checking existing results:', err);
                 await loadConfiguredSubjects(course, year);
             }
+        }
+
+        // Student Selection Handler
+        studentSelect.addEventListener('change', async function () {
+            const enroll = this.value;
+            if (!enroll) {
+                await applyStudentAutoFill('', '', '', '1', false);
+                return;
+            }
+            const selectedOpt = this.selectedOptions[0];
+            const studentName = selectedOpt?.dataset?.name || '';
+            const course = selectedOpt?.dataset?.course || '';
+            const year = selectedOpt?.dataset?.year || '1';
+            await applyStudentAutoFill(enroll, studentName, course, year, false);
         });
+
+        // Auto-Fill when typing Enrollment No. directly
+        if (enrollInput) {
+            const lookupByEnrollInput = async () => {
+                const typed = String(enrollInput.value || '').trim();
+                if (!typed) {
+                    lastAutoFilledEnroll = '';
+                    if (studentSelect) studentSelect.value = '';
+                    return;
+                }
+                const cleanTyped = typed.toLowerCase();
+                let students = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
+                if (students.length === 0) {
+                    try {
+                        const res = await fetch(getApiUrl('/api/admin/data'));
+                        if (res.ok) {
+                            const data = await res.json();
+                            students = data.students || [];
+                            sessionStorage.setItem('anwariyya_all_students_cache', JSON.stringify(students));
+                            if (Array.isArray(data.results)) {
+                                sessionStorage.setItem('anwariyya_all_results_cache', JSON.stringify(data.results));
+                            }
+                        }
+                    } catch (e) { }
+                }
+
+                const match = students.find(s => String(getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '').trim().toLowerCase() === cleanTyped);
+                if (match) {
+                    const matchedEnroll = String(getStudentProp(match, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || typed).trim();
+                    const sName = match.Name || match['Full Name'] || 'Student';
+                    const sCourse = match.Course || match.Class || '';
+                    const sYear = String(match.CurrentYear || match.Year || '1');
+                    if (studentSelect) studentSelect.value = matchedEnroll;
+                    await applyStudentAutoFill(matchedEnroll, sName, sCourse, sYear, true);
+                }
+            };
+            enrollInput.addEventListener('input', lookupByEnrollInput);
+            enrollInput.addEventListener('change', lookupByEnrollInput);
+        }
 
         // Add Subject button
         if (addSubjectBtn) {
@@ -8596,34 +8380,46 @@ const initAdminDashboard = () => {
     // Initialize Manual Result Entry
     initManualResultEntry();
 
-    // --- Site Content (About Us) Management ---
+    // --- Site Content (About Us & Dynamic Sections) Management ---
+    const syncSiteContentToServer = async (aboutOverride, sectionsOverride) => {
+        try {
+            let currentAbout = JSON.parse(localStorage.getItem('anwariyya_about_content') || 'null');
+            let currentSections = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents') || '[]');
+            if (aboutOverride !== undefined) currentAbout = aboutOverride;
+            if (sectionsOverride !== undefined) currentSections = sectionsOverride;
+
+            await fetch(getApiUrl('/api/admin/sync'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    siteContent: {
+                        about: currentAbout,
+                        sections: currentSections
+                    }
+                })
+            });
+        } catch (err) {
+            console.warn('Could not sync siteContent to server:', err);
+        }
+    };
+
     const aboutUsForm = document.getElementById('aboutUsForm');
     if (aboutUsForm) {
-        // Load existing data
-        const storedAbout = JSON.parse(localStorage.getItem('anwariyya_about_content'));
+        const storedAbout = JSON.parse(localStorage.getItem('anwariyya_about_content') || 'null');
         const aboutImagePreview = document.getElementById('aboutImagePreview');
 
-        if (storedAbout) {
-            if (storedAbout.title) document.getElementById('aboutTitleInput').value = storedAbout.title;
-            if (storedAbout.subtitle) document.getElementById('aboutSubtitleInput').value = storedAbout.subtitle;
-            if (storedAbout.description) document.getElementById('aboutDescInput').value = storedAbout.description;
-            if (storedAbout.image) {
-                aboutImagePreview.src = storedAbout.image;
+        const populateAboutFields = (aboutObj) => {
+            if (!aboutObj) return;
+            if (aboutObj.title) document.getElementById('aboutTitleInput').value = aboutObj.title;
+            if (aboutObj.subtitle) document.getElementById('aboutSubtitleInput').value = aboutObj.subtitle;
+            if (aboutObj.description) document.getElementById('aboutDescInput').value = aboutObj.description;
+            if (aboutObj.image && aboutImagePreview) {
+                aboutImagePreview.src = aboutObj.image;
                 aboutImagePreview.style.display = 'block';
             }
-        }
+        };
+        populateAboutFields(storedAbout);
 
-        // Handle Image Selection and Preview
-        document.getElementById('aboutImageInput').addEventListener('change', function (e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                aboutImagePreview.src = event.target.result;
-                aboutImagePreview.style.display = 'block';
-            };
-            reader.readAsDataURL(file);
-        });
         const aboutImageInput = document.getElementById('aboutImageInput');
         if (aboutImageInput) {
             aboutImageInput.addEventListener('change', function (e) {
@@ -8639,23 +8435,27 @@ const initAdminDashboard = () => {
         }
 
         // Save Changes
-        aboutUsForm.addEventListener('submit', function (e) {
+        aboutUsForm.addEventListener('submit', async function (e) {
             e.preventDefault();
+            const curStored = JSON.parse(localStorage.getItem('anwariyya_about_content') || 'null');
             const newContent = {
                 title: document.getElementById('aboutTitleInput').value.trim(),
                 subtitle: document.getElementById('aboutSubtitleInput').value.trim(),
                 description: document.getElementById('aboutDescInput').value.trim(),
-                image: aboutImagePreview.src && aboutImagePreview.src.includes('data:image') ? aboutImagePreview.src : (storedAbout ? storedAbout.image : '')
+                image: aboutImagePreview && aboutImagePreview.src && aboutImagePreview.src.includes('data:image')
+                    ? aboutImagePreview.src
+                    : (curStored ? curStored.image : '')
             };
 
             localStorage.setItem('anwariyya_about_content', JSON.stringify(newContent));
+            await syncSiteContentToServer(newContent, undefined);
             window.showSnackbar("About Us content updated successfully! Changes will reflect on the home page.");
         });
 
         // Handle Drop 'About Us' Content
         const dropAboutUsBtn = document.getElementById('dropAboutUsBtn');
         if (dropAboutUsBtn) {
-            dropAboutUsBtn.addEventListener('click', () => {
+            dropAboutUsBtn.addEventListener('click', async () => {
                 const backup = localStorage.getItem('anwariyya_about_content');
                 if (!backup) {
                     window.showSnackbar("No custom About Us content to drop.");
@@ -8664,19 +8464,17 @@ const initAdminDashboard = () => {
 
                 localStorage.removeItem('anwariyya_about_content');
                 aboutUsForm.reset();
-                document.getElementById('aboutImagePreview').style.display = 'none';
-                document.getElementById('aboutImagePreview').src = '';
+                if (aboutImagePreview) {
+                    aboutImagePreview.style.display = 'none';
+                    aboutImagePreview.src = '';
+                }
+                await syncSiteContentToServer(null, undefined);
 
-                window.showSnackbar("About Us content dropped. Reverted to default.", () => {
+                window.showSnackbar("About Us content dropped. Reverted to default.", async () => {
                     localStorage.setItem('anwariyya_about_content', backup);
                     const restored = JSON.parse(backup);
-                    if (restored.title) document.getElementById('aboutTitleInput').value = restored.title;
-                    if (restored.subtitle) document.getElementById('aboutSubtitleInput').value = restored.subtitle;
-                    if (restored.description) document.getElementById('aboutDescInput').value = restored.description;
-                    if (restored.image) {
-                        document.getElementById('aboutImagePreview').src = restored.image;
-                        document.getElementById('aboutImagePreview').style.display = 'block';
-                    }
+                    populateAboutFields(restored);
+                    await syncSiteContentToServer(restored, undefined);
                     window.showSnackbar("About Us content restored.");
                 });
             });
@@ -8684,10 +8482,40 @@ const initAdminDashboard = () => {
     }
 
     // --- Additional Custom Sections Logic ---
-    function loadAdminContents() {
+    async function loadAdminContents() {
         const grid = document.getElementById('adminContentGrid');
         if (!grid) return;
-        const contents = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
+
+        let contents = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
+        if (sessionStorage.getItem('admin_token') || localStorage.getItem('admin_token')) {
+            try {
+                const res = await fetch(getApiUrl('/api/admin/data'));
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.siteContent) {
+                        if (Array.isArray(data.siteContent.sections)) {
+                            contents = data.siteContent.sections;
+                            localStorage.setItem('anwariyya_dynamic_contents', JSON.stringify(contents));
+                        }
+                        if (data.siteContent.about) {
+                            localStorage.setItem('anwariyya_about_content', JSON.stringify(data.siteContent.about));
+                            const aboutTitleEl = document.getElementById('aboutTitleInput');
+                            if (aboutTitleEl && !aboutTitleEl.value) {
+                                if (data.siteContent.about.title) aboutTitleEl.value = data.siteContent.about.title;
+                                if (data.siteContent.about.subtitle) document.getElementById('aboutSubtitleInput').value = data.siteContent.about.subtitle;
+                                if (data.siteContent.about.description) document.getElementById('aboutDescInput').value = data.siteContent.about.description;
+                                const prev = document.getElementById('aboutImagePreview');
+                                if (prev && data.siteContent.about.image) {
+                                    prev.src = data.siteContent.about.image;
+                                    prev.style.display = 'block';
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e) { }
+        }
+
         if (contents.length === 0) {
             grid.innerHTML = '<div class="col-12 text-center text-muted py-3">No additional custom sections added.</div>';
             return;
@@ -8758,24 +8586,25 @@ const initAdminDashboard = () => {
             const desc = document.getElementById('customContentDesc').value.trim();
             const imgInput = document.getElementById('customContentImage');
 
-            const processAdd = (imgData = '') => {
-                let db = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
+            const processAdd = async (imgData = '') => {
+                let dbList = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
                 const editId = customContentIdInput ? customContentIdInput.value : '';
 
                 if (editId) {
-                    const idx = db.findIndex(c => c.id === editId);
+                    const idx = dbList.findIndex(c => c.id === editId);
                     if (idx > -1) {
-                        db[idx].title = title;
-                        db[idx].description = desc;
-                        db[idx].image = imgData;
+                        dbList[idx].title = title;
+                        dbList[idx].description = desc;
+                        dbList[idx].image = imgData;
                     }
                     window.showSnackbar(`Custom section "${title}" updated!`);
                 } else {
-                    db.push({ id: Date.now().toString(36), title: title, description: desc, image: imgData });
+                    dbList.push({ id: 'sec_' + Date.now().toString(36), title: title, description: desc, image: imgData });
                     window.showSnackbar(`Custom section "${title}" added!`);
                 }
 
-                localStorage.setItem('anwariyya_dynamic_contents', JSON.stringify(db));
+                localStorage.setItem('anwariyya_dynamic_contents', JSON.stringify(dbList));
+                await syncSiteContentToServer(undefined, dbList);
                 loadAdminContents();
 
                 const modal = bootstrap.Modal.getInstance(document.getElementById('addContentModal'));
@@ -8896,7 +8725,6 @@ const initAdminDashboard = () => {
         });
     }
 
-    // --- Add Admission Logic (Admin Dashboard) ---
     // --- Add Admission Logic (Admin Dashboard - Multi-Step Admission Portal Design) ---
     let admModalCurrentStep = 1;
     const admModalTotalSteps = 4;
@@ -8965,19 +8793,8 @@ const initAdminDashboard = () => {
     };
 
     window.admModalSetCourseType = (type) => {
-        const isMuthawal = (type === 'Muthawal' || String(type || '').toLowerCase().includes('muthaw'));
-        const step2NavTitle = document.getElementById('admModalStep2NavTitle');
-        const step2Header = document.getElementById('admModalStep2TitleText');
-        if (step2NavTitle) {
-            step2NavTitle.innerHTML = isMuthawal
-                ? '2. Previous Dars<br><span class="malayalam-font small">(മുൻപഠനം)</span>'
-                : '2. Madrasa<br><span class="malayalam-font small">(മദ്രസ)</span>';
-        }
-        if (step2Header) {
-            step2Header.innerHTML = isMuthawal
-                ? 'Previous Education & Dars Details <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മുൻപഠനം / കിതാബുകൾ)</span>'
-                : 'Madrasa Education <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മദ്രസാ പഠനം)</span>';
-        }
+        const courseSelect = document.getElementById('admModalCourse');
+        const isMuthawal = type === 'Muthawal' || (courseSelect && String(courseSelect.value || '').toLowerCase().includes('muthaw'));
 
         const muthawalCatGroup = document.getElementById('admModalMuthawalCatGroup');
         if (muthawalCatGroup) muthawalCatGroup.style.display = isMuthawal ? 'block' : 'none';
@@ -9008,7 +8825,7 @@ const initAdminDashboard = () => {
             let age = today.getFullYear() - dob.getFullYear();
             const m = today.getMonth() - dob.getMonth();
             if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
-            ageEl.value = age >= 0 ? age : '';
+            ageEl.value = age > 0 ? age : '';
         });
     }
 
@@ -9042,7 +8859,6 @@ const initAdminDashboard = () => {
     if (addAdmissionForm) {
         addAdmissionForm.addEventListener('submit', function (e) {
             e.preventDefault();
-
             const fullName = document.getElementById('admModalName') ? document.getElementById('admModalName').value.trim() : '';
             const course = document.getElementById('admModalCourse') ? document.getElementById('admModalCourse').value : '';
             const photoInput = document.getElementById('admModalPhoto');
@@ -9052,7 +8868,6 @@ const initAdminDashboard = () => {
                 const dateApplied = (document.getElementById('admModalDate') && document.getElementById('admModalDate').value)
                     ? document.getElementById('admModalDate').value
                     : new Date().toISOString().split('T')[0];
-
                 const muthawalCat = document.getElementById('admModalMuthawalCategory') ? document.getElementById('admModalMuthawalCategory').value : '';
 
                 const newAdmission = {
@@ -9074,11 +8889,7 @@ const initAdminDashboard = () => {
                     dob: document.getElementById('admModalDOB') ? document.getElementById('admModalDOB').value : '',
                     gender: document.getElementById('admModalGender') ? document.getElementById('admModalGender').value : '',
                     bloodGroup: document.getElementById('admModalBlood') ? document.getElementById('admModalBlood').value : '',
-                    phone: document.getElementById('admModalPhone') ? document.getElementById('admModalPhone').value : '',
-                    email: document.getElementById('admModalEmail') ? document.getElementById('admModalEmail').value : '',
-                    guardianName: document.getElementById('admModalGuardian') ? document.getElementById('admModalGuardian').value : '',
                     guardianPhone: document.getElementById('admModalGuardianPhone') ? document.getElementById('admModalGuardianPhone').value : '',
-                    address: document.getElementById('admModalAddress') ? document.getElementById('admModalAddress').value : '',
                     lastExam: document.getElementById('admModalLastExam') ? document.getElementById('admModalLastExam').value : '',
                     institution: document.getElementById('admModalInstitution') ? document.getElementById('admModalInstitution').value : '',
                     grade: document.getElementById('admModalGrade') ? document.getElementById('admModalGrade').value : '',
@@ -9103,7 +8914,6 @@ const initAdminDashboard = () => {
                 };
 
                 try {
-                    // Sync to backend server
                     const res = await fetch(getApiUrl('/api/admin/data'));
                     if (res.ok) {
                         const data = await res.json();
@@ -9119,7 +8929,6 @@ const initAdminDashboard = () => {
                     console.error("Failed to sync new admission to server:", err);
                 }
 
-                // Update local storage backup
                 let admissionsDB = JSON.parse(localStorage.getItem('anwariyya_admissions_db')) || [];
                 admissionsDB.push(newAdmission);
                 localStorage.setItem('anwariyya_admissions_db', JSON.stringify(admissionsDB));
@@ -9141,7 +8950,6 @@ const initAdminDashboard = () => {
 
             if (photoInput && photoInput.files && photoInput.files[0]) {
                 const reader = new FileReader();
-                reader.onload = function (e) { processForm(e.target.result); };
                 reader.onload = function (ev) { processForm(ev.target.result); };
                 reader.readAsDataURL(photoInput.files[0]);
             } else {
@@ -9150,7 +8958,6 @@ const initAdminDashboard = () => {
         });
     }
 
-    // --- Manage Class Subjects Logic ---
     // --- Permanent Institution Curriculum & Manage Class Subjects Logic ---
     const defaultPermanentMasterSubjects = [
         "Thafseer",
@@ -9181,14 +8988,11 @@ const initAdminDashboard = () => {
     ];
 
     const defaultPermanentSubjectMappings = [
-        // Muthawal Course
+        // Muthawal Course (2 Classes: 9, 10)
         { id: "map_muthawal_9", course: "Muthawal", year: "9", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
         { id: "map_muthawal_10", course: "Muthawal", year: "10", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
-        { id: "map_muthawal_1", course: "Muthawal", year: "1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
-        { id: "map_muthawal_2", course: "Muthawal", year: "2", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
-        { id: "map_muthawal_dawra", course: "Muthawal", year: "Dawra", subjects: ["Bukhari", "Muslim", "Thuhfa", "Muthawal", "Ihya", "Aboosaood", "Muvatwa"] },
 
-        // Shareeath Course
+        // Shareeath Course (8 Classes: 1 to 8)
         { id: "map_shareeath_1", course: "Shareeath", year: "1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Aklaq", "Malayalam", "English"] },
         { id: "map_shareeath_2", course: "Shareeath", year: "2", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
         { id: "map_shareeath_3", course: "Shareeath", year: "3", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
@@ -9197,23 +9001,11 @@ const initAdminDashboard = () => {
         { id: "map_shareeath_6", course: "Shareeath", year: "6", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Balaghar", "Usulul Fiqh"] },
         { id: "map_shareeath_7", course: "Shareeath", year: "7", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Mandiq", "Usulul Fiqh"] },
         { id: "map_shareeath_8", course: "Shareeath", year: "8", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
-        { id: "map_shareeath_9", course: "Shareeath", year: "9", subjects: ["Thafseer", "Fiqh", "Nahwu", "Thareekh", "Balaghar", "Malayalam", "English"] },
-        { id: "map_shareeath_10", course: "Shareeath", year: "10", subjects: ["Thafseer & Hadeesh", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Mandiq & Thareekh", "Usulul Fiqh", "Malayalam", "English"] },
-        { id: "map_shareeath_mukhthasar", course: "Shareeath", year: "Mukhthasar", subjects: ["Fiqh", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
-        { id: "map_shareeath_plus1", course: "Shareeath", year: "+1", subjects: ["Thafseer", "Fiqh", "Nahwu", "Hadeesh", "Malayalam", "English"] },
-        { id: "map_shareeath_plus2", course: "Shareeath", year: "+2", subjects: ["Thafseer", "Fiqh (Fathul Mueen)", "Nahwu (Alfiyya)", "Usulul Fiqh", "Malayalam", "English"] },
-        { id: "map_shareeath_d1", course: "Shareeath", year: "D1", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Balaghar", "Usulul Fiqh"] },
-        { id: "map_shareeath_d2", course: "Shareeath", year: "D2", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Hadeesh", "Mandiq", "Usulul Fiqh"] },
-        { id: "map_shareeath_d3", course: "Shareeath", year: "D3", subjects: ["Fiqh (Fathul Mueen)", "Thafseer", "Nahwu", "Hadeesh", "Tajweed"] },
 
-        // Hifz Course
+        // Hifz Course (3 Classes: 1, 2, 3)
         { id: "map_hifz_1", course: "Hifz", year: "1", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
         { id: "map_hifz_2", course: "Hifz", year: "2", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-        { id: "map_hifz_3", course: "Hifz", year: "3", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-        { id: "map_hifz_4", course: "Hifz", year: "4", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-        { id: "map_hifz_5", course: "Hifz", year: "5", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-        { id: "map_hifz_6", course: "Hifz", year: "6", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] },
-        { id: "map_hifz_7", course: "Hifz", year: "7", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] }
+        { id: "map_hifz_3", course: "Hifz", year: "3", subjects: ["Hifzul Quran", "Tajweed", "Islamic Studies", "Malayalam", "English"] }
     ];
 
     let autoCheckAssignedSubjects;
@@ -9232,7 +9024,6 @@ const initAdminDashboard = () => {
 
     let activePoolFilter = 'all';
     let activePoolSearch = '';
-
     let poolViewMode = 'chips'; // 'chips' or 'grouped'
     let poolSortAsc = false;
 
@@ -9254,41 +9045,29 @@ const initAdminDashboard = () => {
         let pool = [];
         try {
             const raw = localStorage.getItem('anwariyya_master_subjects');
-            if (raw) pool = JSON.parse(raw);
-        } catch (e) {
-            console.warn("Storage parse error for master subjects:", e);
-        }
-
-        if (!Array.isArray(pool) || pool.length === 0) {
-            pool = [...defaultPermanentMasterSubjects];
-            try {
-                localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
-            } catch (e) { }
-        } else {
-            // Clean pool: ensure array of non-empty strings
-            pool = pool
-                .map(s => (s && typeof s === 'object') ? (s.name || s.subject || '') : String(s || ''))
-                .map(s => s.trim())
-                .filter(s => s.length > 0);
-            if (pool.length === 0) {
-                pool = [...defaultPermanentMasterSubjects];
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) pool = parsed;
             }
+        } catch (e) { }
+
+        if (pool.length === 0) {
+            pool = [...defaultPermanentMasterSubjects];
+            localStorage.setItem('anwariyya_master_subjects', JSON.stringify(pool));
         }
 
         if (poolSortAsc) {
             pool = [...pool].sort((a, b) => a.localeCompare(b));
         }
 
-        // Category stats
         const allCount = pool.length;
-        const shariaCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'sharia').length;
-        const quranCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'quran').length;
-        const langCount = pool.filter(s => getSubjectCategoryInfo(s).category === 'lang').length;
+        const shariaCount = pool.filter(sub => getSubjectCategoryInfo(sub).category === 'sharia').length;
+        const quranCount = pool.filter(sub => getSubjectCategoryInfo(sub).category === 'quran').length;
+        const langCount = pool.filter(sub => getSubjectCategoryInfo(sub).category === 'lang').length;
 
         const countBadge = document.getElementById('masterSubjectCountBadge');
         if (countBadge) countBadge.innerHTML = `<i class="bi bi-circle-fill me-1 text-success" style="font-size:6px;"></i> ${allCount} subjects`;
 
-        // Update filter counts
         const cntAll = document.getElementById('filterCountAll');
         const cntSharia = document.getElementById('filterCountSharia');
         const cntQuran = document.getElementById('filterCountQuran');
@@ -9298,7 +9077,6 @@ const initAdminDashboard = () => {
         if (cntQuran) cntQuran.textContent = quranCount;
         if (cntLang) cntLang.textContent = langCount;
 
-        // Breakdown in header
         const breakdownEl = document.getElementById('poolCategoryBreakdown');
         if (breakdownEl) {
             breakdownEl.innerHTML = `
@@ -9309,104 +9087,70 @@ const initAdminDashboard = () => {
                     <i class="bi bi-stars me-1"></i>Quran/Hadith: ${quranCount}
                 </span>
                 <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-0.5 fw-semibold" style="font-size:0.7rem;">
-                    <i class="bi bi-translate me-1"></i>Languages: ${langCount}
+                    <i class="bi bi-translate me-1"></i>Language: ${langCount}
                 </span>
             `;
         }
 
-        const listContainer = document.getElementById('masterSubjectsList');
+        const poolList = document.getElementById('masterSubjectsList');
         const checkboxesContainer = document.getElementById('subjectCheckboxes');
+        const statusTextEl = document.getElementById('poolStatusText');
 
-        if (listContainer) {
+        let displayPool = pool.filter(sub => {
+            const info = getSubjectCategoryInfo(sub);
+            const matchesFilter = activePoolFilter === 'all' || info.category === activePoolFilter;
+            const matchesSearch = !activePoolSearch || String(sub).toLowerCase().includes(activePoolSearch.toLowerCase());
+            return matchesFilter && matchesSearch;
+        });
+
+        if (poolList) {
             if (pool.length === 0) {
-                listContainer.innerHTML = `
+                poolList.innerHTML = `
                     <div class="text-center text-muted py-4 w-100">
-                        <i class="bi bi-inbox fs-2 text-muted mb-2 d-block"></i>
-                        <p class="mb-1 fw-semibold">No subjects in the pool yet.</p>
-                        <small>Type a subject name above or click "Reset to Official Curriculum" to load default subjects.</small>
+                        <i class="bi bi-inbox fs-2 d-block mb-1 opacity-50"></i>
+                        <small>No subjects in master pool yet. Add one above or use Quick Add!</small>
                     </div>
                 `;
             } else {
-                // Apply Search & Category filters
-                let displayPool = pool.filter(sub => {
-                    const info = getSubjectCategoryInfo(sub);
-                    const matchesFilter = (activePoolFilter === 'all') || (info.category === activePoolFilter);
-                    const matchesSearch = !activePoolSearch || String(sub).toLowerCase().includes(activePoolSearch.toLowerCase());
-                    return matchesFilter && matchesSearch;
-                });
-
-                // Status text in footer
-                const statusTextEl = document.getElementById('poolLiveStatusText');
                 if (statusTextEl) {
-                    if (activePoolSearch) {
-                        statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Showing <strong>${displayPool.length}</strong> of ${pool.length} subjects matching "<em>${escapeHtml(activePoolSearch)}</em>"`;
-                    } else if (activePoolFilter !== 'all') {
-                        statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Filter active: <strong>${activePoolFilter.toUpperCase()}</strong> (${displayPool.length} subjects)`;
+                    if (activePoolSearch || activePoolFilter !== 'all') {
+                        statusTextEl.innerHTML = `<i class="bi bi-funnel text-success me-1"></i> Showing <strong>${displayPool.length}</strong> of ${allCount} subjects. Click any chip or remove with <span class="text-danger fw-bold">×</span>.`;
                     } else {
-                        statusTextEl.innerHTML = `<i class="bi bi-info-circle me-1"></i> Showing all <strong>${displayPool.length}</strong> master subjects. Click on any chip or remove with <span class="text-danger fw-bold">&times;</span>.`;
+                        statusTextEl.innerHTML = `<i class="bi bi-info-circle me-1"></i> Showing all <strong>${displayPool.length}</strong> master subjects. Click any chip or remove with <span class="text-danger fw-bold">×</span>.`;
                     }
                 }
 
                 if (displayPool.length === 0) {
-                    listContainer.innerHTML = `
+                    poolList.innerHTML = `
                         <div class="text-center text-muted py-4 w-100">
-                            <i class="bi bi-search fs-3 text-muted mb-2 d-block opacity-50"></i>
-                            <p class="mb-1 fw-semibold">No subjects match "${escapeHtml(activePoolSearch)}".</p>
-                            <button class="btn btn-sm btn-outline-success mt-2" onclick="document.getElementById('newMasterSubject').value = '${escapeHtml(activePoolSearch)}'; document.getElementById('newMasterSubject').focus();">
-                                <i class="bi bi-plus-circle me-1"></i> Add "${escapeHtml(activePoolSearch)}" as new subject
-                            </button>
+                            <i class="bi bi-search fs-3 d-block mb-1 opacity-50"></i>
+                            <small>No matching subjects found.</small>
                         </div>
                     `;
-                } else if (poolViewMode === 'grouped' && activePoolFilter === 'all') {
-                    // Grouped Category View
-                    const shariaSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'sharia');
-                    const quranSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'quran');
-                    const langSubs = displayPool.filter(s => getSubjectCategoryInfo(s).category === 'lang');
-
+                } else if (poolViewMode === 'grouped') {
+                    const groups = {
+                        sharia: { title: 'Sharia / Islamic Sciences', icon: 'bi-journal-bookmark-fill text-success', items: [] },
+                        quran: { title: 'Quran & Hadith', icon: 'bi-stars text-warning-emphasis', items: [] },
+                        lang: { title: 'Languages & General', icon: 'bi-translate text-info-emphasis', items: [] }
+                    };
+                    displayPool.forEach(sub => {
+                        const cat = getSubjectCategoryInfo(sub).category;
+                        if (groups[cat]) groups[cat].items.push(sub);
+                    });
                     let groupedHtml = '';
-                    if (shariaSubs.length > 0) {
-                        groupedHtml += `
-                            <div class="pool-category-group">
-                                <div class="pool-category-group-title text-success">
-                                    <i class="bi bi-journal-bookmark-fill"></i> ശരീഅത്ത് വിഷയങ്ങൾ (Sharia & Fiqh)
-                                    <span class="badge bg-success-subtle text-success rounded-pill ms-auto">${shariaSubs.length}</span>
+                    Object.values(groups).forEach(g => {
+                        if (g.items.length > 0) {
+                            groupedHtml += `
+                                <div class="pool-category-group mb-3 w-100">
+                                    <div class="fw-bold small text-muted mb-2"><i class="bi ${g.icon} me-1"></i>${g.title} (${g.items.length})</div>
+                                    <div class="d-flex flex-wrap gap-2">${g.items.map(renderSubjectChipHtml).join('')}</div>
                                 </div>
-                                <div class="pool-category-chips">
-                                    ${shariaSubs.map(renderSubjectChipHtml).join('')}
-                                </div>
-                            </div>
-                        `;
-                    }
-                    if (quranSubs.length > 0) {
-                        groupedHtml += `
-                            <div class="pool-category-group">
-                                <div class="pool-category-group-title text-warning-emphasis">
-                                    <i class="bi bi-stars"></i> ഖുർആൻ & ഹദീസ് (Quran & Hadith)
-                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill ms-auto">${quranSubs.length}</span>
-                                </div>
-                                <div class="pool-category-chips">
-                                    ${quranSubs.map(renderSubjectChipHtml).join('')}
-                                </div>
-                            </div>
-                        `;
-                    }
-                    if (langSubs.length > 0) {
-                        groupedHtml += `
-                            <div class="pool-category-group">
-                                <div class="pool-category-group-title text-info-emphasis">
-                                    <i class="bi bi-translate"></i> ഭാഷകൾ & ജനറൽ (Languages & General)
-                                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill ms-auto">${langSubs.length}</span>
-                                </div>
-                                <div class="pool-category-chips">
-                                    ${langSubs.map(renderSubjectChipHtml).join('')}
-                                </div>
-                            </div>
-                        `;
-                    }
-                    listContainer.innerHTML = groupedHtml;
+                            `;
+                        }
+                    });
+                    poolList.innerHTML = groupedHtml;
                 } else {
-                    // Standard Compact Chips View
-                    listContainer.innerHTML = displayPool.map(renderSubjectChipHtml).join('');
+                    poolList.innerHTML = displayPool.map(renderSubjectChipHtml).join('');
                 }
             }
         }
@@ -9444,7 +9188,6 @@ const initAdminDashboard = () => {
             try { autoCheckAssignedSubjects(); } catch (e) { }
         }
 
-        // Setup Pool Search & Filter Event Listeners (Once)
         setupPoolFilterEvents();
     }
 
@@ -9483,7 +9226,6 @@ const initAdminDashboard = () => {
             });
         });
 
-        // View Mode Switcher Listeners
         const chipsBtn = document.getElementById('poolViewChipsBtn');
         const groupedBtn = document.getElementById('poolViewGroupedBtn');
         if (chipsBtn && groupedBtn) {
@@ -9501,7 +9243,6 @@ const initAdminDashboard = () => {
             });
         }
 
-        // Sort A-Z button
         const sortAzBtn = document.getElementById('sortPoolAzBtn');
         if (sortAzBtn) {
             sortAzBtn.addEventListener('click', () => {
@@ -9513,7 +9254,6 @@ const initAdminDashboard = () => {
             });
         }
 
-        // Quick Preset Chips Listeners
         document.querySelectorAll('.quick-preset-chip').forEach(chip => {
             chip.addEventListener('click', async () => {
                 const subName = chip.getAttribute('data-name');
@@ -9550,7 +9290,6 @@ const initAdminDashboard = () => {
 
     let activeAssignFilter = 'all';
     let activeAssignSearch = '';
-    let assignViewMode = 'cards'; // 'cards' or 'table'
 
     function loadSubjectAssignments() {
         const cardsContainer = document.getElementById('subjectAssignmentsCardsContainer');
@@ -9562,7 +9301,6 @@ const initAdminDashboard = () => {
             localStorage.setItem('anwariyya_subject_mappings', JSON.stringify(mappings));
         }
 
-        // Stats calculation
         const totalClasses = mappings.length;
         const cntShareeath = mappings.filter(m => String(m.course).toLowerCase().includes('shareeath')).length;
         const cntMuthawal = mappings.filter(m => String(m.course).toLowerCase().includes('muthawal') || String(m.course).toLowerCase().includes('muthaval')).length;
@@ -9580,29 +9318,24 @@ const initAdminDashboard = () => {
         if (elCntMuthawal) elCntMuthawal.textContent = cntMuthawal;
         if (elCntHifz) elCntHifz.textContent = cntHifz;
 
-        // Filter and Search logic
-        let filteredMappings = mappings.filter(m => {
+        const filteredMappings = mappings.filter(m => {
             const courseLow = String(m.course || '').toLowerCase();
             const yearLow = String(m.year || '').toLowerCase();
             const subjectsList = Array.isArray(m.subjects) ? m.subjects.join(' ').toLowerCase() : '';
 
-            // Filter match
             let matchesFilter = true;
             if (activeAssignFilter === 'Shareeath') matchesFilter = courseLow.includes('shareeath');
             else if (activeAssignFilter === 'Muthawal') matchesFilter = courseLow.includes('muthawal') || courseLow.includes('muthaval');
             else if (activeAssignFilter === 'Hifz') matchesFilter = courseLow.includes('hifz');
 
-            // Search match
             let matchesSearch = true;
             if (activeAssignSearch) {
                 const sTerm = activeAssignSearch.toLowerCase();
                 matchesSearch = courseLow.includes(sTerm) || yearLow.includes(sTerm) || subjectsList.includes(sTerm);
             }
-
             return matchesFilter && matchesSearch;
         });
 
-        // 1. Render Cards View
         if (cardsContainer) {
             if (filteredMappings.length === 0) {
                 cardsContainer.innerHTML = `
@@ -9610,7 +9343,8 @@ const initAdminDashboard = () => {
                         <i class="bi bi-inbox fs-1 text-secondary opacity-50 d-block mb-2"></i>
                         <h6 class="fw-bold">No class assignments found</h6>
                         <small>No subject mappings match your current filter or search criteria.</small>
-                    </div>`;
+                    </div>
+                `;
             } else {
                 let cardsHtml = '';
                 filteredMappings.forEach(map => {
@@ -9618,7 +9352,6 @@ const initAdminDashboard = () => {
                     let courseClass = 'course-shareeath';
                     let badgeClass = 'bg-success text-white';
                     let courseIcon = 'bi-journal-check';
-
                     if (cLow.includes('muthawal') || cLow.includes('muthaval')) {
                         courseClass = 'course-muthawal';
                         badgeClass = 'bg-warning text-dark';
@@ -9629,65 +9362,44 @@ const initAdminDashboard = () => {
                         courseIcon = 'bi-book-half';
                     }
 
-                    const subjectChips = (map.subjects || []).map(s => {
-                        const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(s) : { category: 'sharia', icon: 'bi-journal' };
-                        return `<span class="assigned-subject-chip cat-${info.category}">
-                            <i class="bi ${info.icon} me-1 opacity-75"></i>${s}
-                        </span>`;
+                    const subjectChips = (map.subjects || []).map(sub => {
+                        const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(sub) : { category: 'sharia', icon: 'bi-journal' };
+                        return `<span class="assigned-subject-chip cat-${info.category}"><i class="bi ${info.icon} me-1 opacity-75"></i>${sub}</span>`;
                     }).join('');
 
                     cardsHtml += `
                         <div class="col-12 col-md-6 col-xl-4">
-                            <div class="class-assignment-card ${courseClass} shadow-sm">
-                                <div class="class-card-header d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="badge ${badgeClass} rounded-pill px-2.5 py-1" style="font-size:0.75rem;">
-                                            <i class="bi ${courseIcon} me-1"></i>${map.course}
-                                        </span>
-                                        <strong class="text-dark fs-6">Class ${map.year}</strong>
+                            <div class="class-assign-card ${courseClass} h-100 d-flex flex-column justify-content-between p-3 bg-white rounded-4 border shadow-sm">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                                        <span class="badge ${badgeClass} rounded-pill px-2.5 py-1"><i class="bi ${courseIcon} me-1"></i>${map.course}</span>
+                                        <span class="fw-bold text-primary small">Class ${map.year}</span>
                                     </div>
-                                    <span class="badge bg-light text-secondary border rounded-pill" style="font-size:0.72rem;">
-                                        ${(map.subjects || []).length} Subjects
-                                    </span>
+                                    <div class="d-flex flex-wrap gap-1.5 my-2">${subjectChips}</div>
                                 </div>
-                                <div class="class-card-body">
-                                    <div class="d-flex flex-wrap gap-1">
-                                        ${subjectChips || '<span class="text-muted small">No subjects configured</span>'}
-                                    </div>
-                                </div>
-                                <div class="class-card-footer d-flex justify-content-between align-items-center flex-wrap gap-1">
-                                    <button type="button" class="btn btn-xs btn-outline-primary action-edit-class-mapping rounded-pill" data-course="${map.course}" data-year="${map.year}" title="Edit / Load subjects into assignment form">
-                                        <i class="bi bi-pencil-square me-1"></i>Edit
-                                    </button>
-                                    <div class="d-flex align-items-center gap-1">
-                                        <button type="button" class="btn btn-xs btn-outline-info action-download-class-template rounded-pill" data-course="${map.course}" data-year="${map.year}" title="Download Result Template (.xlsx)">
-                                            <i class="bi bi-file-earmark-spreadsheet"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-xs btn-outline-success action-download-class-timetable rounded-pill" data-course="${map.course}" data-year="${map.year}" title="Download Exam Timetable Template (.xlsx)">
-                                            <i class="bi bi-calendar-event"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-xs btn-outline-danger action-delete-subject rounded-pill" data-id="${map.id}" title="Delete class assignment">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </div>
+                                <div class="d-flex justify-content-end gap-1 pt-2 border-top mt-2">
+                                    <button class="btn btn-sm btn-outline-primary action-edit-class-mapping" data-course="${map.course}" data-year="${map.year}" title="Edit subjects"><i class="bi bi-pencil-square"></i></button>
+                                    <button class="btn btn-sm btn-outline-info action-download-class-template" data-course="${map.course}" data-year="${map.year}" title="Result Template"><i class="bi bi-file-earmark-spreadsheet"></i></button>
+                                    <button class="btn btn-sm btn-outline-success action-download-class-timetable" data-course="${map.course}" data-year="${map.year}" title="Timetable Template"><i class="bi bi-calendar-event"></i></button>
+                                    <button class="btn btn-sm btn-outline-danger action-delete-subject" data-id="${map.id}" title="Delete"><i class="bi bi-trash"></i></button>
                                 </div>
                             </div>
-                        </div>`;
+                        </div>
+                    `;
                 });
                 cardsContainer.innerHTML = cardsHtml;
             }
         }
 
-        // 2. Render Table View
         if (tbody) {
             if (filteredMappings.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No subjects assigned matching criteria.</td></tr>';
             } else {
                 let html = '';
                 filteredMappings.forEach(map => {
-                    const chips = (map.subjects || []).map(s => {
-                        const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(s) : { category: 'sharia', icon: 'bi-journal' };
-                        return `<span class="assigned-subject-chip cat-${info.category} me-1 mb-1">${s}</span>`;
+                    const chips = (map.subjects || []).map(sub => {
+                        const info = (typeof getSubjectCategoryInfo === 'function') ? getSubjectCategoryInfo(sub) : { category: 'sharia', icon: 'bi-journal' };
+                        return `<span class="assigned-subject-chip cat-${info.category} me-1 mb-1">${sub}</span>`;
                     }).join('');
 
                     html += `<tr>
@@ -9905,8 +9617,6 @@ const initAdminDashboard = () => {
     window.loadSubjectAssignments = loadSubjectAssignments;
     window.defaultPermanentMasterSubjects = defaultPermanentMasterSubjects;
     window.defaultPermanentSubjectMappings = defaultPermanentSubjectMappings;
-    window.autoCheckAssignedSubjects = autoCheckAssignedSubjects;
-    window.loadStudentsTable = loadStudentsTable;
 
     // Attach listener to subjects tab so switching to it always guarantees subjects are loaded
     const subjectsTabEl = document.getElementById('subjects-tab');
@@ -10804,7 +10514,7 @@ function getAssignedSubjectsFromMappings(studentCourse, studentClass) {
         mappings = JSON.parse(localStorage.getItem('anwariyya_subject_mappings')) || [];
     } catch (e) { mappings = []; }
     if (!mappings || mappings.length === 0) {
-        mappings = (typeof window.defaultPermanentSubjectMappings !== 'undefined') ? window.defaultPermanentSubjectMappings : [];
+        mappings = (typeof defaultPermanentSubjectMappings !== 'undefined') ? defaultPermanentSubjectMappings : [];
     }
 
     const sCourse = String(studentCourse || '').trim().toLowerCase();
@@ -11950,7 +11660,7 @@ function setupHallTicketEvents() {
         } catch (e) { mappings = []; }
 
         if (tt.length === 0) {
-            summaryEl.innerHTML = `<i class="bi bi-info-circle me-1 text-warning"></i> No examination timetable uploaded yet.Download the template with class subjects, fill it, and upload.`;
+            summaryEl.innerHTML = `< i class="bi bi-info-circle me-1 text-warning" ></i > No examination timetable uploaded yet.Download the template with class subjects, fill it, and upload.`;
             return;
         }
 
@@ -11961,7 +11671,7 @@ function setupHallTicketEvents() {
             if (c || y) classKeys.add(`${c} ${y} `.trim());
         });
 
-        summaryEl.innerHTML = `<span class="badge bg-success me-2"><i class="bi bi-check-circle me-1"></i>Active Timetable</span> <strong>${tt.length}</strong> exam schedule entries configured across <strong>${classKeys.size}</strong> classes(${mappings.length} classes mapped).`;
+        summaryEl.innerHTML = `< span class="badge bg-success me-2" > <i class="bi bi-check-circle me-1"></i>Active Timetable</span > <strong>${tt.length}</strong> exam schedule entries configured across < strong > ${classKeys.size}</strong > classes(${mappings.length} classes mapped).`;
     }
     window.updateTimetableStatusSummary = updateTimetableStatusSummary;
 
@@ -12055,9 +11765,9 @@ function setupHallTicketEvents() {
             }).catch(err => console.warn("Failed to sync subject mappings to server:", err));
         } catch (e) { }
 
-        if (typeof window.loadSubjectAssignments === 'function') window.loadSubjectAssignments();
-        if (typeof window.loadMasterSubjects === 'function') window.loadMasterSubjects();
-        if (typeof window.autoCheckAssignedSubjects === 'function') window.autoCheckAssignedSubjects();
+        if (typeof loadSubjectAssignments === 'function') loadSubjectAssignments();
+        if (typeof loadMasterSubjects === 'function') loadMasterSubjects();
+        if (typeof autoCheckAssignedSubjects === 'function') autoCheckAssignedSubjects();
         updateTimetableStatusSummary();
 
         if (showNotification) {
@@ -12213,7 +11923,7 @@ function setupHallTicketEvents() {
             if (!tbody) return;
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                    <td><input type="text" class="form-control form-control-sm ht-subj" placeholder="New Subject Name"></td>
+                    < td ><input type="text" class="form-control form-control-sm ht-subj" placeholder="New Subject Name"></td>
                 <td><input type="date" class="form-control form-control-sm ht-date" value="${new Date().toISOString().slice(0, 10)}"></td>
                 <td><input type="text" class="form-control form-control-sm ht-time" value="09:30 AM - 12:30 PM"></td>
                 <td><input type="text" class="form-control form-control-sm ht-room" value="Hall A"></td>
@@ -12370,11 +12080,11 @@ function populateIdcStudentOptions(courseVal = 'all', yearVal = 'all') {
         });
     }
 
-    let opts = `<option value="all" selected>All Students in Selected Filter (${filtered.length} Students)</option> `;
+    let opts = `< option value = "all" selected > All Students in Selected Filter(${filtered.length} Students)</option > `;
     filtered.forEach(s => {
         const name = getStudentProp(s, ['Name', 'StudentName']) || 'Unknown';
         const enroll = getStudentProp(s, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '';
-        opts += `<option value="${enroll}">${name} (${enroll})</option> `;
+        opts += `< option value = "${enroll}" > ${name} (${enroll})</option > `;
     });
 
     studentSelect.innerHTML = opts;
@@ -12819,7 +12529,7 @@ function generateStudentBarcodeSVG(enrollNo, barColor = "#0b2b5a", height = 26) 
             const isBar = (j % 2 === 0);
 
             if (isBar) {
-                rects += `<rect x="${xPos.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${height}" fill="${barColor}" /> `;
+                rects += `< rect x = "${xPos.toFixed(1)}" y = "0" width = "${w.toFixed(1)}" height = "${height}" fill = "${barColor}" /> `;
             }
             xPos += w;
         }
@@ -12829,55 +12539,58 @@ function generateStudentBarcodeSVG(enrollNo, barColor = "#0b2b5a", height = 26) 
     xPos += 10;
     const totalWidth = Math.ceil(xPos);
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${height}" preserveAspectRatio="none" style="width: 82%; height: ${height}px; display: block; margin: 0 auto;" aria-label="Barcode for ${raw}">${rects}</svg> `;
+    return `< svg xmlns = "http://www.w3.org/2000/svg" viewBox = "0 0 ${totalWidth} ${height}" preserveAspectRatio = "none" style = "width: 82%; height: ${height}px; display: block; margin: 0 auto;" aria - label="Barcode for ${raw}" > ${rects}</svg > `;
 }
 
-function generateSingleCardHtml(student) {
-    const name = (student.Name || student.StudentName || 'Student Name').toUpperCase();
-    const enroll = getStudentProp(student, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '20260001';
-    const course = (getStudentProp(student, ['Course', 'course', 'Class', 'class']) || 'Shareeath').toUpperCase();
-    const currentYear = parseInt(student.CurrentYear) || 1;
-    const classDetails = window.getCollegeClassDetails(student.CurrentYear, student.Course);
-    const progText = `${course}: ${classDetails.shortName.toUpperCase()} (${classDetails.collegeYear} OF ${classDetails.maxYear})`;
+function printStudentIdCards(studentsList) {
+    if (!studentsList || studentsList.length === 0) return;
 
-    const contact = student.Contact || student.Phone || student.Mobile || 'Not Provided';
-    const dob = student.DOB || student.dob || student['Date of Birth'] || 'Not Provided';
-    const rawFather = String(student.FatherName || student.fatherName || student["Father's Name"] || student.father || student.Father || student.Guardian || 'Not Provided').trim().toUpperCase();
+    const generateSingleCardHtml = (student) => {
+        const name = (student.Name || student.StudentName || 'Student Name').toUpperCase();
+        const enroll = getStudentProp(student, ['EnrollNo', 'Enroll No', 'Enroll No.', 'enrollNo']) || '20260001';
+        const course = (getStudentProp(student, ['Course', 'course', 'Class', 'class']) || 'Shareeath').toUpperCase();
+        const currentYear = parseInt(student.CurrentYear) || 1;
+        const classDetails = window.getCollegeClassDetails(student.CurrentYear, student.Course);
+        const progText = `${course}: ${classDetails.shortName.toUpperCase()} (${classDetails.collegeYear} OF ${classDetails.maxYear})`;
 
-    const rawAddress = String(student.Address || student.houseName || student.place || 'Not Provided').trim().toUpperCase();
-    const bloodGroup = student.BloodGroup || student.bloodGroup || student['Blood Group'] || 'O+';
+        const contact = student.Contact || student.Phone || student.Mobile || 'Not Provided';
+        const dob = student.DOB || student.dob || student['Date of Birth'] || 'Not Provided';
+        const rawFather = String(student.FatherName || student.fatherName || student["Father's Name"] || student.father || student.Father || student.Guardian || 'Not Provided').trim().toUpperCase();
 
-    const logoSrc = (window.location.protocol.startsWith('http'))
-        ? `${window.location.origin} /assets/images / image.png`
-        : '../../../assets/images/image.png';
+        const rawAddress = String(student.Address || student.houseName || student.place || 'Not Provided').trim().toUpperCase();
+        const bloodGroup = student.BloodGroup || student.bloodGroup || student['Blood Group'] || 'O+';
 
-    let photoSrc = student.photo;
-    if (!photoSrc) {
-        const allStudents = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
-        const found = allStudents.find(s => getStudentProp(s, ['EnrollNo', 'Enroll No', 'enrollNo']) === enroll);
-        if (found && found.photo) photoSrc = found.photo;
-    }
-    if (!photoSrc) photoSrc = logoSrc;
+        const logoSrc = (window.location.protocol.startsWith('http'))
+            ? `${window.location.origin} /assets/images / image.png`
+            : '../../../assets/images/image.png';
 
-    let zoomVal = parseFloat(student.photoZoom || student.photo_zoom || 1);
-    if (zoomVal > 10) zoomVal = zoomVal / 100;
-    if (isNaN(zoomVal) || zoomVal < 0.5) zoomVal = 1;
+        let photoSrc = student.photo;
+        if (!photoSrc) {
+            const allStudents = JSON.parse(sessionStorage.getItem('anwariyya_all_students_cache')) || [];
+            const found = allStudents.find(s => getStudentProp(s, ['EnrollNo', 'Enroll No', 'enrollNo']) === enroll);
+            if (found && found.photo) photoSrc = found.photo;
+        }
+        if (!photoSrc) photoSrc = logoSrc;
 
-    let posY = (student.photoPosY !== undefined && student.photoPosY !== null && student.photoPosY !== '') ? parseFloat(student.photoPosY) : 50;
-    if (isNaN(posY)) posY = 50;
+        let zoomVal = parseFloat(student.photoZoom || student.photo_zoom || 1);
+        if (zoomVal > 10) zoomVal = zoomVal / 100;
+        if (isNaN(zoomVal) || zoomVal < 0.5) zoomVal = 1;
 
-    let posX = (student.photoPosX !== undefined && student.photoPosX !== null && student.photoPosX !== '') ? parseFloat(student.photoPosX) : 50;
-    if (isNaN(posX)) posX = 50;
+        let posY = (student.photoPosY !== undefined && student.photoPosY !== null && student.photoPosY !== '') ? parseFloat(student.photoPosY) : 50;
+        if (isNaN(posY)) posY = 50;
 
-    const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: STUDENT ID CARD\nNAME: ${name} \nENROLL NO: ${enroll} \nCOURSE: ${course} (YEAR ${currentYear}) \nSTATUS: VERIFIED`;
-    const qrURL = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrData)}`;
+        let posX = (student.photoPosX !== undefined && student.photoPosX !== null && student.photoPosX !== '') ? parseFloat(student.photoPosX) : 50;
+        if (isNaN(posX)) posX = 50;
 
-    const barcodeSVG = generateStudentBarcodeSVG(enroll, "#000000", 22);
-    const sigFirstName = (name.split(' ')[0] || 'Student').toLowerCase();
+        const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: STUDENT ID CARD\nNAME: ${name} \nENROLL NO: ${enroll} \nCOURSE: ${course} (YEAR ${currentYear}) \nSTATUS: VERIFIED`;
+        const qrURL = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrData)}`;
 
-    const securityPattern = `background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.92), rgba(255,255,255,0.95)), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='36' viewBox='0 0 160 36'><text x='6' y='20' fill='%230b2b5a' fill-opacity='0.045' font-family='sans-serif' font-size='9.5' font-weight='800' letter-spacing='0.5'>ANWARIYYA</text><text x='86' y='20' fill='%230b2b5a' fill-opacity='0.045' font-family='sans-serif' font-size='9.5' font-weight='800' letter-spacing='0.5'>ANWARIYYA</text></svg>");`;
+        const barcodeSVG = generateStudentBarcodeSVG(enroll, "#000000", 22);
+        const sigFirstName = (name.split(' ')[0] || 'Student').toLowerCase();
 
-    return `
+        const securityPattern = `background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.92), rgba(255,255,255,0.95)), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='36' viewBox='0 0 160 36'><text x='6' y='20' fill='%230b2b5a' fill-opacity='0.045' font-family='sans-serif' font-size='9.5' font-weight='800' letter-spacing='0.5'>ANWARIYYA</text><text x='86' y='20' fill='%230b2b5a' fill-opacity='0.045' font-family='sans-serif' font-size='9.5' font-weight='800' letter-spacing='0.5'>ANWARIYYA</text></svg>");`;
+
+        return `
         <div class="id-card-item-group" style="display: inline-flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; page-break-inside: avoid; justify-content: center; font-family: 'Plus Jakarta Sans', sans-serif;">
             
             <!-- FRONT CARD (Official University Format matching reference) -->
@@ -13020,10 +12733,7 @@ function generateSingleCardHtml(student) {
 
         </div>
         `;
-}
-
-function printStudentIdCards(studentsList) {
-    if (!studentsList || studentsList.length === 0) return;
+    };
 
     let cardsHTML = '';
     studentsList.forEach(student => {
@@ -13507,8 +13217,8 @@ function setupStudentCollectionCard() {
 
                 // Refresh both submissions list and official students list
                 loadCollectedSubmissions();
-                if (typeof window.loadStudentsTable === 'function') {
-                    window.loadStudentsTable();
+                if (typeof loadStudentsTable === 'function') {
+                    loadStudentsTable();
                 }
             } else {
                 window.showSnackbar(result.message || 'Failed to accept submission.');
@@ -13544,7 +13254,7 @@ function setupStudentCollectionCard() {
                     }
 
                     loadCollectedSubmissions();
-                    if (typeof window.loadStudentsTable === 'function') window.loadStudentsTable();
+                    if (typeof loadStudentsTable === 'function') loadStudentsTable();
                     return;
                 }
             } catch (e) { }
@@ -13604,7 +13314,7 @@ function setupStudentCollectionCard() {
         }
 
         try {
-            const res = await fetch(getApiUrl(`/api/admin/student-collection/${submissionId}`), {
+            const res = await fetch(getApiUrl(`/ api / admin / student - collection / ${submissionId}`), {
                 method: 'DELETE'
             });
             const result = await res.json();
@@ -13646,7 +13356,7 @@ function setupStudentCollectionCard() {
 
         if (bodyEl) {
             bodyEl.innerHTML = `
-        <div class="row g-3 align-items-center mb-4 pb-3 border-bottom">
+        < div class="row g-3 align-items-center mb-4 pb-3 border-bottom" >
                     <div class="col-sm-3 text-center">
                         <img src="${photoSrc}" alt="Student Photo" class="img-thumbnail shadow-sm" style="max-height: 150px; width: 120px; object-fit: cover; border-radius: 6px;">
                     </div>
@@ -13756,12 +13466,8 @@ function setupStudentCollectionCard() {
         }
     });
 
-    window.loadCollectedSubmissions = loadCollectedSubmissions;
-
-    // Initial background count and submissions fetch (only when logged in)
-    if (sessionStorage.getItem('admin_logged_in') === 'true') {
-        loadCollectedSubmissions();
-    }
+    // Initial background count and submissions fetch
+    loadCollectedSubmissions();
 }
 
 // Hook into Admin Dashboard Init
@@ -14061,7 +13767,18 @@ window.initCleanTabRouting = function () {
         if (!target) return;
         const targetSelector = target.getAttribute('data-bs-target') || target.getAttribute('href');
         if (targetSelector && targetSelector.startsWith('#')) {
-            sessionStorage.setItem('anwariyya_admin_active_tab', targetSelector);
+            if (target.closest('#sidebarMenu')) {
+                sessionStorage.setItem('anwariyya_admin_active_tab', targetSelector);
+            } else {
+                try {
+                    const subTabs = JSON.parse(sessionStorage.getItem('anwariyya_admin_active_subtabs') || '[]');
+                    const parentPane = target.closest('.tab-pane');
+                    const parentId = parentPane ? '#' + parentPane.id : 'global';
+                    const filtered = subTabs.filter(item => item.parent !== parentId);
+                    filtered.push({ parent: parentId, target: targetSelector });
+                    sessionStorage.setItem('anwariyya_admin_active_subtabs', JSON.stringify(filtered));
+                } catch (e) { }
+            }
         }
         if (window.history && window.history.replaceState) {
             window.history.replaceState(null, '', '/admin');
@@ -14096,6 +13813,15 @@ window.initCleanTabRouting = function () {
             switchTabByTarget(savedTab);
         }
     }
+    try {
+        const savedSubTabs = JSON.parse(sessionStorage.getItem('anwariyya_admin_active_subtabs') || '[]');
+        savedSubTabs.forEach(item => {
+            const subBtn = document.querySelector(`[data-bs-target="${item.target}"], a[href="${item.target}"]`);
+            if (subBtn && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                bootstrap.Tab.getOrCreateInstance(subBtn).show();
+            }
+        });
+    } catch (e) { }
 
     // Enforce clean masked URL at /admin
     if (window.history && window.history.replaceState) {

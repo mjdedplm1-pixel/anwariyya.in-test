@@ -3,12 +3,15 @@
 
 <head>
   <script>
-    // Clean / Masked URL: Keep address bar showing /admission without hashes or .html
+    // Encrypted / Masked URL: Show encrypted token path (/sec/<token>) and support clean refresh
     (function () {
       try {
         if (window.history && window.history.replaceState && window.location.protocol.startsWith('http')) {
-          if (window.location.pathname !== '/admission' || window.location.hash) {
-            window.history.replaceState(null, '', '/admission' + (window.location.search && window.location.search.includes('course=') ? window.location.search : ''));
+          if (!window.location.pathname.startsWith('/sec/')) {
+            var rawToken = 'adm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+            var encToken = btoa(rawToken).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            var keepSearch = (window.location.search && window.location.search.includes('course=')) ? window.location.search : '';
+            window.history.replaceState(null, '', '/sec/' + encToken + keepSearch);
           }
         }
       } catch (e) { }
@@ -26,7 +29,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admissions - Anwariyya</title>
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; 
                    script-src 'self' 'unsafe-inline' https://code.jquery.com https://cdn.jsdelivr.net https://unpkg.com; 
                    style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://unpkg.com; 
@@ -35,7 +38,7 @@
                    connect-src 'self' https://api.qrserver.com https://unpkg.com;">
   <!-- HTML5 QR Code Scanner -->
   <script defer src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <script defer src="assets/script.js"></script>
+  <script defer src="/assets/script.js"></script>
   <script defer src="https://code.jquery.com/jquery-4.0.0.js"
     integrity="sha256-9fsHeVnKBvqh3FB2HYu7g2xseAZ5MlN6Kz/qnkASV8U=" crossorigin="anonymous"></script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -70,19 +73,35 @@
   </style>
 </head>
 
-<body class="pt-5">
-  <!-- Page Loader Overlay (From Uiverse.io by alexruix) -->
-  <div id="page-loader" class="page-loader-overlay">
-    <div class="loader">
-      <span class="loader-text">loading</span>
-      <span class="load"></span>
+
+<body class="pt-5 aac-loading">
+  <!-- Page Loader Overlay -->
+  <div id="page-loader" class="page-loader-overlay" role="status" aria-live="polite" aria-label="Loading">
+    <div class="aac-stage">
+      <svg class="aac-ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="48" />
+        <circle class="arc" cx="50" cy="50" r="48" />
+      </svg>
+      <img class="aac-logo" src="/assets/images/image.png" alt="Anwariyya Arabic College logo">
     </div>
+    <div class="aac-text">LOADING<span>.</span><span>.</span><span>.</span></div>
   </div>
+  <noscript>
+    <style>
+      #page-loader {
+        display: none
+      }
+
+      body.aac-loading {
+        overflow: auto
+      }
+    </style>
+  </noscript>
   <!-- Navigation Bar -->
   <nav class="navbar navbar-expand-lg bg-body-tertiary fixed-top shadow-sm">
     <div class="container-fluid">
       <div class="logo_name mb-0">
-        <div class="lo"><img class="logo" src="assets/images/image.png" alt="Anwariyya Logo"></div>
+        <div class="lo"><img class="logo" src="/assets/images/image.png" alt="Anwariyya Logo"></div>
         <div>
           <h1>Anwariyya Arabic College</h1>
         </div>
@@ -261,7 +280,8 @@
 
                   <button type="button" class="step-item active" data-step="1" onclick="goToStep(1)">
                     <div class="step-circle"><i class="bi bi-person"></i></div>
-                    <div class="step-title">1. Personal<br><span class="malayalam-font small">(വ്യക്തിഗതം)</span></div>
+                    <div class="step-title">1. Personal<br><span class="malayalam-font small">(വ്യക്തിഗതം)</span>
+                    </div>
                   </button>
 
                   <button type="button" class="step-item" data-step="2" onclick="goToStep(2)">
@@ -288,7 +308,7 @@
             <div class="admission-card shadow" id="admissionFormCard">
               <div class="card-body p-4 p-md-5">
 
-                <form id="admissionForm" enctype="multipart/form-data">
+                <form id="admissionForm" enctype="multipart/form-data" novalidate>
 
                   <!-- STEP 1: Personal Details -->
                   <div class="form-step-pane active" data-step="1">
@@ -367,22 +387,8 @@
                             <option value="Shareeath - Year 5">Year 5 (Plus Two / +2 - പ്ലസ് ടു)</option>
                             <option value="Shareeath - Year 6">Year 6 (Degree 1 / D1 - ഡിഗ്രി 1)</option>
                             <option value="Shareeath - Year 7">Year 7 (Degree 2 / D2 - ഡിഗ്രി 2)</option>
-                            <option value="Shareeath - Year 8">Year 8 (Mukhthasar - മുഖ്തസർ)</option>
-                            <option value="Muthawal - Year 9">Year 9 (Muthawal 1 - മുത്വവ്വൽ 1)</option>
-                            <option value="Muthawal - Year 10">Year 10 (Muthawal Final - മുത്വവ്വൽ ഫൈനൽ)
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div class="col-md-6" id="muthawalCategoryGroup" style="display: none;">
-                        <label class="form-label fw-semibold">Muthawal Category <span
-                            class="malayalam-font">(വിഭാഗം)</span></label>
-                        <div class="adm-input-group input-group">
-                          <span class="input-group-text"><i class="bi bi-tag-fill"></i></span>
-                          <select class="form-select" id="admMuthawalCategory">
-                            <option value="External Direct" selected>External Direct (പുറത്തുനിന്ന് നേരിട്ട്)</option>
-                            <option value="Internal D3">Internal D3 (അൻവരിയ്യ D3 പാസ്സായവർ)</option>
+                            <option value="Shareeath - Year 8">Year 8 (Degree 3 / D3 - Mukhthasar)</option>
+                            <option value="Muthawal">Muthawal (മുത്വവ്വൽ)</option>
                           </select>
                         </div>
                       </div>
@@ -480,31 +486,39 @@
                           Details <span class="malayalam-font">(അഞ്ചാം ക്ലാസ്സ്)</span> *</h6>
                         <div class="row g-3">
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Madrasa Name <span class="malayalam-font">(മദ്രസയുടെ പേര്)</span> *</label>
+                            <label class="form-label fw-semibold">Madrasa Name <span class="malayalam-font">(മദ്രസയുടെ
+                                പേര്)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-building"></i></span>
-                              <input type="text" class="form-control" id="admMadrasa5Name" required placeholder="Enter Madrasa name">
+                              <input type="text" class="form-control" id="admMadrasa5Name" required
+                                placeholder="Enter Madrasa name">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Reg Number <span class="malayalam-font">(രജിസ്റ്റർ നമ്പർ)</span> *</label>
+                            <label class="form-label fw-semibold">Reg Number <span class="malayalam-font">(രജിസ്റ്റർ
+                                നമ്പർ)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-hash"></i></span>
-                              <input type="text" class="form-control" id="admMadrasa5RegNo" required placeholder="Enter Reg number">
+                              <input type="text" class="form-control" id="admMadrasa5RegNo" required
+                                placeholder="Enter Reg number">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Total Mark <span class="malayalam-font">(ആകെ മാർക്ക്)</span> *</label>
+                            <label class="form-label fw-semibold">Total Mark <span class="malayalam-font">(ആകെ
+                                മാർക്ക്)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-award"></i></span>
-                              <input type="number" class="form-control" id="admMadrasa5Mark" required placeholder="Enter total mark">
+                              <input type="number" class="form-control" id="admMadrasa5Mark" required
+                                placeholder="Enter total mark">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Year of Pass <span class="malayalam-font">(പാസ്സായ വർഷം)</span> *</label>
+                            <label class="form-label fw-semibold">Year of Pass <span class="malayalam-font">(പാസ്സായ
+                                വർഷം)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
-                              <input type="number" class="form-control" id="admMadrasa5Year" required placeholder="e.g. 2021">
+                              <input type="number" class="form-control" id="admMadrasa5Year" required
+                                placeholder="e.g. 2021">
                             </div>
                           </div>
                         </div>
@@ -515,31 +529,39 @@
                           Details <span class="malayalam-font">(ഏഴാം ക്ലാസ്സ്)</span> *</h6>
                         <div class="row g-3">
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Madrasa Name <span class="malayalam-font">(മദ്രസയുടെ പേര്)</span> *</label>
+                            <label class="form-label fw-semibold">Madrasa Name <span class="malayalam-font">(മദ്രസയുടെ
+                                പേര്)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-building"></i></span>
-                              <input type="text" class="form-control" id="admMadrasa7Name" required placeholder="Enter Madrasa name">
+                              <input type="text" class="form-control" id="admMadrasa7Name" required
+                                placeholder="Enter Madrasa name">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Reg Number <span class="malayalam-font">(രജിസ്റ്റർ നമ്പർ)</span> *</label>
+                            <label class="form-label fw-semibold">Reg Number <span class="malayalam-font">(രജിസ്റ്റർ
+                                നമ്പർ)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-hash"></i></span>
-                              <input type="text" class="form-control" id="admMadrasa7RegNo" required placeholder="Enter Reg number">
+                              <input type="text" class="form-control" id="admMadrasa7RegNo" required
+                                placeholder="Enter Reg number">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Total Mark <span class="malayalam-font">(ആകെ മാർക്ക്)</span> *</label>
+                            <label class="form-label fw-semibold">Total Mark <span class="malayalam-font">(ആകെ
+                                മാർക്ക്)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-award"></i></span>
-                              <input type="number" class="form-control" id="admMadrasa7Mark" required placeholder="Enter total mark">
+                              <input type="number" class="form-control" id="admMadrasa7Mark" required
+                                placeholder="Enter total mark">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Year of Pass <span class="malayalam-font">(പാസ്സായ വർഷം)</span> *</label>
+                            <label class="form-label fw-semibold">Year of Pass <span class="malayalam-font">(പാസ്സായ
+                                വർഷം)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-calendar-check"></i></span>
-                              <input type="number" class="form-control" id="admMadrasa7Year" required placeholder="e.g. 2023">
+                              <input type="number" class="form-control" id="admMadrasa7Year" required
+                                placeholder="e.g. 2023">
                             </div>
                           </div>
                         </div>
@@ -549,29 +571,36 @@
                     <!-- Previous Dars & Islamic Education (For Muthawal Specialization) -->
                     <div id="muthawalDarsBlock" style="display: none;">
                       <div class="p-3 bg-light rounded-4 mb-4 border">
-                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-book-half me-2"></i>Previous Education &amp; Dars Details
+                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-book-half me-2"></i>Previous
+                          Education
+                          &amp; Dars Details
                           <span class="malayalam-font">(മുൻപഠനം / കിതാബുകൾ)</span> *
                         </h6>
                         <div class="row g-3">
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Dars / College Name <span class="malayalam-font">(ദർസ് / കോളേജ് പേര്)</span> *</label>
+                            <label class="form-label fw-semibold">Dars / College Name <span class="malayalam-font">(ദർസ്
+                                / കോളേജ് പേര്)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-building"></i></span>
-                              <input type="text" class="form-control" id="admDarsName" placeholder="Name of institution">
+                              <input type="text" class="form-control" id="admDarsName"
+                                placeholder="Name of institution">
                             </div>
                           </div>
                           <div class="col-md-6">
-                            <label class="form-label fw-semibold">Usthath's Name (Last Year) <span class="malayalam-font">(ഉസ്താദിന്റെ പേര്)</span> *</label>
+                            <label class="form-label fw-semibold">Usthath's Name (Last Year) <span
+                                class="malayalam-font">(ഉസ്താദിന്റെ പേര്)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-person-check"></i></span>
                               <input type="text" class="form-control" id="admUsthathName" placeholder="Usthath's name">
                             </div>
                           </div>
                           <div class="col-12">
-                            <label class="form-label fw-semibold">Learned Kithabs (Last 2 Years) <span class="malayalam-font">(ഓതിയ കിതാബുകൾ)</span> *</label>
+                            <label class="form-label fw-semibold">Learned Kithabs (Last 2 Years) <span
+                                class="malayalam-font">(ഓതിയ കിതാബുകൾ)</span> *</label>
                             <div class="adm-input-group input-group">
                               <span class="input-group-text"><i class="bi bi-journals"></i></span>
-                              <textarea class="form-control" id="admKithabs" rows="2" placeholder="List studied Kithabs (e.g. Fathhul Mueen, Jalalain, etc.)"></textarea>
+                              <textarea class="form-control" id="admKithabs" rows="2"
+                                placeholder="List studied Kithabs (e.g. Fathhul Mueen, Jalalain, etc.)"></textarea>
                             </div>
                           </div>
                         </div>
@@ -588,125 +617,137 @@
                     </div>
                   </div>
 
-                                                <!-- STEP 3: School Education -->
-                                                <div class="form-step-pane" data-step="3">
-                                                  <div class="form-section-title">
-                                                    <i class="bi bi-building"></i>
-                                                    <div>
-                                                      School Education
-                                                      <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(സ്കൂൾ
-                                                        പഠനം)</span>
-                                                    </div>
-                                                  </div>
+                  <!-- STEP 3: School Education -->
+                  <div class="form-step-pane" data-step="3">
+                    <div class="form-section-title">
+                      <i class="bi bi-building"></i>
+                      <div>
+                        School Education
+                        <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(സ്കൂൾ
+                          പഠനം)</span>
+                      </div>
+                    </div>
 
-                                                  <div class="row g-3 mb-4">
-                                                    <div class="col-md-8">
-                                                      <label class="form-label fw-semibold">Name of School & Place <span
-                                                          class="malayalam-font">(സ്കൂളിന്റെ പേരും സ്ഥലവും)</span>
-                                                        *</label>
-                                                      <div class="adm-input-group input-group">
-                                                        <span class="input-group-text"><i
-                                                            class="bi bi-easel"></i></span>
-                                                        <input type="text" class="form-control" id="admSchool" required
-                                                          placeholder="Enter school name & place">
-                                                      </div>
-                                                    </div>
+                    <div class="row g-3 mb-4">
+                      <div class="col-md-8">
+                        <label class="form-label fw-semibold">Name of School & Place <span
+                            class="malayalam-font">(സ്കൂളിന്റെ പേരും സ്ഥലവും)</span>
+                          *</label>
+                        <div class="adm-input-group input-group">
+                          <span class="input-group-text"><i class="bi bi-easel"></i></span>
+                          <input type="text" class="form-control" id="admSchool" required
+                            placeholder="Enter school name & place">
+                        </div>
+                      </div>
 
-                                                    <div class="col-md-6" id="admPhysicalEduGroup"
-                                                      style="display: none;">
-                                                      <label class="form-label fw-semibold">Secular / Physical Education
-                                                        <span class="malayalam-font">(ഭൗതിക പഠനം)</span> *</label>
-                                                      <div class="adm-input-group input-group">
-                                                        <span class="input-group-text"><i
-                                                            class="bi bi-mortarboard"></i></span>
-                                                        <input type="text" class="form-control" id="admPhysicalEdu"
-                                                          placeholder="e.g. SSLC, +2, Degree">
-                                                      </div>
-                                                    </div>
+                      <div class="col-md-6" id="admPhysicalEduGroup" style="display: none;">
+                        <label class="form-label fw-semibold">Secular / Physical Education
+                          <span class="malayalam-font">(ഭൗതിക പഠനം)</span> *</label>
+                        <div class="adm-input-group input-group">
+                          <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                          <input type="text" class="form-control" id="admPhysicalEdu"
+                            placeholder="e.g. SSLC, +2, Degree">
+                        </div>
+                      </div>
 
-                                                    <div class="col-md-4">
-                                                      <label class="form-label fw-semibold">Application Date <span
-                                                          class="malayalam-font">(തിയ്യതി)</span></label>
-                                                      <div class="adm-input-group input-group">
-                                                        <span class="input-group-text"><i
-                                                            class="bi bi-calendar3"></i></span>
-                                                        <input type="date" class="form-control bg-light" id="admDate"
-                                                          readonly>
-                                                      </div>
-                                                    </div>
-                                                  </div>
+                      <div class="col-md-4">
+                        <label class="form-label fw-semibold">Application Date <span
+                            class="malayalam-font">(തിയ്യതി)</span></label>
+                        <div class="adm-input-group input-group">
+                          <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                          <input type="date" class="form-control bg-light" id="admDate" readonly>
+                        </div>
+                      </div>
+                    </div>
 
-                                                  <div class="d-flex justify-content-between mt-5">
-                                                    <button type="button" class="btn btn-outline-emerald"
-                                                      onclick="prevStep()">
-                                                      <i class="bi bi-arrow-left me-2"></i> Previous
-                                                    </button>
-                                                    <button type="button" class="btn btn-emerald px-4"
-                                                      onclick="nextStep()">
-                                                      Next: Upload & Submit <i class="bi bi-arrow-right ms-2"></i>
-                                                    </button>
-                                                  </div>
-                                                </div>
+                    <div class="d-flex justify-content-between mt-5">
+                      <button type="button" class="btn btn-outline-emerald" onclick="prevStep()">
+                        <i class="bi bi-arrow-left me-2"></i> Previous
+                      </button>
+                      <button type="button" class="btn btn-emerald px-4" onclick="nextStep()">
+                        Next: Upload & Submit <i class="bi bi-arrow-right ms-2"></i>
+                      </button>
+                    </div>
+                  </div>
 
-                                                <!-- STEP 4: Document Uploads & Declaration -->
-                                                <div class="form-step-pane" data-step="4">
-                                                  <div class="form-section-title">
-                                                    <i class="bi bi-file-earmark-arrow-up"></i>
-                                                    <div>
-                                                      Document Uploads & Declaration
-                                                      <span
-                                                        class="malayalam-font text-muted fs-6 fw-normal ms-2">(രേഖകൾ)</span>
-                                                    </div>
-                                                  </div>
+                  <!-- STEP 4: Document Uploads & Declaration -->
+                  <div class="form-step-pane" data-step="4">
+                    <div class="form-section-title">
+                      <i class="bi bi-file-earmark-arrow-up"></i>
+                      <div>
+                        Document Uploads & Declaration
+                        <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(രേഖകൾ)</span>
+                      </div>
+                    </div>
 
-                                                  <div class="row g-3 mb-4 justify-content-center">
-                                                    <div class="col-md-8">
-                                                      <div class="photo-upload-zone"
-                                                        onclick="document.getElementById('admPhoto').click()">
-                                                        <div id="photoPreviewContainer" style="display:none;">
-                                                          <img id="admPhotoPreview" class="photo-preview-box"
-                                                            alt="Applicant Photo Preview">
-                                                        </div>
-                                                        <i class="bi bi-cloud-arrow-up display-4 text-success mb-2"></i>
-                                                        <h6 class="fw-bold mb-1">Upload Applicant Photo <span
-                                                            class="malayalam-font">(ഫോട്ടോ)</span> *</h6>
-                                                        <p class="small text-muted mb-2">Click or drag & drop a recent
-                                                          passport size photo
-                                                          (JPG, PNG)</p>
-                                                        <input class="form-control d-none" type="file" id="admPhoto"
-                                                          accept="image/*" required>
-                                                        <button type="button"
-                                                          class="btn btn-sm btn-outline-success rounded-pill mt-2">Choose
-                                                          File</button>
-                                                      </div>
-                                                    </div>
-                                                  </div>
+                    <div class="row g-3 mb-4 justify-content-center">
+                      <div class="col-md-8">
+                        <div class="photo-upload-zone" onclick="document.getElementById('admPhoto').click()">
+                          <div id="photoPreviewContainer" style="display:none;">
+                            <img id="admPhotoPreview" class="photo-preview-box" alt="Applicant Photo Preview">
+                          </div>
+                          <i class="bi bi-cloud-arrow-up display-4 text-success mb-2"></i>
+                          <h6 class="fw-bold mb-1">Upload Applicant Photo <span class="malayalam-font">(ഫോട്ടോ)</span> *
+                          </h6>
+                          <p class="small text-muted mb-2">Click or drag & drop a recent
+                            passport size photo
+                            (JPG, PNG)</p>
+                          <input class="form-control d-none" type="file" id="admPhoto" accept="image/*">
+                          <button type="button" class="btn btn-sm btn-outline-success rounded-pill mt-2">Choose
+                            File</button>
+                        </div>
+                      </div>
+                    </div>
 
-                                                  <div class="p-3 rounded-4 bg-light border mb-4">
-                                                    <div class="form-check">
-                                                      <input class="form-check-input" type="checkbox" id="declaration"
-                                                        required>
-                                                      <label class="form-check-label text-dark small" for="declaration">
-                                                        I hereby declare that all the information provided above is true
-                                                        and correct to the
-                                                        best of my knowledge. <span
-                                                          class="malayalam-font fw-semibold ms-1">(മുകളിൽ നൽകിയ
-                                                          വിവരങ്ങൾ എല്ലാം സത്യവും ശരിയുമാണെന്ന് ഞാൻ ഇതിനാൽ
-                                                          ബോധിപ്പിക്കുന്നു.)</span>
-                                                      </label>
-                                                    </div>
-                                                  </div>
+                    <div class="p-3 rounded-4 bg-light border mb-4">
+                      <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="declaration" required>
+                        <label class="form-check-label text-dark small" for="declaration">
+                          I hereby declare that all the information provided above is true
+                          and correct to the
+                          best of my knowledge. <span class="malayalam-font fw-semibold ms-1">(മുകളിൽ നൽകിയ
+                            വിവരങ്ങൾ എല്ലാം സത്യവും ശരിയുമാണെന്ന് ഞാൻ ഇതിനാൽ
+                            ബോധിപ്പിക്കുന്നു.)</span>
+                        </label>
+                      </div>
+                      <div class="form-check pt-2 border-top">
+                        <input class="form-check-input" type="checkbox" id="declarationConduct" required>
+                        <label class="form-check-label text-dark small malayalam-font fw-semibold"
+                          for="declarationConduct">
+                          കോളേജിന്റെ സുഗമമായ നടത്തിപ്പിന്ന് വേണ്ടി കോളേജ് പറയുന്ന എല്ലാ കാര്യങ്ങളും <span
+                            id="declStudentName" class="text-success fw-bold">&lt;student name&gt;</span>
+                          എന്റെ രക്ഷിതാവ് <span id="declFatherName" class="text-success fw-bold">&lt;fathers
+                            name&gt;</span> അനുസരിക്കാൻ തയ്യാറണ്
+                        </label>
+                      </div>
+                    </div>
 
-                                                  <div class="d-flex justify-content-between align-items-center mt-4">
-                                                    <button type="button" class="btn btn-outline-emerald"
-                                                      onclick="prevStep()">
-                                                      <i class="bi bi-arrow-left me-2"></i> Previous
-                                                    </button>
-                                                    <button type="submit" class="btn btn-emerald btn-lg px-5 shadow">
-                                                      <i class="bi bi-send me-2"></i> Submit Application
-                                                    </button>
-                                                  </div>
-                                                </div>
+                    <div id="admissionFeeNoticeBox" class="alert alert-warning border-warning-subtle rounded-4 p-3 mb-4 shadow-sm">
+                      <div class="d-flex align-items-start gap-2">
+                        <i class="bi bi-cash-coin fs-4 text-warning-emphasis mt-1"></i>
+                        <div>
+                          <div class="fw-bold text-dark">
+                            Admission Fee: ₹<span id="admissionFeeAmountText">500</span>
+                          </div>
+                          <div class="small text-dark mt-1">
+                            Online payment is not available on this website. Please pay the Admission Fee at the college office during document verification / interview.
+                          </div>
+                          <div class="small text-dark malayalam-font mt-1 fw-semibold">
+                            സൈറ്റിൽ ഓൺലൈൻ പേയ്‌മെന്റ് സൗകര്യം ഇല്ലാത്തതിനാൽ അഡ്മിഷൻ ഫീസ് (₹<span id="admissionFeeAmountTextMl">500</span>) കോളേജ് ഓഫീസിൽ / ഇന്റർവ്യൂ സമയത്ത് നേരിട്ട് അടക്കേണ്ടതാണ്.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                      <button type="button" class="btn btn-outline-emerald" onclick="prevStep()">
+                        <i class="bi bi-arrow-left me-2"></i> Previous
+                      </button>
+                      <button type="submit" id="admSubmitBtn" class="btn btn-emerald btn-lg px-5 shadow" disabled>
+                        <i class="bi bi-send me-2"></i> Submit Application
+                      </button>
+                    </div>
+                  </div>
 
                 </form>
               </div>

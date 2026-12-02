@@ -351,8 +351,11 @@ app.use('/uploads', express.static(uploadsDir, {
 const allowedPublicPages = {
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/admission': 'admission.html',
   '/admission.html': 'admission.html',
+  '/muthawal-admission': 'muthawal-admission.html',
   '/muthawal-admission.html': 'muthawal-admission.html',
+  '/student-data-collection': 'student-data-collection.html',
   '/student-data-collection.html': 'student-data-collection.html'
 };
 
@@ -361,6 +364,11 @@ for (const [routePath, fileName] of Object.entries(allowedPublicPages)) {
     res.sendFile(path.join(__dirname, fileName));
   });
 }
+
+// Encrypted/Masked Admission URL route (supports page refresh)
+app.get('/sec/:token', (req, res) => {
+  res.sendFile(path.join(__dirname, 'admission.html'));
+});
 
 // Protected HTML View: Student Portal (Redirect unauthenticated users to home login)
 app.get(['/student', '/student_portal.html', '/assets/subpages/student_portel/student_portal.html'], (req, res) => {
@@ -1226,9 +1234,33 @@ app.get('/api/settings', (req, res) => {
     success: true,
     settings: {
       admissionsOpen: db.settings?.admissionsOpen !== false,
+      showHomeResults: db.settings?.showHomeResults !== false,
+      admissionFee: db.settings?.admissionFee !== undefined ? String(db.settings.admissionFee) : '500',
       enrollPrefix: db.settings?.enrollPrefix || '2026',
       enrollSequence: db.settings?.enrollSequence || 1,
       adminAuthMode: db.settings?.adminAuthMode || 'password'
+    }
+  });
+});
+
+// Public Website Data (News, Gallery, Site Content, Public Stats - no sensitive student/admin data)
+app.get('/api/public/data', (req, res) => {
+  res.json({
+    success: true,
+    news: db.news || [],
+    gallery: db.gallery || [],
+    siteContent: db.siteContent || {},
+    studentsCount: (db.students || []).length,
+    stats: {
+      totalStudents: (db.students || []).length,
+      totalGraduates: 500,
+      yearsOfService: new Date().getFullYear() - 1969
+    },
+    settings: {
+      admissionsOpen: db.settings?.admissionsOpen !== false,
+      showHomeResults: db.settings?.showHomeResults !== false,
+      admissionFee: db.settings?.admissionFee !== undefined ? String(db.settings.admissionFee) : '500',
+      enrollPrefix: db.settings?.enrollPrefix || '2026'
     }
   });
 });
@@ -1663,9 +1695,11 @@ app.post('/api/admin/student/convert-muthawal-track', requireAdminAuth, (req, re
 
 // Admin Update Settings
 app.post('/api/admin/settings', requireAdminAuth, (req, res) => {
-  const { admissionsOpen } = req.body;
+  const { admissionsOpen, showHomeResults, admissionFee } = req.body;
   if (!db.settings) db.settings = {};
   if (typeof admissionsOpen === 'boolean') db.settings.admissionsOpen = admissionsOpen;
+  if (typeof showHomeResults === 'boolean') db.settings.showHomeResults = showHomeResults;
+  if (admissionFee !== undefined) db.settings.admissionFee = String(admissionFee).trim();
   saveDb();
   res.json({ success: true, message: 'Settings updated successfully.', settings: db.settings });
 });

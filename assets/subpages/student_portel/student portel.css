@@ -12,160 +12,152 @@ img.watermark-logo,
 }
 
 /* ==========================================================================
-   Loading Animation (Uiverse.io by alexruix)
+   Loading Animation (Anwariyya Arabic College Gold Ring Loader)
    ========================================================================== */
+#page-loader,
 .page-loader-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(16, 30, 20, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  inset: 0;
   z-index: 999999;
-  transition: opacity 0.4s ease, visibility 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  background: #0e1d1a;
+  transition: opacity .7s ease, visibility .7s ease;
   opacity: 1;
   visibility: visible;
 }
 
-.page-loader-overlay.hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
 
-.loader {
-  width: 80px;
-  height: 50px;
-  position: relative;
-}
-
-.loader-text {
-  position: absolute;
-  top: 0;
-  padding: 0;
-  margin: 0;
-  color: #C8B6FF;
-  animation: text_713 3.5s ease both infinite;
-  font-size: .8rem;
-  letter-spacing: 1px;
-}
-
-.load {
-  background-color: #9A79FF;
-  border-radius: 50px;
-  display: block;
-  height: 16px;
-  width: 16px;
-  bottom: 0;
-  position: absolute;
-  transform: translateX(64px);
-  animation: loading_713 3.5s ease both infinite;
-}
-
-.load::before {
-  position: absolute;
-  content: "";
-  width: 100%;
-  height: 100%;
-  background-color: #D1C2FF;
-  border-radius: inherit;
-  animation: loading2_713 3.5s ease both infinite;
-}
-
-@keyframes text_713 {
-  0% {
-    letter-spacing: 1px;
-    transform: translateX(0px);
+  #page-loader.hidden,
+  .page-loader-overlay.hidden,
+  #page-loader.aac-hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
-  40% {
-    letter-spacing: 2px;
-    transform: translateX(26px);
-  }
 
-  80% {
-    letter-spacing: 1px;
-    transform: translateX(32px);
-  }
+    .aac-stage {
+      position: relative;
+      width: min(60vw, 240px);
+      aspect-ratio: 1;
+    }
 
-  90% {
-    letter-spacing: 2px;
-    transform: translateX(0px);
-  }
+      .aac-logo {
+        position: absolute;
+        inset: 9%;
+        width: 82%;
+        height: 82%;
+        object-fit: contain;
+        border-radius: 50%;
+        animation: aac-breathe 2.4s ease-in-out infinite;
+      }
 
-  100% {
-    letter-spacing: 1px;
-    transform: translateX(0px);
-  }
-}
+        .aac-ring {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          animation: aac-spin 2.2s linear infinite;
+        }
 
-@keyframes loading_713 {
-  0% {
-    width: 16px;
-    transform: translateX(0px);
-  }
 
-  40% {
-    width: 100%;
-    transform: translateX(0px);
-  }
+          .aac-ring circle {
+            fill: none;
+            stroke-linecap: round;
+          }
 
-  80% {
-    width: 16px;
-    transform: translateX(64px);
-  }
 
-  90% {
-    width: 100%;
-    transform: translateX(0px);
-  }
+          .aac-ring .track {
+            stroke: rgba(212, 175, 90, .18);
+            stroke-width: 2;
+          }
 
-  100% {
-    width: 16px;
-    transform: translateX(0px);
-  }
-}
 
-@keyframes loading2_713 {
-  0% {
-    transform: translateX(0px);
-    width: 16px;
-  }
+          .aac-ring .arc {
+            stroke: #d4af5a;
+            stroke-width: 3;
+            stroke-dasharray: 90 220;
+          }
 
-  40% {
-    transform: translateX(0%);
-    width: 80%;
-  }
 
-  80% {
-    width: 100%;
-    transform: translateX(0px);
-  }
+          .aac-text {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            font-size: 14px;
+            letter-spacing: .18em;
+            color: #d9cfb4;
+          }
 
-  90% {
-    width: 80%;
-    transform: translateX(15px);
-  }
 
-  100% {
-    transform: translateX(0px);
-    width: 16px;
-  }
-}
+          .aac-text span {
+            animation: aac-dot 1.2s infinite both;
+          }
 
-#navStudentName {
-  font-size: x-large;
-  font-weight: bold;
-  text-transform: uppercase;
-  font-family: 'Poppins', sans-serif;
-}
 
-.navbar {
-  background-color: #C8B6FF;
-  color: black;
-}
+            .aac-text span:nth-child(2) {
+              animation-delay: .2s;
+            }
+
+
+            .aac-text span:nth-child(3) {
+              animation-delay: .4s;
+            }
+
+              @keyframes aac-spin {
+                to {
+                  transform: rotate(360deg);
+                }
+              }
+
+                @keyframes aac-breathe {
+
+                  0%,
+                  100% {
+                    transform: scale(1);
+                  }
+
+                    50% {
+                      transform: scale(1.05);
+                    }
+                  }
+
+
+                      @keyframes aac-dot {
+
+                        0%,
+                        80%,
+                        100% {
+                          opacity: .2;
+                        }
+                        40% {
+                          opacity: 1;
+                        }
+                      }
+
+                        @media (prefers-reduced-motion: reduce) {
+
+                          .aac-ring,
+                          .aac-logo {
+                            animation: none;
+                          }
+                        }
+
+
+                        body.aac-loading {
+                          overflow: hidden;
+                        }
+
+                        #navStudentName {
+                          font-size: x-large;
+                          font-weight: bold;
+                          text-transform: uppercase;
+                          font-family: 'Poppins', sans-serif;
+                        }
+
+                        .navbar {
+                          background-color: #C8B6FF;
+                          color: black;
+                        }

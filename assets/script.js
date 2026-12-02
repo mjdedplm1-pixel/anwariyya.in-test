@@ -180,7 +180,7 @@ function getCollegeClassDetails(yearVal, courseVal = '', trackVal = '') {
         5: { academic: 'Plus Two (+2)', name: 'Year 5 (Plus Two / +2)', short: 'Year 5 (+2)' },
         6: { academic: 'Degree 1st Year (D1)', name: 'Year 6 (Degree 1st Year)', short: 'Year 6 (D1)' },
         7: { academic: 'Degree 2nd Year (D2)', name: 'Year 7 (Degree 2nd Year)', short: 'Year 7 (D2)' },
-        8: { academic: 'Degree 3rd Year / Mukhthasar', name: 'Year 8 (Mukhthasar)', short: 'Year 8 (Mukhthasar)' },
+        8: { academic: 'Degree 3rd Year (D3 / Mukhthasar)', name: 'Year 8 (Degree 3 / D3)', short: 'Year 8 (D3)' },
         9: { academic: 'Muthawal 1st Year', name: 'Year 9 (Muthawal 1st Year)', short: 'Year 9 (Muthawal 1)' },
         10: { academic: 'Muthawal 2nd Year / Final', name: 'Year 10 (Muthawal Final)', short: 'Year 10 (Muthawal Final)' }
     };
@@ -198,25 +198,53 @@ function getCollegeClassDetails(yearVal, courseVal = '', trackVal = '') {
     };
 }
 
-// Page Preloader & Async Loader Controller
+// Page Preloader & Async Loader Controller + Reload Scroll Preservation
+window.__aacScrollRestored = false;
+(function initReloadScrollPreservation() {
+    const key = 'anwariyya_scroll_y:' + window.location.pathname;
+    let timer = null;
+    const saveScroll = () => {
+        if (document.body.classList.contains('aac-loading')) return;
+        try { sessionStorage.setItem(key, String(window.scrollY || window.pageYOffset || 0)); } catch (e) { }
+    };
+    window.addEventListener('scroll', () => {
+        if (timer) return;
+        timer = setTimeout(() => { timer = null; saveScroll(); }, 150);
+    }, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+})();
+
 window.hidePageLoader = function () {
     const loader = document.getElementById('page-loader');
+    document.body.classList.remove('aac-loading');
+    if (!window.__aacScrollRestored) {
+        window.__aacScrollRestored = true;
+        try {
+            const key = 'anwariyya_scroll_y:' + window.location.pathname;
+            const savedY = parseInt(sessionStorage.getItem(key), 10);
+            if (!isNaN(savedY) && savedY > 0) {
+                requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: 'instant' }));
+            }
+        } catch (e) { }
+    }
     if (loader) {
-        loader.classList.add('hidden');
+        loader.classList.add('hidden', 'aac-hide');
         setTimeout(() => {
             if (loader.classList.contains('hidden')) {
                 loader.style.display = 'none';
             }
-        }, 500);
+        }, 750);
     }
 };
 
 window.showPageLoader = function () {
     const loader = document.getElementById('page-loader');
+    document.body.classList.add('aac-loading');
     if (loader) {
         loader.style.display = 'flex';
         void loader.offsetWidth;
         loader.classList.remove('hidden');
+        loader.classList.remove('hidden', 'aac-hide');
     }
 };
 
@@ -226,6 +254,23 @@ if (document.readyState === 'complete') {
     window.addEventListener('load', window.hidePageLoader);
     setTimeout(window.hidePageLoader, 1200);
 }
+(function initAacPageLoader() {
+    const minTime = 1200;
+    const start = Date.now();
+    let dismissed = false;
+    function dismissInitial() {
+        if (dismissed) return;
+        dismissed = true;
+        const wait = Math.max(0, minTime - (Date.now() - start));
+        setTimeout(window.hidePageLoader, wait);
+    }
+    if (document.readyState === 'complete') {
+        dismissInitial();
+    } else {
+        window.addEventListener('load', dismissInitial);
+        setTimeout(dismissInitial, 8000);
+    }
+})();
 
 // --- Dynamic Rounded Favicon (Browser Tab Icon) ---
 (function makeFaviconRound() {
@@ -279,7 +324,7 @@ const initApp = function () {
             }
 
             container.innerHTML = '';
-            news.slice(-6).reverse().forEach(item => { // Show latest 6
+            news.slice(0, 6).forEach(item => { // Show latest 6 (newest first via unshift)
                 const categoryBadge = item.category === 'Event' ? 'bg-success' : (item.category === 'Achievement' ? 'bg-info' : 'bg-secondary');
                 container.innerHTML += `
                     <div class="col-md-6 col-lg-4" data-aos="fade-up">
@@ -311,50 +356,69 @@ const initApp = function () {
     };
     loadNews();
 
-    // --- Load Dynamic About Us / Learn More Content ---
-    const storedAbout = JSON.parse(localStorage.getItem('anwariyya_about_content'));
-    if (storedAbout) {
-        const aboutTitle = document.getElementById('aboutTitle');
-        const aboutSubtitle = document.getElementById('aboutSubtitle');
-        const aboutDescription = document.getElementById('aboutDescription');
-        const aboutImage = document.getElementById('aboutImage');
+    // --- Load Dynamic About Us & Additional Custom Sections (Server + localStorage fallback) ---
+    const applySiteContentToHome = (aboutObj, sectionsList) => {
+        if (aboutObj) {
+            const aboutTitle = document.getElementById('aboutTitle');
+            const aboutSubtitle = document.getElementById('aboutSubtitle');
+            const aboutDescription = document.getElementById('aboutDescription');
+            const aboutImage = document.getElementById('aboutImage');
 
-        if (aboutTitle && storedAbout.title) aboutTitle.innerText = storedAbout.title;
-        if (aboutSubtitle && storedAbout.subtitle) aboutSubtitle.innerText = storedAbout.subtitle;
-        if (aboutDescription && storedAbout.description) aboutDescription.innerText = storedAbout.description;
-        if (aboutImage && storedAbout.image) aboutImage.src = storedAbout.image;
-    }
+            if (aboutTitle && aboutObj.title) aboutTitle.innerText = aboutObj.title;
+            if (aboutSubtitle && aboutObj.subtitle) aboutSubtitle.innerText = aboutObj.subtitle;
+            if (aboutDescription && aboutObj.description) {
+                aboutDescription.style.whiteSpace = 'pre-wrap';
+                aboutDescription.style.textAlign = 'justify';
+                aboutDescription.innerText = aboutObj.description;
+            }
+            if (aboutImage && aboutObj.image) aboutImage.src = aboutObj.image;
+        }
 
-    // --- Load Additional Custom Sections ---
-    const customSections = JSON.parse(localStorage.getItem('anwariyya_dynamic_contents')) || [];
-    const customSectionsContainer = document.getElementById('dynamicCustomSections');
-
-    if (customSectionsContainer && customSections.length > 0) {
-        let sectionsHTML = '';
-        customSections.forEach((section, idx) => {
-            const isEven = idx % 2 === 0;
-            const imgHTML = section.image
-                ? `<div class="col-12 col-md-6 ${isEven ? 'order-md-2' : ''}" data-aos="${isEven ? 'fade-left' : 'fade-right'}"><img src="${section.image}" class="img-fluid rounded-4 shadow-lg w-100 border border-4 border-white" style="object-fit: cover; max-height: 400px;"></div>`
-                : '';
-            const textHTML = `
-                <div class="col-12 ${section.image ? 'col-md-6' : ''} text-center text-md-start ${isEven ? 'order-md-1 pe-md-5' : 'ps-md-5'}" data-aos="${isEven ? 'fade-right' : 'fade-left'}">
-                    <h2 class="fw-bold fs-2 text-uppercase mb-3">${section.title}</h2>
-                    <p class="text-muted mb-4" style="white-space: pre-wrap;">${section.description}</p>
-                </div>
-            `;
-
-            sectionsHTML += `
-                <section class="py-5 ${isEven ? 'bg-light' : 'bg-white'}">
-                    <div class="container pt-4 pb-2">
-                        <div class="row align-items-center gy-4">
-                            ${isEven ? textHTML + imgHTML : imgHTML + textHTML}
-                        </div>
+        const customSectionsContainer = document.getElementById('dynamicCustomSections');
+        if (customSectionsContainer && Array.isArray(sectionsList) && sectionsList.length > 0) {
+            let sectionsHTML = '';
+            sectionsList.forEach((section, idx) => {
+                const isEven = idx % 2 === 0;
+                const imgHTML = section.image
+                    ? `<div class="col-12 col-md-6 ${isEven ? 'order-md-2' : ''}" data-aos="${isEven ? 'fade-left' : 'fade-right'}"><img src="${section.image}" class="img-fluid rounded-4 shadow-lg w-100 border border-4 border-white" style="object-fit: cover; max-height: 400px;"></div>`
+                    : '';
+                const textHTML = `
+                    <div class="col-12 ${section.image ? 'col-md-6' : ''} text-center text-md-start ${isEven ? 'order-md-1 pe-md-5' : 'ps-md-5'}" data-aos="${isEven ? 'fade-right' : 'fade-left'}">
+                        <h2 class="fw-bold fs-2 text-uppercase mb-3">${section.title}</h2>
+                        <p class="text-muted mb-4" style="white-space: pre-wrap;">${section.description}</p>
                     </div>
-                </section>
-            `;
-        });
-        customSectionsContainer.innerHTML = sectionsHTML;
-    }
+                `;
+
+                sectionsHTML += `
+                    <section class="py-5 ${isEven ? 'bg-light' : 'bg-white'}">
+                        <div class="container pt-4 pb-2">
+                            <div class="row align-items-center gy-4">
+                                ${isEven ? textHTML + imgHTML : imgHTML + textHTML}
+                            </div>
+                        </div>
+                    </section>
+                `;
+            });
+            customSectionsContainer.innerHTML = sectionsHTML;
+        }
+    };
+
+    // Render localStorage immediately, then refresh from server /api/public/data
+    applySiteContentToHome(
+        JSON.parse(localStorage.getItem('anwariyya_about_content') || 'null'),
+        JSON.parse(localStorage.getItem('anwariyya_dynamic_contents') || '[]')
+    );
+    fetch(getApiUrl('/api/public/data'))
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+            if (data && data.siteContent) {
+                applySiteContentToHome(
+                    data.siteContent.about || null,
+                    Array.isArray(data.siteContent.sections) ? data.siteContent.sections : []
+                );
+            }
+        })
+        .catch(() => { });
 
     // --- Animated Stats Counter for About Section ---
     const statsSection = document.getElementById('about');
@@ -1082,6 +1146,31 @@ const initApp = function () {
     // Handle Admission Form Submission
     const admissionForm = document.getElementById('admissionForm');
     if (admissionForm) {
+        let currentAdmissionFee = localStorage.getItem('anwariyya_admission_fee') || '500';
+        const syncAdmissionFeeNotice = (feeVal) => {
+            const cleaned = feeVal !== undefined && feeVal !== null ? String(feeVal).trim() : '';
+            currentAdmissionFee = cleaned;
+            localStorage.setItem('anwariyya_admission_fee', cleaned);
+            const box = document.getElementById('admissionFeeNoticeBox');
+            const amtEn = document.getElementById('admissionFeeAmountText');
+            const amtMl = document.getElementById('admissionFeeAmountTextMl');
+            if (!box) return;
+            if (!cleaned || cleaned === '0') {
+                box.style.display = 'none';
+            } else {
+                box.style.display = '';
+                if (amtEn) amtEn.textContent = cleaned;
+                if (amtMl) amtMl.textContent = cleaned;
+            }
+        };
+        syncAdmissionFeeNotice(currentAdmissionFee);
+        fetch(getApiUrl('/api/settings'))
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.success && data.settings && data.settings.admissionFee !== undefined) {
+                    syncAdmissionFeeNotice(data.settings.admissionFee);
+                }
+            }).catch(() => { });
 
         const printStudentApplication = (app) => {
             const appId = app.appId || app.applicationId || 'ADM-0000';
@@ -1182,19 +1271,48 @@ const initApp = function () {
             }
 
             const docHTML = `<!DOCTYPE html>
-<html>
+<html lang="ml">
 <head>
-    <title>Application Form - ${appId}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;600;700&family=Amiri:wght@700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>പ്രവേശന അപേക്ഷാ ഫോറം - ${appId}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4 portrait; margin: 6mm 10mm; }
-        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; color: #1e293b; background: #fff; margin: 0; padding: 0; }
-        .admission-doc-sheet { border: 1px solid #cbd5e1; padding: 25px 35px; position: relative; min-height: 98vh; background: #fff; overflow: hidden; }
-        .doc-geom-top, .doc-geom-bottom { width: calc(100% + 70px); height: 38px; margin: -25px -35px 15px -35px; overflow: hidden; }
-        .doc-geom-bottom { margin: 20px -35px -25px -35px; }
-        .doc-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 6px; }
-
+        @page { size: A4 portrait; margin: 0; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif;
+            color: #111111;
+            background: #ffffff;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .muthawal-page-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 11mm 15mm 9mm;
+            position: relative;
+            background: #ffffff;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .watermark-logo {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 390px;
+            height: 390px;
+            object-fit: contain;
+            opacity: 0.065;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
+        }
         .official-doc-header {
             display: flex;
             justify-content: space-between;
@@ -1242,238 +1360,103 @@ const initApp = function () {
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .header-text-center {
-            flex-grow: 1;
-            text-align: center;
-            padding: 0 8px;
-        }
-        .header-text-center .hdr-arabic {
-            font-family: 'Amiri', 'Traditional Arabic', serif;
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.15;
-            color: #000000;
-            direction: rtl;
-            margin-bottom: 1px;
-        }
-        .header-text-center .hdr-english {
-            font-family: 'Times New Roman', Arial, sans-serif;
-            font-size: 13.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            color: #000000;
-            margin-bottom: 2px;
-            text-transform: uppercase;
-        }
-        .header-text-center .hdr-address {
-            font-family: Arial, sans-serif;
-            font-size: 8.5px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.2px;
-            margin-bottom: 2px;
-        }
-        .header-text-center .hdr-contact {
-            font-family: Arial, sans-serif;
-            font-size: 8px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.1px;
-        }
-        .header-logo-right {
-            width: 70px;
-            height: 70px;
-            flex-shrink: 0;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-        }
-        .header-logo-right img {
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            border-radius: 50%;
-        }
-        .official-header-divider {
-            border-bottom: 2px solid #000000;
-            width: 100%;
-            margin-top: 4px;
-            margin-bottom: 8px;
-            position: relative;
-            z-index: 2;
-        }
-        .doc-logo-img { width: 72px; height: 72px; object-fit: contain; }
-        .doc-title-area { text-align: center; flex-grow: 1; padding: 0 10px; }
-        .doc-college-title { font-size: 18px; font-weight: 800; color: #00a8e8; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
-        .doc-college-subtitle { font-family: 'Anek Malayalam', sans-serif; font-size: 12.5px; color: #334155; font-weight: 700; margin: 2px 0; }
-        .doc-complex-tagline { font-size: 10px; font-weight: 700; color: #475569; letter-spacing: 0.8px; text-transform: uppercase; }
-        .doc-academy-sub { font-size: 9px; font-weight: 600; color: #64748b; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
-        .doc-form-heading { font-size: 13.5px; font-weight: 800; color: #0f172a; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
-        .doc-form-subheading { font-family: 'Anek Malayalam', sans-serif; font-size: 10.5px; color: #64748b; display: block; font-weight: 600; }
-        .doc-photo-area { width: 85px; height: 105px; }
-        .doc-photo-area img { width: 85px; height: 105px; object-fit: cover; border-radius: 3px; border: 1px solid #cbd5e1; }
-        .photo-placeholder { width: 85px; height: 105px; border: 1.5px dashed #94a3b8; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: bold; color: #64748b; text-align: center; padding: 4px; background: #f8fafc; }
-        .doc-divider { height: 1px; background: #cbd5e1; margin: 10px 0 14px; }
-        .doc-row { display: flex; align-items: baseline; margin-bottom: 7px; min-height: 20px; }
-        .doc-label { width: 180px; flex-shrink: 0; font-size: 12px; font-weight: 700; color: #334155; white-space: nowrap; }
-        .doc-val-underline { flex-grow: 1; border-bottom: none !important; font-size: 12.5px; font-weight: 600; color: #0f172a; padding: 0 4px; min-height: 18px; }
-        .doc-row-split { display: flex; justify-content: space-between; gap: 20px; }
-        .doc-col { display: flex; align-items: flex-end; flex: 1; gap: 6px; }
-        .doc-dashed-box { border: 1.5px dashed #94a3b8; border-radius: 4px; padding: 10px 14px 6px; margin: 10px 0 12px; position: relative; background: #fafcfd; }
-        .doc-dashed-box-title { position: absolute; top: -9px; left: 16px; background: #fff; padding: 0 6px; font-size: 10px; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.5px; }
-        .doc-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
-        .doc-declaration-section { text-align: center; margin: 10px 0; }
-        .doc-declaration-title { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: #0f172a; margin-bottom: 2px; }
-        .doc-declaration-text { font-size: 10px; color: #475569; line-height: 1.4; max-width: 650px; margin: 0 auto; }
-        .doc-signatures-row { display: flex; justify-content: space-between; margin-top: 18px; padding: 0 10px; }
-        .doc-sig-box { width: 170px; text-align: center; }
-        .doc-sig-line { border-top: 1.5px dotted #64748b; margin-bottom: 3px; }
-        .doc-sig-caption { font-size: 11px; font-weight: 700; color: #1e293b; }
-    </style>
+        .header-text-center { flex-grow: 1; text-align: center; padding: 0 8px; }
+        .header-text-center .hdr-arabic { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 24px; font-weight: 800; line-height: 1.15; color: #000000; direction: rtl; margin-bottom: 1px; }
+        .header-text-center .hdr-english { font-family: 'Times New Roman', Arial, sans-serif; font-size: 13.5px; font-weight: 800; letter-spacing: 0.5px; color: #000000; margin-bottom: 2px; text-transform: uppercase; }
+        .header-text-center .hdr-address { font-family: Arial, sans-serif; font-size: 8.5px; font-weight: 700; color: #111111; letter-spacing: 0.2px; margin-bottom: 2px; }
+        .header-text-center .hdr-contact { font-family: Arial, sans-serif; font-size: 8px; font-weight: 700; color: #111111; letter-spacing: 0.1px; }
+        .header-logo-right { width: 70px; height: 70px; flex-shrink: 0; display: flex; justify-content: flex-end; align-items: center; }
+        .header-logo-right img { width: 64px; height: 64px; object-fit: contain; border-radius: 50%; }
+        .official-header-divider { border-bottom: 2px solid #000000; width: 100%; margin-top: 4px; margin-bottom: 8px; position: relative; z-index: 2; }
+        .title-photo-row { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 8px; position: relative; z-index: 2; }
+        .form-title-wrap { flex: 1; text-align: center; }
+        .form-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2.5px 28px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; background: #ffffff; }
+        .photo-frame { width: 78px; height: 94px; border: 1.5px solid #000000; background: #ffffff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8px; font-weight: 700; color: #444; overflow: hidden; flex-shrink: 0; }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .form-rows-container { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; position: relative; z-index: 2; }
+        .form-row { display: flex; align-items: baseline; min-height: 20px; line-height: 1.4; }
+        .form-label { width: 235px; flex-shrink: 0; font-weight: 700; color: #111111; }
+        .form-colon { width: 16px; flex-shrink: 0; text-align: center; font-weight: 800; color: #222222; }
+        .form-val { flex-grow: 1; padding-left: 6px; font-size: 12.5px; font-weight: 600; color: #000000; word-break: break-word; }
+        .dec-title-wrap { text-align: center; margin: 6px 0 3px; position: relative; z-index: 2; }
+        .dec-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2px 26px; font-family: 'Anek Malayalam', sans-serif; font-size: 13px; font-weight: 700; background: #ffffff; }
+        .undertaking-text { font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 10.5px; line-height: 1.4; margin: 5px 0 4px; text-align: justify; color: #000000; position: relative; z-index: 2; }
+        .sig-row { display: flex; justify-content: space-between; align-items: flex-end; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; margin: 14px 0 6px; position: relative; z-index: 2; }
+        .sig-val { display: inline-block; border-bottom: 1.5px dotted #000000; min-width: 110px; padding: 0 4px; font-weight: 700; min-height: 17px; margin-left: 6px; }
+        .office-divider { display: flex; align-items: center; margin: 6px 0 5px; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; position: relative; z-index: 2; }
+        .office-divider-line { flex-grow: 1; border-bottom: 1.5px dotted #000000; height: 1px; }
+        .office-divider-text { padding: 0 8px; white-space: nowrap; }
+        .office-row { display: flex; justify-content: space-between; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; margin-bottom: 4px; gap: 16px; position: relative; z-index: 2; }
+        .office-col { flex: 1; display: flex; align-items: flex-end; white-space: nowrap; }
+        .office-val { flex-grow: 1; border-bottom: 1.5px dotted #000000; min-height: 16px; margin-left: 6px; padding-left: 6px; font-weight: 700; }
+</style>
 </head>
 <body>
-    <div class="admission-doc-sheet">
-        <!-- Top Geometric Cyan Accent Frame -->
-        <div class="doc-geom-top">
-            <svg viewBox="0 0 800 45" preserveAspectRatio="none" style="width:100%; height:100%;">
-                <polygon points="0,0 800,0 735,22 0,22" fill="#00a8e8" />
-                <polyline points="20,30 750,30 780,10" fill="none" stroke="#00a8e8" stroke-width="2.5" />
-            </svg>
-        </div>
-
-        <!-- Official Document Header (Unified Standard) -->
-        <div class="official-doc-header">
-            <div class="header-sl-box">
-                <div class="sl-tag">
-                    <span>Sl</span>
-                    <span>No.</span>
+    <div class="muthawal-page-sheet">
+        <img src="${window.location.origin}/assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
+        <div>
+            <div class="official-doc-header">
+                <div class="header-sl-box">
+                    <div class="sl-tag"><span>Sl</span><span>No.</span></div>
+                    <div class="sl-val">${appId}</div>
                 </div>
-                <div class="sl-val">${appId}</div>
-            </div>
-            <div class="header-text-center">
-                <div class="hdr-arabic">الكلية الأنورية العربية</div>
-                <div class="hdr-english">ANWARIYYA ARABIC COLLEGE, POTTACHIRA</div>
-                <div class="hdr-address">MUEENABAD, BEEVIPADI, NELLAYA (P.O), PALAKKAD (DIST), KERALA – PIN : 679 335,</div>
-                <div class="hdr-contact">E-mail : anwariyya300@gmail.com &nbsp;&nbsp; Web : www.anwariyya.in &nbsp;&nbsp; Ph : 0466 - 2288 178, 9961 388 178</div>
-            </div>
-            <div class="header-logo-right">
-                <img src="assets/images/image.png" alt="College Crest">
-            </div>
-        </div>
-        <div class="official-header-divider"></div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <div>
-                <div class="doc-form-heading" style="font-size:12.5px; font-weight:800; border:1.5px solid #000; padding:2.5px 16px; display:inline-block; background:#f9f9f9; text-transform:uppercase; letter-spacing:0.8px;">ADMISSION APPLICATION FORM</div>
-                <div class="doc-form-subheading" style="font-family:'Anek Malayalam', sans-serif; font-size:11px; font-weight:700; color:#333; margin-top:2px;">പ്രവേശന അപേക്ഷാ ഫോറം</div>
-            </div>
-            <div class="doc-photo-area">
-                ${photoHTML}
-            </div>
-        </div>
-
-        <div class="doc-fields-body">
-            <div class="doc-row">
-                <span class="doc-label">Student's Name :</span>
-                <span class="doc-val-underline">${app.name || app.admName || '-'}</span>
-            </div>
-            <div class="doc-row">
-                <span class="doc-label">Father's Name :</span>
-                <span class="doc-val-underline">${app.fatherName || '-'}</span>
-            </div>
-            <div class="doc-row">
-                <span class="doc-label">Mother's Name :</span>
-                <span class="doc-val-underline">${app.motherName || '-'}</span>
-            </div>
-            <div class="doc-row">
-                <span class="doc-label">Birth Date :</span>
-                <span class="doc-val-underline">${app.dob || '-'}${app.age ? ' (' + app.age + ' yrs)' : ''}</span>
-            </div>
-
-            <!-- Permanent Address Box -->
-            <div class="doc-dashed-box">
-                <div class="doc-dashed-box-title">Permanent Address (മേൽവിലാസം)</div>
-                <div class="doc-row" style="margin-bottom: 6px;">
-                    <span class="doc-label">House Name :</span>
-                    <span class="doc-val-underline">${app.houseName || '-'}</span>
-                    <span class="doc-label" style="margin-left: 20px;">Pincode :</span>
-                    <span class="doc-val-underline">${app.pincode || '-'}</span>
+                <div class="header-text-center">
+                    <div class="hdr-arabic">الكلية الأنورية العربية</div>
+                    <div class="hdr-english">ANWARIYYA ARABIC COLLEGE, POTTACHIRA</div>
+                    <div class="hdr-address">MUEENABAD, BEEVIPADI, NELLAYA (P.O), PALAKKAD (DIST), KERALA – PIN : 679 335,</div>
+                    <div class="hdr-contact">E-mail : anwariyya300@gmail.com &nbsp;&nbsp; Web : www.anwariyya.in &nbsp;&nbsp; Ph : 0466 - 2288 178, 9961 388 178</div>
                 </div>
-                <div class="doc-row" style="margin-bottom: 0;">
-                    <span class="doc-label">Address :</span>
-                    <span class="doc-val-underline">${app.address || '-'}</span>
+                <div class="header-logo-right">
+                    <img src="assets/images/image.png" alt="College Crest" onerror="this.src='/assets/images/image.png'">
+                </div>
+            </div>
+            <div class="official-header-divider"></div>
+
+            <div class="title-photo-row">
+                <div style="width:78px; flex-shrink:0;"></div>
+                <div class="form-title-wrap">
+                    <div class="form-title-box">പ്രവേശന അപേക്ഷാ ഫോറം (ADMISSION FORM)</div>
+                </div>
+                <div class="photo-frame">
+                    ${app.photo ? `<img src="${app.photo}" alt="Photo">` : 'AFFIX RECENT<br>PASSPORT SIZE<br>PHOTO'}
                 </div>
             </div>
 
-            <!-- 2-Column Pairs -->
-            <div class="doc-grid-2">
-                <div class="doc-row">
-                    <span class="doc-label">Religion :</span>
-                    <span class="doc-val-underline">${app.religion || 'Islam'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Nationality :</span>
-                    <span class="doc-val-underline">${app.nationality || 'Indian'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Phone Number :</span>
-                    <span class="doc-val-underline">${app.phone || app.admPhone || '-'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Email Address :</span>
-                    <span class="doc-val-underline">${app.email || '-'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Aadhar Number :</span>
-                    <span class="doc-val-underline">${app.aadhar || '-'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Occupation :</span>
-                    <span class="doc-val-underline">${app.fatherOccupation || '-'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Course Name :</span>
-                    <span class="doc-val-underline fw-bold">${app.course || 'General Admission'}</span>
-                </div>
-                <div class="doc-row">
-                    <span class="doc-label">Application ID :</span>
-                    <span class="doc-val-underline fw-bold">${appId} (${status})</span>
-                </div>
-            </div>
-
-            ${madrasa5Section || ''}
-            ${madrasa7Section || ''}
-            ${schoolSection || ''}
-            ${darsSection || ''}
-
-            <!-- Declaration -->
-            <div class="doc-declaration-section">
-                <div class="doc-declaration-title">DECLARATION</div>
-                <p class="doc-declaration-text">
-                    I hereby, declare that I will obey all the rules and regulations of the institution and be fully responsible for violating the rules.<br>
-                    <span style="font-family:'Anek Malayalam', sans-serif;">മുകളിൽ നൽകിയ വിവരങ്ങൾ എല്ലാം സത്യവും ശരിയുമാണെന്ന് ഞാൻ ഇതിനാൽ ബോധിപ്പിക്കുന്നു.</span>
-                </p>
-            </div>
-
-            <!-- Signatures -->
-            <div class="doc-signatures-row">
-                <div class="doc-sig-box">
-                    <div class="doc-sig-line"></div>
-                    <div class="doc-sig-caption">Student's Signature</div>
-                </div>
-                <div class="doc-sig-box">
-                    <div class="doc-sig-line"></div>
-                    <div class="doc-sig-caption">Authorized's Signature</div>
-                </div>
+            <div class="form-rows-container">
+                <div class="form-row"><span class="form-label">വിദ്യാർത്ഥിയുടെ പേര് (Name)</span><span class="form-colon">:</span><span class="form-val">${app.name || app.admName || '-'}</span></div>
+                <div class="form-row"><span class="form-label">ചേരാൻ ആഗ്രഹിക്കുന്ന കോഴ്‌സ് (Course)</span><span class="form-colon">:</span><span class="form-val">${app.course || app.admCourse || 'General Admission'}</span></div>
+                <div class="form-row"><span class="form-label">പിതാവിന്റെ പേരും ജോലിയും</span><span class="form-colon">:</span><span class="form-val">${app.fatherName || '-'}${app.fatherOccupation ? ' (' + app.fatherOccupation + ')' : ''}</span></div>
+                <div class="form-row"><span class="form-label">മാതാവിന്റെ പേര് (Mother's Name)</span><span class="form-colon">:</span><span class="form-val">${app.motherName || '-'}</span></div>
+                <div class="form-row"><span class="form-label">വീട്ടുപേരും മേൽവിലാസവും (Address)</span><span class="form-colon">:</span><span class="form-val">${app.houseName ? app.houseName + ', ' : ''}${app.address || '-'}${app.pincode ? ' – PIN : ' + app.pincode : ''}</span></div>
+                <div class="form-row"><span class="form-label">ബന്ധപ്പെടാനുള്ള ഫോൺ നമ്പർ</span><span class="form-colon">:</span><span class="form-val">${app.phone || app.admPhone || '-'}${app.email ? ' &nbsp;|&nbsp; Email: ' + app.email : ''}</span></div>
+                <div class="form-row"><span class="form-label">ജനന തിയ്യതി &amp; വയസ്സ് (DOB / Age)</span><span class="form-colon">:</span><span class="form-val">${app.dob || '-'}${app.age ? ' (' + app.age + ' yrs)' : ''}</span></div>
+                <div class="form-row"><span class="form-label">ആധാർ നമ്പർ (Aadhar No)</span><span class="form-colon">:</span><span class="form-val">${app.aadhar || '-'}</span></div>
+                <div class="form-row"><span class="form-label">മദ്രസ പഠനം (Class 5 / 7)</span><span class="form-colon">:</span><span class="form-val">${[app.madrasa5Name || app.madrasaName ? '5th: ' + (app.madrasa5Name || app.madrasaName) + (app.madrasa5Mark ? ' (' + app.madrasa5Mark + ')' : '') : '', app.madrasa7Name ? '7th: ' + app.madrasa7Name + (app.madrasa7Mark ? ' (' + app.madrasa7Mark + ')' : '') : ''].filter(Boolean).join(' | ') || '-'}</span></div>
+                <div class="form-row"><span class="form-label">സ്കൂൾ പഠനം (School)</span><span class="form-colon">:</span><span class="form-val">${app.schoolName || app.physicalEducation || '-'}</span></div>
+                ${(app.darsName || app.usthathName || app.learnedKithabs) ? `
+                <div class="form-row"><span class="form-label">ദർസ് &amp; ഉസ്താദിന്റെ പേര്</span><span class="form-colon">:</span><span class="form-val">${app.darsName || '-'}${app.usthathName ? ' — Usthath: ' + app.usthathName : ''}</span></div>
+                <div class="form-row"><span class="form-label">ഓതിയ കിത്താബുകൾ</span><span class="form-colon">:</span><span class="form-val">${app.learnedKithabs || '-'}</span></div>` : ''}
             </div>
         </div>
 
-        <!-- Bottom Geometric Cyan Accent Frame -->
-        <div class="doc-geom-bottom">
-            <svg viewBox="0 0 800 45" preserveAspectRatio="none" style="width:100%; height:100%;">
-                <polyline points="780,15 50,15 20,35" fill="none" stroke="#00a8e8" stroke-width="2.5" />
-                <polygon points="800,45 0,45 65,23 800,23" fill="#00a8e8" />
-            </svg>
+        <div>
+            <div class="dec-title-wrap"><div class="dec-title-box">സത്യപ്രസ്താവന (DECLARATION)</div></div>
+            <p class="undertaking-text">
+                കോളേജിന്റെ എല്ലാ നിയമങ്ങളും ചട്ടങ്ങളും അനുസരിച്ച് പ്രവർത്തിക്കുവാൻ ഞാൻ സന്നദ്ധനാണെന്നും, മേൽ കാണിച്ച വിവരങ്ങളെല്ലാം സത്യമാണെന്നും ഞാൻ ഇതിനാൽ സാക്ഷ്യപ്പെടുത്തുന്നു.
+            </p>
+            ${(currentAdmissionFee && currentAdmissionFee !== '0') ? `<div style="border:1px dashed #105321; background:#f8faf9; padding:5px 9px; margin:6px 0 8px 0; font-size:10.5px; line-height:1.4; color:#111;">
+                <strong>Admission Fee: ₹${currentAdmissionFee}</strong> — സൈറ്റിൽ ഓൺലൈൻ പേയ്‌മെന്റ് സൗകര്യം ഇല്ലാത്തതിനാൽ അഡ്മിഷൻ ഫീസ് (₹${currentAdmissionFee}) കോളേജ് ഓഫീസിൽ / ഇന്റർവ്യൂ സമയത്ത് നേരിട്ട് അടക്കേണ്ടതാണ്.
+            </div>` : ''}
+            <div class="sig-row">
+                <div style="flex:1; display:flex; align-items:flex-end;"><span>തിയ്യതി :</span><span class="sig-val">${app.date || app.admDate || ''}</span></div>
+                <div style="flex:1.4; display:flex; align-items:flex-end; justify-content:center;"><span>അപേക്ഷകന്റെ പേര്:</span><span class="sig-val">${app.name || app.admName || ''}</span></div>
+                <div style="flex:1; display:flex; align-items:flex-end; justify-content:flex-end;"><span>ഒപ്പ്:</span><span class="sig-val" style="width:95px;"></span></div>
+            </div>
+            <div class="office-divider"><span class="office-divider-line"></span><span class="office-divider-text">(For Office Use)</span><span class="office-divider-line"></span></div>
+            <div class="office-row">
+                <div class="office-col">Application Status : <span class="office-val">${status}</span></div>
+                <div class="office-col">Signature of Principal : <span class="office-val"></span></div>
+            </div>
         </div>
     </div>
 </body>
@@ -1527,12 +1510,6 @@ const initApp = function () {
                     : 'Madrasa Education <span class="malayalam-font text-muted fs-6 fw-normal ms-2">(മദ്രസാ പഠനം)</span>';
             }
 
-            // Muthawal category selector in Step 1
-            const muthawalCategoryGroup = document.getElementById('muthawalCategoryGroup');
-            if (muthawalCategoryGroup) {
-                muthawalCategoryGroup.style.display = isMuthawal ? 'block' : 'none';
-            }
-
             // Step 2 Blocks & Required attributes
             const madrasaDetailsBlock = document.getElementById('madrasaDetailsBlock');
             const muthawalDarsBlock = document.getElementById('muthawalDarsBlock');
@@ -1576,7 +1553,7 @@ const initApp = function () {
             const urlParams = new URLSearchParams(window.location.search);
             const reqCourse = urlParams.get('course') || urlParams.get('type') || '';
             if (reqCourse.toLowerCase().includes('muthaw')) {
-                if (admCourseSelectEl) admCourseSelectEl.value = 'Muthawal - Year 9';
+                if (admCourseSelectEl) admCourseSelectEl.value = 'Muthawal';
                 window.setAdmissionCourseType('Muthawal');
             } else {
                 window.setAdmissionCourseType('General');
@@ -1624,8 +1601,59 @@ const initApp = function () {
             return true;
         }
 
-        function showStep(stepIndex) {
+        function updateDeclarationNames() {
+            const sName = document.getElementById('admFullName')?.value.trim() || '<student name>';
+            const fName = document.getElementById('admFatherName')?.value.trim() || '<fathers name>';
+            const declS = document.getElementById('declStudentName');
+            const declF = document.getElementById('declFatherName');
+            if (declS) declS.textContent = sName;
+            if (declF) declF.textContent = fName;
+        }
+        document.getElementById('admFullName')?.addEventListener('input', updateDeclarationNames);
+        document.getElementById('admFatherName')?.addEventListener('input', updateDeclarationNames);
+
+        const declCheckbox1 = document.getElementById('declaration');
+        const declCheckbox2 = document.getElementById('declarationConduct');
+        const admSubmitBtn = document.getElementById('admSubmitBtn') || admissionForm.querySelector('button[type="submit"]');
+        function updateSubmitButtonState() {
+            if (!admSubmitBtn) return;
+            const bothChecked = Boolean(declCheckbox1?.checked && declCheckbox2?.checked);
+            admSubmitBtn.disabled = !bothChecked;
+        }
+        declCheckbox1?.addEventListener('change', updateSubmitButtonState);
+        declCheckbox2?.addEventListener('change', updateSubmitButtonState);
+        admissionForm.addEventListener('reset', () => setTimeout(updateSubmitButtonState, 0));
+        updateSubmitButtonState();
+
+        const ADMISSION_DRAFT_KEY = 'anwariyya_admission_draft';
+        let isRestoringDraft = false;
+
+        function saveAdmissionDraft() {
+            if (isRestoringDraft) return;
+            try {
+                const fields = {};
+                admissionForm.querySelectorAll('input, select, textarea').forEach(el => {
+                    if (!el.id || el.type === 'file') return;
+                    if (el.type === 'checkbox' || el.type === 'radio') {
+                        fields[el.id] = el.checked;
+                    } else {
+                        fields[el.id] = el.value;
+                    }
+                });
+                localStorage.setItem(ADMISSION_DRAFT_KEY, JSON.stringify({
+                    step: currentStep,
+                    fields
+                }));
+            } catch (err) {
+                console.warn('Could not save admission draft:', err);
+            }
+        }
+
+        function showStep(stepIndex, skipScroll = false) {
             currentStep = stepIndex;
+            updateDeclarationNames();
+            updateSubmitButtonState();
+            saveAdmissionDraft();
 
             // Show target step pane, hide others
             const panes = document.querySelectorAll('.form-step-pane');
@@ -1659,11 +1687,56 @@ const initApp = function () {
             }
 
             // Scroll smoothly to form container top
-            const formCard = document.getElementById('admissionFormCard');
-            if (formCard) {
-                formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (!skipScroll) {
+                const formCard = document.getElementById('admissionFormCard');
+                if (formCard) {
+                    formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
             }
         }
+
+        function restoreAdmissionDraft() {
+            try {
+                const raw = localStorage.getItem(ADMISSION_DRAFT_KEY);
+                if (!raw) return;
+                const draft = JSON.parse(raw);
+                if (!draft || typeof draft !== 'object') return;
+
+                isRestoringDraft = true;
+                if (draft.fields && typeof draft.fields === 'object') {
+                    Object.keys(draft.fields).forEach(id => {
+                        const el = document.getElementById(id);
+                        if (!el || el.type === 'file') return;
+                        if (el.type === 'checkbox' || el.type === 'radio') {
+                            el.checked = Boolean(draft.fields[id]);
+                        } else if (draft.fields[id] !== undefined && draft.fields[id] !== null) {
+                            el.value = draft.fields[id];
+                        }
+                    });
+                }
+
+                if (admCourseSelectEl && admCourseSelectEl.value) {
+                    const isMuthawal = String(admCourseSelectEl.value || '').toLowerCase().includes('muthaw');
+                    window.setAdmissionCourseType(isMuthawal ? 'Muthawal' : 'General');
+                }
+
+                const savedStep = parseInt(draft.step, 10);
+                isRestoringDraft = false;
+                if (savedStep >= 1 && savedStep <= totalSteps) {
+                    showStep(savedStep, true);
+                } else {
+                    updateDeclarationNames();
+                    updateSubmitButtonState();
+                }
+            } catch (err) {
+                isRestoringDraft = false;
+                console.warn('Could not restore admission draft:', err);
+            }
+        }
+
+        admissionForm.addEventListener('input', saveAdmissionDraft);
+        admissionForm.addEventListener('change', saveAdmissionDraft);
+        restoreAdmissionDraft();
 
         // Photo Upload Live Preview
         const admPhotoInput = document.getElementById('admPhoto');
@@ -1690,6 +1763,19 @@ const initApp = function () {
         admissionForm.addEventListener('submit', async function (e) {
             e.preventDefault();
 
+            for (let s = 1; s <= totalSteps; s++) {
+                const pane = document.querySelector(`.form-step-pane[data-step="${s}"]`);
+                if (!pane) continue;
+                const requiredInputs = pane.querySelectorAll('input[required], select[required], textarea[required]');
+                for (let input of requiredInputs) {
+                    if (!input.checkValidity()) {
+                        if (currentStep !== s) showStep(s);
+                        setTimeout(() => input.reportValidity(), 50);
+                        return;
+                    }
+                }
+            }
+
             const submitBtn = admissionForm.querySelector('button[type="submit"]') || admissionForm.querySelector('input[type="submit"]');
             const originalBtnText = submitBtn ? submitBtn.innerText || submitBtn.value : 'Submit';
             if (submitBtn) {
@@ -1698,12 +1784,13 @@ const initApp = function () {
                 else submitBtn.value = 'Submitting...';
             }
 
+            let printAppObj = {};
             try {
                 const formData = new FormData();
                 const dateApplied = document.getElementById('admDate') ? document.getElementById('admDate').value : new Date().toISOString().split('T')[0];
 
                 // Build a detailed object for the print preview and backend consumption
-                const printAppObj = {
+                printAppObj = {
                     name: document.getElementById('admFullName') ? document.getElementById('admFullName').value : '',
                     course: document.getElementById('admCourse') ? document.getElementById('admCourse').value : '',
                     muthawalCategory: document.getElementById('admMuthawalCategory') ? document.getElementById('admMuthawalCategory').value : '',
@@ -1799,7 +1886,9 @@ const initApp = function () {
                         }
 
                         admissionForm.reset();
+                        localStorage.removeItem(ADMISSION_DRAFT_KEY);
                         if (document.getElementById('admDate')) document.getElementById('admDate').value = new Date().toISOString().split('T')[0];
+                        showStep(1, true);
                     };
 
                     if (photoInput && photoInput.files && photoInput.files[0]) {
@@ -1854,7 +1943,9 @@ const initApp = function () {
                         printStudentApplication(printAppObj);
                     }
                     admissionForm.reset();
+                    localStorage.removeItem(ADMISSION_DRAFT_KEY);
                     if (document.getElementById('admDate')) document.getElementById('admDate').value = new Date().toISOString().split('T')[0];
+                    showStep(1, true);
                 };
 
                 const photoInput = document.getElementById('admPhoto');
@@ -1867,9 +1958,9 @@ const initApp = function () {
                 }
             } finally {
                 if (submitBtn) {
-                    submitBtn.disabled = false;
                     if (submitBtn.innerText) submitBtn.innerText = originalBtnText;
                     else submitBtn.value = originalBtnText;
+                    updateSubmitButtonState();
                 }
             }
         });
@@ -2161,6 +2252,35 @@ const initApp = function () {
 
     // --- Muthawal Top Ranks Banner ---
     const muthawalRanksBanner = document.getElementById('muthawalRanksBanner');
+
+    // --- Home Screen Results Section Visibility Control ---
+    const applyHomeResultsVisibility = (isVisible) => {
+        const resultSection = document.getElementById('result');
+        if (resultSection) {
+            resultSection.style.display = isVisible ? '' : 'none';
+        }
+        document.querySelectorAll('a[href="#result"]').forEach(link => {
+            const li = link.closest('li');
+            if (li) li.style.display = isVisible ? '' : 'none';
+            else link.style.display = isVisible ? '' : 'none';
+        });
+    };
+    const cachedShowHomeRes = localStorage.getItem('anwariyya_show_home_results');
+    if (cachedShowHomeRes === 'false') {
+        applyHomeResultsVisibility(false);
+    }
+    if (document.getElementById('result')) {
+        fetch(getApiUrl('/api/settings'))
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.success && data.settings && typeof data.settings.showHomeResults === 'boolean') {
+                    const isVis = data.settings.showHomeResults;
+                    localStorage.setItem('anwariyya_show_home_results', isVis ? 'true' : 'false');
+                    applyHomeResultsVisibility(isVis);
+                }
+            })
+            .catch(() => { });
+    }
 
     if (muthawalRanksBanner) {
         fetch(getApiUrl('/api/settings')).then(res => res.json()).then(data => {
@@ -2517,7 +2637,7 @@ const initApp = function () {
                             ? '<span class="badge bg-warning text-dark ms-2 edit-mark-badge" style="font-size: 10px;"><i class="bi bi-pencil-fill me-1"></i>Edited</span>'
                             : (isResEdited ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-2 edit-mark-badge" style="font-size: 10px;">Edited</span>' : '');
 
-                        subjectMarksHTML += `<tr><td class="fw-semibold w-50">${subject}</td><td class="${isFail ? 'text-danger fw-bold' : ''}">${markValue} ${isFail ? '<span class="badge bg-danger ms-2">FAIL</span>' : ''} ${editedBadge}</td></tr>`;
+                        subjectMarksHTML += `<tr><td class="fw-semibold w-50">${subject}</td><td class="${isFail ? 'text-danger fw-bold' : ''}">${markValue}${isSubjectEdited ? ' <span class="text-warning-emphasis fw-bold" title="Edited mark">*</span>' : ''} ${isFail ? '<span class="badge bg-danger ms-2">FAIL</span>' : ''} ${editedBadge}</td></tr>`;
                     }
                 } else {
                     subjectMarksHTML += `<tr><td colspan="2" class="text-center text-muted">No subject marks found.</td></tr>`;

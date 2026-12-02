@@ -66,14 +66,30 @@
   </style>
 </head>
 
-<body class="pt-5">
-  <!-- Page Loader Overlay (From Uiverse.io by alexruix) -->
-  <div id="page-loader" class="page-loader-overlay">
-    <div class="loader">
-      <span class="loader-text">loading</span>
-      <span class="load"></span>
+
+<body class="pt-5 aac-loading">
+  <!-- Page Loader Overlay -->
+  <div id="page-loader" class="page-loader-overlay" role="status" aria-live="polite" aria-label="Loading">
+    <div class="aac-stage">
+      <svg class="aac-ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="48" />
+        <circle class="arc" cx="50" cy="50" r="48" />
+      </svg>
+      <img class="aac-logo" src="/assets/images/image.png" alt="Anwariyya Arabic College logo">
     </div>
+    <div class="aac-text">LOADING<span>.</span><span>.</span><span>.</span></div>
   </div>
+  <noscript>
+    <style>
+      #page-loader {
+        display: none
+      }
+
+      body.aac-loading {
+        overflow: auto
+      }
+    </style>
+  </noscript>
   <nav class="navbar navbar-expand-lg bg-body-tertiary fixed-top">
 
     <div class="container-fluid">
@@ -235,12 +251,14 @@
                 style="width: 32px; height: 32px; padding: 0;" title="Back to Login">
                 <i class="bi bi-arrow-left"></i>
               </button>
-              <h6 class="mb-0 fw-bold text-success"><i class="bi bi-person-check-fill me-1"></i>Student Account Recovery
+              <h6 class="mb-0 fw-bold text-success"><i class="bi bi-person-check-fill me-1"></i>Student Account
+                Recovery
               </h6>
             </div>
 
             <div id="studentForgotAlert" class="alert alert-info py-2 small mb-3">
-              <i class="bi bi-info-circle me-1"></i> Enter your Enrollment Number and registered Mobile Number to find
+              <i class="bi bi-info-circle me-1"></i> Enter your Enrollment Number and registered Mobile Number to
+              find
               your login credentials.
             </div>
 
@@ -263,13 +281,15 @@
 
             <div id="studentForgotResultBox" class="card border-success bg-success-subtle p-3 rounded-3 mb-3 shadow-sm"
               style="display: none;">
-              <h6 class="fw-bold text-success mb-2 small"><i class="bi bi-check-circle-fill me-1"></i>Account Found:
+              <h6 class="fw-bold text-success mb-2 small"><i class="bi bi-check-circle-fill me-1"></i>Account
+                Found:
               </h6>
               <div class="bg-white p-2 rounded border small mb-2">
                 <div>• Name: <strong id="studentForgotResultName" class="text-dark"></strong></div>
                 <div>• Password: <strong id="studentForgotResultPass" class="text-success font-monospace"></strong>
                 </div>
-                <div>• PIN: <strong id="studentForgotResultPin" class="text-success font-monospace"></strong></div>
+                <div>• PIN: <strong id="studentForgotResultPin" class="text-success font-monospace"></strong>
+                </div>
                 <div>• Pattern: <strong id="studentForgotResultPattern" class="text-success font-monospace"></strong>
                 </div>
               </div>
@@ -336,37 +356,19 @@
       </div>
     </section>
 
-    <!-- News & Announcements Section -->
-    <section id="news" class="py-5 bg-light">
-      <div class="container">
-        <div class="text-center mb-5" data-aos="fade-up">
-          <h2 class="fw-bold fs-2 text-uppercase">News & Announcements</h2>
-          <p class="text-muted">Stay updated with the latest happenings at Anwariyya.</p>
-        </div>
-        <div class="row g-4" id="news-container">
-          <div class="col-12 text-center text-muted py-4">
-            <i class="bi bi-bell text-success fs-2 d-block mb-2"></i>
-            <h6 class="fw-bold text-dark">No announcements at the moment</h6>
-            <p class="small text-muted mb-0">Please check back later for updates and announcements.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- About Us Section -->
     <section id="about" class="py-5 bg-white">
       <div class="container pt-4 pb-2">
         <div class="row align-items-center gy-4">
           <div class="col-12 col-md-6 text-center text-md-start pe-md-5" data-aos="fade-right">
             <h2 class="fw-bold fs-2 text-uppercase mb-3" id="aboutTitle">About Anwariyya</h2>
-            <p class="text-muted lead mb-4" id="aboutSubtitle">Empowering minds with knowledge and moral values
-              since 1969.</p>
-            <p class="text-muted mb-4" id="aboutDescription" style="white-space: pre-wrap;">Anwariyya Arabic
-              College is a premier institution dedicated to the profound study of Arabic language and Islamic
-              sciences. Established in 1969, the college has a rich history of nurturing students and guiding them
-              towards academic excellence and spiritual depth. We offer comprehensive programs such as Hifz,
-              Shareeath, and Muthawal, preparing our graduates (Anwarees) to be knowledgeable and responsible
-              leaders in society.</p>
+            <p class="text-muted lead mb-4" id="aboutSubtitle">Empowering minds with knowledge and moral values since
+              1969.</p>
+            <p class="text-muted mb-4" id="aboutDescription" style="text-align: justify;">Anwariyya Arabic College is a
+              premier institution dedicated to the profound study of Arabic language and Islamic sciences. Established
+              in 1969, the college has a rich history of nurturing students and guiding them towards academic excellence
+              and spiritual depth. We offer comprehensive programs such as Hifz, Shareeath, and Muthawal, preparing our
+              graduates (Anwarees) to be knowledgeable and responsible leaders in society.</p>
             <div class="row g-4 my-4">
               <div class="col-12">
                 <div class="p-4 rounded-4 text-center bg-primary-subtle border border-primary-subtle shadow-sm">
@@ -638,7 +640,8 @@
           <ul class="list-unstyled d-flex flex-column gap-3 mb-0 text-white-50 small">
             <li class="d-flex align-items-start">
               <i class="bi bi-geo-alt-fill me-2 mt-1 text-white"></i>
-              <span>Anwariyya Arabic College,<br>MUEENABAD, BEEVIPADI, NELLAYA (P.O),<br>PALAKKAD (DIST), KERALA - PIN :
+              <span>Anwariyya Arabic College,<br>MUEENABAD, BEEVIPADI, NELLAYA (P.O),<br>PALAKKAD (DIST), KERALA -
+                PIN :
                 679 335</span>
             </li>
             <li class="d-flex align-items-center">

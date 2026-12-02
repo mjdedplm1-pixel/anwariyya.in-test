@@ -182,7 +182,7 @@ function getCollegeClassDetails(yearVal, courseVal = '', trackVal = '') {
         5: { academic: 'Plus Two (+2)', name: 'Year 5 (Plus Two / +2)', short: 'Year 5 (+2)' },
         6: { academic: 'Degree 1st Year (D1)', name: 'Year 6 (Degree 1st Year)', short: 'Year 6 (D1)' },
         7: { academic: 'Degree 2nd Year (D2)', name: 'Year 7 (Degree 2nd Year)', short: 'Year 7 (D2)' },
-        8: { academic: 'Degree 3rd Year / Mukhthasar', name: 'Year 8 (Mukhthasar)', short: 'Year 8 (Mukhthasar)' },
+        8: { academic: 'Degree 3rd Year (D3 / Mukhthasar)', name: 'Year 8 (Degree 3 / D3)', short: 'Year 8 (D3)' },
         9: { academic: 'Muthawal 1st Year', name: 'Year 9 (Muthawal 1st Year)', short: 'Year 9 (Muthawal 1)' },
         10: { academic: 'Muthawal 2nd Year / Final', name: 'Year 10 (Muthawal Final)', short: 'Year 10 (Muthawal Final)' }
     };
@@ -200,34 +200,72 @@ function getCollegeClassDetails(yearVal, courseVal = '', trackVal = '') {
     };
 }
 
-// Page Preloader & Async Loader Controller
+// Page Preloader & Async Loader Controller + Reload Scroll Preservation
+window.__aacScrollRestored = false;
+(function initReloadScrollPreservation() {
+    const key = 'anwariyya_scroll_y:' + window.location.pathname;
+    let timer = null;
+    const saveScroll = () => {
+        if (document.body.classList.contains('aac-loading')) return;
+        try { sessionStorage.setItem(key, String(window.scrollY || window.pageYOffset || 0)); } catch (e) { }
+    };
+    window.addEventListener('scroll', () => {
+        if (timer) return;
+        timer = setTimeout(() => { timer = null; saveScroll(); }, 150);
+    }, { passive: true });
+    window.addEventListener('beforeunload', saveScroll);
+})();
+
 window.hidePageLoader = function () {
     const loader = document.getElementById('page-loader');
+    document.body.classList.remove('aac-loading');
+    if (!window.__aacScrollRestored) {
+        window.__aacScrollRestored = true;
+        try {
+            const key = 'anwariyya_scroll_y:' + window.location.pathname;
+            const savedY = parseInt(sessionStorage.getItem(key), 10);
+            if (!isNaN(savedY) && savedY > 0) {
+                requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: 'instant' }));
+            }
+        } catch (e) { }
+    }
     if (loader) {
-        loader.classList.add('hidden');
+        loader.classList.add('hidden', 'aac-hide');
         setTimeout(() => {
             if (loader.classList.contains('hidden')) {
                 loader.style.display = 'none';
             }
-        }, 500);
+        }, 750);
     }
 };
 
 window.showPageLoader = function () {
     const loader = document.getElementById('page-loader');
+    document.body.classList.add('aac-loading');
     if (loader) {
         loader.style.display = 'flex';
         void loader.offsetWidth;
-        loader.classList.remove('hidden');
+        loader.classList.remove('hidden', 'aac-hide');
     }
 };
 
-if (document.readyState === 'complete') {
-    window.hidePageLoader();
-} else {
-    window.addEventListener('load', window.hidePageLoader);
-    setTimeout(window.hidePageLoader, 1200);
-}
+(function initAacPageLoader() {
+    const minTime = 1200;
+    const start = Date.now();
+    let dismissed = false;
+    function dismissInitial() {
+        if (dismissed) return;
+        dismissed = true;
+        const wait = Math.max(0, minTime - (Date.now() - start));
+        setTimeout(window.hidePageLoader, wait);
+    }
+    if (document.readyState === 'complete') {
+        dismissInitial();
+    } else {
+        window.addEventListener('load', dismissInitial);
+        setTimeout(dismissInitial, 8000);
+    }
+})();
 
 async function logout() {
     try {
@@ -510,39 +548,48 @@ document.addEventListener('DOMContentLoaded', async () => {
             : `<div class="bio-photo-box bio-photo-placeholder">AFFIX RECENT<br>PASSPORT SIZE<br>PHOTO</div>`;
 
         return `<!DOCTYPE html>
-<html>
+<html lang="ml">
 <head>
-    <title>Student Profile - ${enroll} - ${name}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;600;700&family=Amiri:wght@700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>Student Bio-Data - ${enroll} - ${name}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4 portrait; margin: 8mm 12mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
-        body { 
-            font-family: 'Plus Jakarta Sans', Arial, sans-serif; 
-            color: #000; 
-            background: #fff; 
-            margin: 0; 
-            padding: 0; 
-            -webkit-print-color-adjust: exact !important; 
-            print-color-adjust: exact !important; 
+        body {
+            font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif;
+            color: #111111;
+            background: #ffffff;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
-        .bio-page-container {
-            border: 2px solid #000;
-            padding: 14px 18px 12px 18px;
-            min-height: 97vh;
+        .muthawal-page-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 11mm 15mm 9mm;
+            position: relative;
+            background: #ffffff;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
-        .college-header-wrap {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 2px solid #000;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
+        .watermark-logo {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 390px;
+            height: 390px;
+            object-fit: contain;
+            opacity: 0.065;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
         }
-
         .official-doc-header {
             display: flex;
             justify-content: space-between;
@@ -590,269 +637,44 @@ document.addEventListener('DOMContentLoaded', async () => {
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        .header-text-center {
-            flex-grow: 1;
-            text-align: center;
-            padding: 0 8px;
-        }
-        .header-text-center .hdr-arabic {
-            font-family: 'Amiri', 'Traditional Arabic', serif;
-            font-size: 24px;
-            font-weight: 800;
-            line-height: 1.15;
-            color: #000000;
-            direction: rtl;
-            margin-bottom: 1px;
-        }
-        .header-text-center .hdr-english {
-            font-family: 'Times New Roman', Arial, sans-serif;
-            font-size: 13.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            color: #000000;
-            margin-bottom: 2px;
-            text-transform: uppercase;
-        }
-        .header-text-center .hdr-address {
-            font-family: Arial, sans-serif;
-            font-size: 8.5px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.2px;
-            margin-bottom: 2px;
-        }
-        .header-text-center .hdr-contact {
-            font-family: Arial, sans-serif;
-            font-size: 8px;
-            font-weight: 700;
-            color: #111111;
-            letter-spacing: 0.1px;
-        }
-        .header-logo-right {
-            width: 70px;
-            height: 70px;
-            flex-shrink: 0;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-        }
-        .header-logo-right img {
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            border-radius: 50%;
-        }
-        .official-header-divider {
-            border-bottom: 2px solid #000000;
-            width: 100%;
-            margin-top: 4px;
-            margin-bottom: 8px;
-            position: relative;
-            z-index: 2;
-        }
-        .college-branding {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex: 1;
-        }
-        .college-logo-img {
-            width: 68px;
-            height: 68px;
-            object-fit: cover;
-            border-radius: 50%;
-            border: 1.5px solid #000;
-        }
-        .college-titles {
-            flex: 1;
-        }
-        .college-title-en {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            color: #000;
-            margin: 0 0 2px 0;
-            text-transform: uppercase;
-        }
-        .college-title-ml {
-            font-family: 'Anek Malayalam', sans-serif;
-            font-size: 13px;
-            font-weight: 700;
-            color: #222;
-            margin-bottom: 3px;
-        }
-        .form-badge-title {
-            display: inline-block;
-            font-size: 10.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            background: #f0f0f0;
-            border: 1.5px solid #000;
-            padding: 2px 10px;
-            border-radius: 3px;
-            text-transform: uppercase;
-        }
-        .form-sub-ml {
-            font-family: 'Anek Malayalam', sans-serif;
-            font-size: 10px;
-            font-weight: 600;
-            color: #333;
-            margin-top: 2px;
-        }
-        .bio-photo-box {
-            width: 100px;
-            height: 120px;
-            border: 2px solid #000;
-            background: #fff;
-            overflow: hidden;
-            text-align: center;
-            flex-shrink: 0;
-            margin-left: 10px;
-        }
-        .bio-photo-box img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .bio-photo-placeholder {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 9px;
-            font-weight: 800;
-            color: #555;
-            padding: 6px;
-            line-height: 1.3;
-            background: #f9f9f9;
-        }
-        .section-heading {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            color: #000;
-            margin: 8px 0 5px 0;
-            border-bottom: 1.5px solid #000;
-            padding-bottom: 2px;
-        }
-        .bio-line {
-            display: flex;
-            align-items: flex-end;
-            margin-bottom: 5px;
-            font-size: 11.5px;
-            line-height: 1.3;
-        }
-        .bio-row-2 {
-            display: flex;
-            gap: 14px;
-            margin-bottom: 5px;
-        }
-        .bio-row-2 .bio-col {
-            flex: 1;
-            display: flex;
-            align-items: flex-end;
-            min-width: 0;
-            font-size: 11.5px;
-            line-height: 1.3;
-        }
-        .bio-lbl {
-            font-weight: 700;
-            color: #000;
-            white-space: nowrap;
-            margin-right: 6px;
-            font-size: 11px;
-        }
-        .bio-val {
-            flex: 1;
-            border-bottom: 1px solid #000;
-            padding-bottom: 1px;
-            padding-left: 4px;
-            font-weight: 600;
-            color: #000;
-            min-height: 16px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .bio-val.bold {
-            font-weight: 800;
-        }
-        .bio-status-bar {
-            margin: 8px 0 6px 0;
-            border: 2px solid #000;
-            background: #fdfdfd;
-            padding: 5px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .bio-status-text {
-            font-size: 11.5px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .bio-status-ml {
-            font-family: 'Anek Malayalam', sans-serif;
-            font-size: 10.5px;
-            font-weight: 600;
-            color: #333;
-            margin-left: 6px;
-        }
-        .bio-status-badge {
-            font-size: 12.5px;
-            font-weight: 800;
-            border: 1.5px solid #000;
-            padding: 2px 14px;
-            background: #fff;
-            letter-spacing: 0.6px;
-            text-transform: uppercase;
-        }
-        .bio-cert-box {
-            border: 1.5px solid #000;
-            padding: 8px 12px;
-            margin-top: 4px;
-            background: #fff;
-        }
-        .bio-cert-text {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 10.5px;
-            line-height: 1.35;
-            color: #111;
-            margin: 0 0 20px 0;
-            text-align: justify;
-        }
-        .bio-cert-sigs {
-            display: flex;
-            justify-content: space-between;
-            padding: 0 6px;
-        }
-        .bio-sig-col {
-            width: 160px;
-            text-align: center;
-        }
-        .bio-sig-line {
-            border-top: 1px solid #000;
-            padding-top: 3px;
-            font-size: 10.5px;
-            font-weight: 700;
-            color: #000;
-        }
-    </style>
+        .header-text-center { flex-grow: 1; text-align: center; padding: 0 8px; }
+        .header-text-center .hdr-arabic { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 24px; font-weight: 800; line-height: 1.15; color: #000000; direction: rtl; margin-bottom: 1px; }
+        .header-text-center .hdr-english { font-family: 'Times New Roman', Arial, sans-serif; font-size: 13.5px; font-weight: 800; letter-spacing: 0.5px; color: #000000; margin-bottom: 2px; text-transform: uppercase; }
+        .header-text-center .hdr-address { font-family: Arial, sans-serif; font-size: 8.5px; font-weight: 700; color: #111111; letter-spacing: 0.2px; margin-bottom: 2px; }
+        .header-text-center .hdr-contact { font-family: Arial, sans-serif; font-size: 8px; font-weight: 700; color: #111111; letter-spacing: 0.1px; }
+        .header-logo-right { width: 70px; height: 70px; flex-shrink: 0; display: flex; justify-content: flex-end; align-items: center; }
+        .header-logo-right img { width: 64px; height: 64px; object-fit: contain; border-radius: 50%; }
+        .official-header-divider { border-bottom: 2px solid #000000; width: 100%; margin-top: 4px; margin-bottom: 8px; position: relative; z-index: 2; }
+        .title-photo-row { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 8px; position: relative; z-index: 2; }
+        .form-title-wrap { flex: 1; text-align: center; }
+        .form-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2.5px 28px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 14px; font-weight: 700; background: #ffffff; }
+        .photo-frame { width: 78px; height: 94px; border: 1.5px solid #000000; background: #ffffff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8px; font-weight: 700; color: #444; overflow: hidden; flex-shrink: 0; }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .form-rows-container { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; position: relative; z-index: 2; }
+        .form-row { display: flex; align-items: baseline; min-height: 20px; line-height: 1.4; }
+        .form-label { width: 235px; flex-shrink: 0; font-weight: 700; color: #111111; }
+        .form-colon { width: 16px; flex-shrink: 0; text-align: center; font-weight: 800; color: #222222; }
+        .form-val { flex-grow: 1; padding-left: 6px; font-size: 12.5px; font-weight: 600; color: #000000; word-break: break-word; }
+        .dec-title-wrap { text-align: center; margin: 6px 0 3px; position: relative; z-index: 2; }
+        .dec-title-box { display: inline-block; border: 1.5px solid #000000; padding: 2px 26px; font-family: 'Anek Malayalam', sans-serif; font-size: 13px; font-weight: 700; background: #ffffff; }
+        .undertaking-text { font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 10.5px; line-height: 1.4; margin: 5px 0 4px; text-align: justify; color: #000000; position: relative; z-index: 2; }
+        .sig-row { display: flex; justify-content: space-between; align-items: flex-end; font-family: 'Anek Malayalam', 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 600; margin: 14px 0 6px; position: relative; z-index: 2; }
+        .sig-val { display: inline-block; border-bottom: 1.5px dotted #000000; min-width: 110px; padding: 0 4px; font-weight: 700; min-height: 17px; margin-left: 6px; }
+        .office-divider { display: flex; align-items: center; margin: 6px 0 5px; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; position: relative; z-index: 2; }
+        .office-divider-line { flex-grow: 1; border-bottom: 1.5px dotted #000000; height: 1px; }
+        .office-divider-text { padding: 0 8px; white-space: nowrap; }
+        .office-row { display: flex; justify-content: space-between; font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; margin-bottom: 4px; gap: 16px; position: relative; z-index: 2; }
+        .office-col { flex: 1; display: flex; align-items: flex-end; white-space: nowrap; }
+        .office-val { flex-grow: 1; border-bottom: 1.5px dotted #000000; min-height: 16px; margin-left: 6px; padding-left: 6px; font-weight: 700; }
+</style>
 </head>
 <body>
-    <div class="bio-page-container">
+    <div class="muthawal-page-sheet">
+        <img src="${window.location.origin}/assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
         <div>
-            <!-- Official Document Header (Unified Standard) -->
             <div class="official-doc-header">
                 <div class="header-sl-box">
-                    <div class="sl-tag">
-                        <span>Sl</span>
-                        <span>No.</span>
-                    </div>
+                    <div class="sl-tag"><span>Sl</span><span>No.</span></div>
                     <div class="sl-val">${enroll}</div>
                 </div>
                 <div class="header-text-center">
@@ -867,187 +689,48 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
             <div class="official-header-divider"></div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <div>
-                    <div class="form-badge-title">Student Bio-Data Record</div>
-                    <div class="form-sub-ml">വിദ്യാർത്ഥി വിവര ശേഖരണ രേഖ</div>
+            <div class="title-photo-row">
+                <div style="width:78px; flex-shrink:0;"></div>
+                <div class="form-title-wrap">
+                    <div class="form-title-box">വിദ്യാർത്ഥി വിവര ശേഖരണ ഫോറം (STUDENT BIO-DATA)</div>
                 </div>
-                ${photoHtml}
-            </div>
-
-            <div class="section-heading">PERSONAL DATA</div>
-
-            <div class="bio-line">
-                <span class="bio-lbl">Name:</span>
-                <span class="bio-val bold">${name.toUpperCase()}</span>
-            </div>
-
-            ${nameMl ? `
-            <div class="bio-line">
-                <span class="bio-lbl">Name in Malayalam:</span>
-                <span class="bio-val" style="font-family:'Anek Malayalam', sans-serif;">${nameMl}</span>
-            </div>` : ''}
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Gender:</span>
-                    <span class="bio-val">${gender}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Enrollment No:</span>
-                    <span class="bio-val bold">${enroll}</span>
+                <div class="photo-frame">
+                    ${photo ? `<img src="${photo}" alt="Student Photo">` : 'AFFIX RECENT<br>PASSPORT SIZE<br>PHOTO'}
                 </div>
             </div>
 
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Date of Birth:</span>
-                    <span class="bio-val">${dob}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Age:</span>
-                    <span class="bio-val">${age}</span>
-                </div>
-            </div>
-
-            <div class="bio-line">
-                <span class="bio-lbl">Current Address:</span>
-                <span class="bio-val">${address}</span>
-            </div>
-
-            <div class="bio-line">
-                <span class="bio-lbl">Permanent Address:</span>
-                <span class="bio-val">${address}</span>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Course / Program:</span>
-                    <span class="bio-val bold">${course}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Class / Year:</span>
-                    <span class="bio-val">${yearText}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Place / City:</span>
-                    <span class="bio-val">${place}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">District & State:</span>
-                    <span class="bio-val">${district}${state ? `, ${state}` : ''}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Telephone / Mobile:</span>
-                    <span class="bio-val">${contact}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Alternative Contact:</span>
-                    <span class="bio-val">${altContact}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Email Address:</span>
-                    <span class="bio-val">${email}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Blood Group:</span>
-                    <span class="bio-val">${blood}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Father's Name:</span>
-                    <span class="bio-val">${father}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Occupation:</span>
-                    <span class="bio-val">${fatherOcc}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Mother's Name:</span>
-                    <span class="bio-val">${mother}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">House / Residence:</span>
-                    <span class="bio-val">${house !== '-' ? house : residence}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Emergency Contact / Guardian:</span>
-                    <span class="bio-val">${father !== '-' ? father : name}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Contact No.:</span>
-                    <span class="bio-val">${contact}</span>
-                </div>
-            </div>
-
-            <div class="section-heading">EDUCATIONAL BACKGROUND</div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Madrasa Education:</span>
-                    <span class="bio-val">${madrasa}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">School / High School:</span>
-                    <span class="bio-val">${school}</span>
-                </div>
-            </div>
-
-            <div class="bio-row-2">
-                <div class="bio-col">
-                    <span class="bio-lbl">Dars / Islamic Studies:</span>
-                    <span class="bio-val">${dars}</span>
-                </div>
-                <div class="bio-col">
-                    <span class="bio-lbl">Learned Kithabs:</span>
-                    <span class="bio-val">${kithabs}</span>
-                </div>
+            <div class="form-rows-container">
+                <div class="form-row"><span class="form-label">വിദ്യാർത്ഥിയുടെ പേര് (Name)</span><span class="form-colon">:</span><span class="form-val">${name.toUpperCase()}${nameMl ? ' (' + nameMl + ')' : ''}</span></div>
+                <div class="form-row"><span class="form-label">എൻറോൾമെന്റ് നമ്പർ (Enroll No)</span><span class="form-colon">:</span><span class="form-val">${enroll}</span></div>
+                <div class="form-row"><span class="form-label">കോഴ്‌സും ക്ലാസ്സും (Course &amp; Class)</span><span class="form-colon">:</span><span class="form-val">${course} — ${yearText}</span></div>
+                <div class="form-row"><span class="form-label">താമസസ്ഥലം (Place, District)</span><span class="form-colon">:</span><span class="form-val">${place}${district && district !== '-' ? ', ' + district : ''}${state ? ', ' + state : ''}</span></div>
+                <div class="form-row"><span class="form-label">പിതാവിന്റെ പേര് (Father's Name)</span><span class="form-colon">:</span><span class="form-val">${father}${fatherOcc && fatherOcc !== '-' ? ' (' + fatherOcc + ')' : ''}</span></div>
+                <div class="form-row"><span class="form-label">മാതാവിന്റെ പേര് (Mother's Name)</span><span class="form-colon">:</span><span class="form-val">${mother}</span></div>
+                <div class="form-row"><span class="form-label">സ്ഥിരമായ മേൽവിലാസം (Address)</span><span class="form-colon">:</span><span class="form-val">${address}${pincode && pincode !== '-' ? ' – PIN : ' + pincode : ''}</span></div>
+                <div class="form-row"><span class="form-label">ഫോൺ നമ്പർ (Contact)</span><span class="form-colon">:</span><span class="form-val">${contact}${altContact && altContact !== '-' ? ' &nbsp;|&nbsp; Alt: ' + altContact : ''}</span></div>
+                <div class="form-row"><span class="form-label">ഇമെയിൽ &amp; ബ്ലഡ് ഗ്രൂപ്പ്</span><span class="form-colon">:</span><span class="form-val">${email} &nbsp;|&nbsp; Blood Group: ${blood}</span></div>
+                <div class="form-row"><span class="form-label">ജനന തിയ്യതി &amp; വയസ്സ് (DOB / Age)</span><span class="form-colon">:</span><span class="form-val">${dob} (${age})</span></div>
+                <div class="form-row"><span class="form-label">ആധാർ നമ്പർ (Aadhaar No)</span><span class="form-colon">:</span><span class="form-val">${aadhaar}</span></div>
+                <div class="form-row"><span class="form-label">താമസ സൗകര്യം (Residence)</span><span class="form-colon">:</span><span class="form-val">${residence}</span></div>
+                <div class="form-row"><span class="form-label">മദ്രസ / സ്കൂൾ പഠനം</span><span class="form-colon">:</span><span class="form-val">${madrasa !== '-' ? madrasa + ' | ' : ''}School: ${school}</span></div>
+                <div class="form-row"><span class="form-label">ദർസ് &amp; ഓതിയ കിത്താബുകൾ</span><span class="form-colon">:</span><span class="form-val">${dars}${kithabs && kithabs !== '-' ? ' — ' + kithabs : ''}</span></div>
             </div>
         </div>
 
         <div>
-            <div class="bio-status-bar">
-                <div>
-                    <span class="bio-status-text">CURRENT STUDENT STATUS:</span>
-                    <span class="bio-status-ml">(വിദ്യാർത്ഥിയുടെ നിലവിലെ അഡ്മിഷൻ അവസ്ഥ)</span>
-                </div>
-                <div class="bio-status-badge">
-                    ${status.toUpperCase()}
-                </div>
+            <div class="dec-title-wrap"><div class="dec-title-box">സത്യപ്രസ്താവന (DECLARATION)</div></div>
+            <p class="undertaking-text">
+                കോളേജിന്റെ എല്ലാ നിയമങ്ങളും ചട്ടങ്ങളും അനുസരിച്ച് പ്രവർത്തിക്കുവാൻ ഞാൻ സന്നദ്ധനാണെന്നും, മേൽ കാണിച്ച വിവരങ്ങളെല്ലാം സത്യമാണെന്നും ഞാൻ ഇതിനാൽ സാക്ഷ്യപ്പെടുത്തുന്നു.
+            </p>
+            <div class="sig-row">
+                <div style="flex:1; display:flex; align-items:flex-end;"><span>തിയ്യതി :</span><span class="sig-val"></span></div>
+                <div style="flex:1.4; display:flex; align-items:flex-end; justify-content:center;"><span>വിദ്യാർത്ഥിയുടെ പേര്:</span><span class="sig-val">${name}</span></div>
+                <div style="flex:1; display:flex; align-items:flex-end; justify-content:flex-end;"><span>ഒപ്പ്:</span><span class="sig-val" style="width:95px;"></span></div>
             </div>
-
-            <div class="bio-cert-box">
-                <p class="bio-cert-text">
-                    I hereby certify that the above information is true and correct to the best of my knowledge and belief. I also understand that any misrepresentation will be considered reason for cancellation of admission, withholding of results, or disciplinary action by the college authorities.
-                </p>
-                <div class="bio-cert-sigs">
-                    <div class="bio-sig-col">
-                        <div class="bio-sig-line">Date</div>
-                    </div>
-                    <div class="bio-sig-col">
-                        <div class="bio-sig-line">Signature of Student / Guardian</div>
-                    </div>
-                    <div class="bio-sig-col">
-                        <div class="bio-sig-line">Principal / College Seal</div>
-                    </div>
-                </div>
+            <div class="office-divider"><span class="office-divider-line"></span><span class="office-divider-text">(For Office Use)</span><span class="office-divider-line"></span></div>
+            <div class="office-row">
+                <div class="office-col">Status : <span class="office-val">${status.toUpperCase()}</span></div>
+                <div class="office-col">Signature of Principal : <span class="office-val"></span></div>
             </div>
         </div>
     </div>
@@ -1243,30 +926,27 @@ document.addEventListener('DOMContentLoaded', async () => {
                 allStudentResults.forEach(res => {
                     for (const key in res) {
                         const lowerKey = key.trim().toLowerCase();
-                            if (!['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lowerKey)) {
-                                totalSubjectsCount++;
-                                const markVal = res[key];
-                                const numMark = parseFloat(markVal);
-                                if (!isNaN(numMark)) {
-                                    if (numMark >= 35) passedSubjectsCount++;
-                                    else cumulativePass = false;
-                                } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
-                                    cumulativePass = false;
-                                } else {
-                                    passedSubjectsCount++;
-                                }
+                        if (!['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lowerKey)) {
+                            totalSubjectsCount++;
+                            const markVal = res[key];
+                            const numMark = parseFloat(markVal);
+                            if (!isNaN(numMark)) {
+                                if (numMark >= 35) passedSubjectsCount++;
+                                else cumulativePass = false;
+                            } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
+                                cumulativePass = false;
+                            } else {
+                                passedSubjectsCount++;
                             }
                         }
-                    });
+                    }
+                });
 
                 let html = `
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 bg-light p-3 rounded-3 border">
                             <div class="d-flex align-items-center gap-2">
-                                <label for="resultYearFilter" class="fw-bold small text-uppercase text-muted mb-0"><i class="bi bi-funnel me-1"></i>Filter Academic Year:</label>
-                                <select id="resultYearFilter" class="form-select form-select-sm w-auto fw-bold border-secondary">
-                                    <option value="all" ${filterYear === 'all' ? 'selected' : ''}>All Academic Years (Full Progress Card)</option>
-                                    ${yearOptions}
-                                </select>
+                                <span class="fw-bold text-dark"><i class="bi bi-file-earmark-spreadsheet-fill text-success me-2"></i>Consolidated Academic Progress Card</span>
+                                <span class="badge bg-secondary">${allStudentResults.length} Academic Year(s)</span>
                             </div>
                             <div>
                                 <button id="printMyResultBtn" class="btn btn-sm btn-dark fw-bold"><i class="bi bi-printer me-1"></i> Print Progress Card</button>
@@ -1282,60 +962,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                         
                         <div id="progressCardList">
-                    `;
-
-                filteredResults.forEach((res, idx) => {
-                    const rYear = res.CurrentYear || res.Year || res.year || res.Class || (idx + 1);
-                    const isResEdited = Boolean(res.isEdited || res.edited || (res.editedSubjects && res.editedSubjects.length > 0));
-                    let yearPass = true;
-                    let yearHasNumeric = false;
-                    let yearRows = '';
-
-                    for (const key in res) {
-                        const lowerKey = key.trim().toLowerCase();
-                            if (!['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lowerKey)) {
-                                const markVal = res[key];
-                                const numMark = parseFloat(markVal);
-                                let isFail = false;
-                                if (!isNaN(numMark)) {
-                                    yearHasNumeric = true;
-                                    if (numMark < 35) { isFail = true; yearPass = false; }
-                                } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
-                                    isFail = true; yearPass = false;
-                                }
-
-                                const isSubjectEdited = Boolean(res.editedSubjects && res.editedSubjects.includes(key));
-                                const editedBadge = isSubjectEdited
-                                    ? '<span class="badge bg-warning text-dark ms-2" style="font-size: 10px;"><i class="bi bi-pencil-fill me-1"></i>Edited</span>'
-                                    : (isResEdited ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-2" style="font-size: 10px;">Edited</span>' : '');
-
-                                yearRows += `
-                                    <tr>
-                                        <td class="fw-semibold text-dark w-50">
-                                            ${key}
-                                            ${isSubjectEdited ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-2" style="font-size: 10px;">Edited</span>' : ''}
-                                        </td>
-                                        <td class="${isFail ? 'text-danger fw-bold' : 'fw-bold'}">
-                                            ${markVal} 
-                                            ${isFail ? '<span class="badge bg-danger ms-2">FAIL</span>' : '<span class="badge bg-success ms-2">PASS</span>'}
-                                            ${editedBadge}
-                                        </td>
-                                    </tr>
-                                `;
-                            }
-                        }
-
-                        html += `
                             <div class="card mb-4 border-secondary border-opacity-25 shadow-sm rounded-3 overflow-hidden">
                                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2 px-3">
                                     <h6 class="mb-0 fw-bold">
-                                        <i class="bi bi-bookmark-star me-2 text-warning"></i>Class / Academic Year: ${rYear}
-                                        ${isResEdited ? '<span class="badge bg-warning text-dark ms-2" style="font-size: 11px;"><i class="bi bi-pencil-fill me-1"></i>Edited</span>' : ''}
+                                        <i class="bi bi-award-fill me-2 text-warning"></i>Full Progress Card — ${name} (${enroll})
                                     </h6>
-                                    <div class="d-flex align-items-center gap-2">
-                                        ${isResEdited ? '<span class="badge bg-warning text-dark">Edited</span>' : ''}
-                                        <span class="badge ${yearPass ? 'bg-success' : 'bg-danger'} text-uppercase">${yearPass ? 'PASSED' : 'FAILED'}</span>
-                                    </div>
+                                    <span class="badge ${cumulativePass ? 'bg-success' : 'bg-danger'} text-uppercase">${cumulativePass ? 'PASSED' : 'FAILED'}</span>
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
@@ -1344,28 +976,76 @@ document.addEventListener('DOMContentLoaded', async () => {
                                                 <tr><th>Subject Name</th><th>Marks / Grade Status</th></tr>
                                             </thead>
                                             <tbody>
-                                                ${yearRows.length > 0 ? yearRows : '<tr><td colspan="2" class="text-center text-muted p-3">No subject records available.</td></tr>'}
+                    `;
+
+                allStudentResults.forEach((res, idx) => {
+                    const rYear = res.CurrentYear || res.Year || res.year || res.Class || (idx + 1);
+                    const isResEdited = Boolean(res.isEdited || res.edited || (res.editedSubjects && res.editedSubjects.length > 0));
+                    let yearPass = true;
+                    let yearRows = '';
+
+                    for (const key in res) {
+                        const lowerKey = key.trim().toLowerCase();
+                        if (!['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'].includes(lowerKey)) {
+                            const markVal = res[key];
+                            const numMark = parseFloat(markVal);
+                            let isFail = false;
+                            if (!isNaN(numMark)) {
+                                if (numMark < 35) { isFail = true; yearPass = false; }
+                            } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
+                                isFail = true; yearPass = false;
+                            }
+
+                            const isSubjectEdited = Boolean(res.editedSubjects && res.editedSubjects.includes(key));
+                            const editedBadge = isSubjectEdited
+                                ? '<span class="badge bg-warning text-dark ms-2" style="font-size: 10px;"><i class="bi bi-pencil-fill me-1"></i>Edited</span>'
+                                : (isResEdited ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-2" style="font-size: 10px;">Edited</span>' : '');
+
+                            yearRows += `
+                                    <tr>
+                                        <td class="fw-semibold text-dark w-50">
+                                            ${key}
+                                            ${isSubjectEdited ? '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning ms-2" style="font-size: 10px;">Edited</span>' : ''}
+                                        </td>
+                                        <td class="${isFail ? 'text-danger fw-bold' : 'fw-bold'}">
+                                            ${markVal}${isSubjectEdited ? ' <span class="text-warning-emphasis fw-bold" title="Edited mark">*</span>' : ''}
+                                            ${isFail ? '<span class="badge bg-danger ms-2">FAIL</span>' : '<span class="badge bg-success ms-2">PASS</span>'}
+                                            ${editedBadge}
+                                        </td>
+                                    </tr>
+                                `;
+                        }
+                    }
+
+                    html += `
+                        <tr class="table-secondary">
+                            <td colspan="2" class="fw-bold py-2 px-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span><i class="bi bi-bookmark-star me-2 text-primary"></i>Class / Academic Year: ${rYear}</span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        ${isResEdited ? '<span class="badge bg-warning text-dark">Edited</span>' : ''}
+                                        <span class="badge ${yearPass ? 'bg-success' : 'bg-danger'} text-uppercase">${yearPass ? 'PASSED' : 'FAILED'}</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        ${yearRows.length > 0 ? yearRows : '<tr><td colspan="2" class="text-center text-muted p-3">No subject records available.</td></tr>'}
+                    `;
+                });
+
+                html += `
                                             </tbody>
                                         </table>
                                     </div>
                                 </div>
-                                <div class="card-footer bg-light py-2 px-3 text-end">
-                                    <span class="small fw-bold ${yearPass ? 'text-success' : 'text-danger'}">Year Status: ${yearPass ? 'PASS' : 'FAIL'}</span>
+                                <div class="card-footer bg-light py-2 px-3 d-flex justify-content-between align-items-center">
+                                    <span class="small text-muted">All Academic Years Combined Sheet</span>
+                                    <span class="small fw-bold ${cumulativePass ? 'text-success' : 'text-danger'}">Overall Status: ${cumulativePass ? 'PASS' : 'FAIL'}</span>
                                 </div>
                             </div>
-                        `;
-                    });
-
-                html += `</div>`;
+                        </div>
+                `;
                 resultsContainer.innerHTML = html;
-
-                // Bind Event Listener for Filter Dropdown
-                const resultYearFilter = document.getElementById('resultYearFilter');
-                if (resultYearFilter) {
-                    resultYearFilter.addEventListener('change', (e) => {
-                        renderStudentProgressCardUI(e.target.value);
-                    });
-                }
 
                 // Bind Print My Result
                 const printMyResultBtn = document.getElementById('printMyResultBtn');
@@ -1380,11 +1060,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             return;
                         }
 
-                        const selectedFilter = document.getElementById('resultYearFilter')?.value || 'all';
-                        let printResultsList = allStudentResults;
-                        if (selectedFilter !== 'all') {
-                            printResultsList = allStudentResults.filter(r => String(r.CurrentYear || r.Year || r.year || r.Class) === selectedFilter);
-                        }
+                        const printResultsList = allStudentResults;
 
                         const words = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
                         const toDigitWords = (n, minDigits = 3) => {
@@ -1396,18 +1072,26 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const bgText = 'ANWARIYYA ARABIC COLLEGE • OFFICIAL EXAMINATION RESULT SHEET • '.repeat(120);
                         const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'appid', 'status', 'contact', 'email', 'address', 'photo', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
 
-                        const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: MEMORANDUM OF MARKS\nNAME: ${String(name).toUpperCase()}\nENROLL NO: ${enroll}\nCOURSE: ${course}\nSTATUS: VERIFIED`;
+                        const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: CONSOLIDATED PROGRESS CARD\nNAME: ${String(name).toUpperCase()}\nENROLL NO: ${enroll}\nCOURSE: ${course}\nSTATUS: VERIFIED`;
 
-                        const pagesHtml = printResultsList.map((res, idx) => {
+                        let totalObtained = 0;
+                        let totalMax = 0;
+                        let overallPass = true;
+                        let hasNumericMarks = false;
+                        let anyYearEdited = false;
+                        let latestAuditLine = '';
+                        let consolidatedRowsHtml = '';
+
+                        printResultsList.forEach((res, idx) => {
                             const rYear = res.CurrentYear || res.Year || res.year || res.Class || (idx + 1);
-                            const rCourse = res.Course || course || '-';
                             const isResEdited = Boolean(res.isEdited || res.edited);
+                            if (isResEdited) {
+                                anyYearEdited = true;
+                                latestAuditLine = `AUDIT RECORD: isEdited: ${Boolean(res.isEdited)} | edited: ${Boolean(res.edited)} | editedAt: ${esc(res.editedAt || '-')}`;
+                            }
                             const editedSubs = Array.isArray(res.editedSubjects) ? res.editedSubjects : [];
-                            let totalObtained = 0;
-                            let totalMax = 0;
                             let yearPass = true;
-                            let hasNumericMarks = false;
-                            let rowsHtml = '';
+                            let yearRowsHtml = '';
 
                             for (const key in res) {
                                 if (!detailKeys.includes(key.trim().toLowerCase())) {
@@ -1419,9 +1103,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         hasNumericMarks = true;
                                         totalObtained += numMark;
                                         totalMax += maxM;
-                                        if (numMark < 35) { isFail = true; yearPass = false; }
+                                        if (numMark < 35) { isFail = true; yearPass = false; overallPass = false; }
                                     } else if (String(markVal).toLowerCase() === 'fail' || String(markVal).toLowerCase() === 'f') {
-                                        isFail = true; yearPass = false;
+                                        isFail = true; yearPass = false; overallPass = false;
                                     }
                                     const isSubEdited = editedSubs.includes(key) || (isResEdited && editedSubs.length === 0);
                                     const figHtml = isFail
@@ -1429,11 +1113,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                                         : `<span style="font-weight:700;">${esc(markVal)}${isSubEdited ? ' *' : ''}</span>`;
                                     const wordStr = !isNaN(numMark) ? toDigitWords(numMark, 3) : esc(String(markVal).toUpperCase());
                                     const wordColor = isFail ? '#c62828' : '#111111';
-                                    rowsHtml += `
+                                    yearRowsHtml += `
                                         <tr>
                                             <td style="font-weight:700; text-transform:uppercase;">${esc(key)}</td>
                                             <td style="text-align:center; font-weight:600;">${maxM}</td>
-                                            <td style="padding:7px 14px;">
+                                            <td style="padding:5px 14px;">
                                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
                                                     <span style="min-width:75px;">${figHtml}</span>
                                                     <span style="font-weight:700; color:${wordColor}; letter-spacing:0.6px; flex:1;">${wordStr}</span>
@@ -1443,15 +1127,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 }
                             }
 
-                            const statusStr = yearPass ? 'PASS' : 'FAIL';
-                            const overallText = yearPass ? 'PASSED' : 'FAILED (BELOW 35 MARKS)';
-                            const statusColor = yearPass ? '#157347' : '#c62828';
-                            const auditLine = (isResEdited || res.editedAt)
-                                ? `AUDIT RECORD: isEdited: ${Boolean(res.isEdited)} | edited: ${Boolean(res.edited)} | editedAt: ${esc(res.editedAt || '-')}`
-                                : '';
+                            consolidatedRowsHtml += `
+                                <tr style="background:#f1f5f9;">
+                                    <td colspan="3" style="font-weight:800; font-size:11.5px; color:#0e441c; padding:6px 10px;">
+                                        ACADEMIC YEAR / CLASS : ${esc(rYear)} &nbsp;&mdash;&nbsp;
+                                        <span style="color:${yearPass ? '#157347' : '#c62828'};">${yearPass ? 'PASSED' : 'FAILED'}</span>
+                                    </td>
+                                </tr>
+                                ${yearRowsHtml || '<tr><td colspan="3" style="text-align:center; padding:10px;">No subject marks available.</td></tr>'}
+                            `;
+                        });
 
-                            return `
-    <div class="outer-frame" style="${idx > 0 ? 'page-break-before: always;' : ''}">
+                        const statusStr = overallPass ? 'PASS' : 'FAIL';
+                        const overallText = overallPass ? 'PASSED' : 'FAILED (BELOW 35 MARKS)';
+                        const statusColor = overallPass ? '#157347' : '#c62828';
+                        const auditLine = latestAuditLine;
+
+                        const pagesHtml = `
+    <div class="outer-frame">
         <div class="inner-frame">
             <div class="micro-bg">${bgText}</div>
             <div class="content-layer">
@@ -1471,7 +1164,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div class="ml-pill">അൻവരിയ്യ അറബിക് കോളേജ്</div>
                         <h1 class="college-title">ANWARIYYA ARABIC COLLEGE</h1>
                         <div class="college-ml-sub">അൻവരിയ്യ അറബിക് കോളേജ്</div>
-                        <div class="sheet-title">OFFICIAL EXAMINATION RESULT SHEET</div>
+                        <div class="sheet-title">CONSOLIDATED ACADEMIC PROGRESS CARD</div>
                         <div class="memo-title">MEMORANDUM OF MARKS</div>
                     </div>
                     <div class="right-serial">${esc(enroll)}</div>
@@ -1481,24 +1174,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div>THIS IS TO CERTIFY THAT &nbsp; <span class="cert-val" style="font-size:12.5px;">${esc(String(name || '-').toUpperCase())}</span></div>
                     <div class="cert-grid">
                         <div>ENROLLMENT NO. : <span class="cert-val">${esc(enroll)}</span></div>
-                        <div>CURRENT YEAR : <span class="cert-val">${esc(rYear)}</span></div>
+                        <div>TOTAL YEARS RECORDED : <span class="cert-val">${printResultsList.length}</span></div>
                     </div>
                     <div class="cert-grid">
-                        <div>COURSE : <span class="cert-val">${esc(String(rCourse).toUpperCase())}</span></div>
+                        <div>COURSE : <span class="cert-val">${esc(String(course || '-').toUpperCase())}</span></div>
                         <div>STATUS : <span style="color:${statusColor}; font-weight:800;">${statusStr}</span></div>
                     </div>
                     <div class="cert-grid">
                         <div>OVERALL RESULT : <span style="color:${statusColor}; font-weight:800;">${overallText}</span></div>
-                        <div>EDITED : <span class="cert-val">${isResEdited ? 'TRUE' : 'FALSE'}</span></div>
+                        <div>EDITED : <span class="cert-val">${anyYearEdited ? 'TRUE' : 'FALSE'}</span></div>
                     </div>
-                    <div style="margin-top:4px;">THE MARKS AWARDED TO THE CANDIDATE IN DIFFERENT SUBJECTS ARE AS UNDER :</div>
+                    <div style="margin-top:4px;">THE YEAR-WISE MARKS AWARDED TO THE CANDIDATE IN DIFFERENT SUBJECTS ARE AS UNDER :</div>
                 </div>
 
                 <table class="strip-table">
                     <tr>
                         <td style="width:32%;"><span class="strip-lbl">ENROLL NO.</span><span class="strip-val">${esc(enroll)}</span></td>
-                        <td style="width:30%;"><span class="strip-lbl">CURRENT YEAR</span><span class="strip-val">${esc(rYear)}</span></td>
-                        <td style="width:38%;"><span class="strip-lbl">COURSE</span><span class="strip-val">${esc(String(rCourse).toUpperCase())}</span></td>
+                        <td style="width:30%;"><span class="strip-lbl">YEARS RECORDED</span><span class="strip-val">${printResultsList.length}</span></td>
+                        <td style="width:38%;"><span class="strip-lbl">COURSE</span><span class="strip-val">${esc(String(course || '-').toUpperCase())}</span></td>
                     </tr>
                 </table>
 
@@ -1511,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </tr>
                     </thead>
                     <tbody>
-                        ${rowsHtml || '<tr><td colspan="3" style="text-align:center; padding:16px;">No subject marks available.</td></tr>'}
+                        ${consolidatedRowsHtml || '<tr><td colspan="3" style="text-align:center; padding:16px;">No subject marks available.</td></tr>'}
                     </tbody>
                     <tfoot>
                         <tr>
@@ -1539,7 +1232,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="pass-info">
                     <div style="font-weight:800;">PASS MARKS</div>
                     <div style="display:flex; gap:60px;"><span>Subject Minimum</span><span>35 Marks</span></div>
-                    <div style="display:flex; gap:98px;"><span>Status</span><span>${yearPass ? 'Pass' : 'Fail'}</span></div>
+                    <div style="display:flex; gap:98px;"><span>Status</span><span>${overallPass ? 'Pass' : 'Fail'}</span></div>
                 </div>
                 <div class="sig-row">
                     <div class="date-stamp">DATE &amp; STAMP : ________________________</div>
@@ -1549,7 +1242,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>
         </div>
     </div>`;
-                        }).join('\n');
 
                         const docHTML = `<!DOCTYPE html>
 <html>
@@ -1674,16 +1366,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 </table>
                             `;
 
+                        htmlContent += `<table style="width: 100%; border-collapse: collapse; font-size: 14px;"><thead><tr><th style="padding: 8px; border: 1px solid #ccc; background: #f0f0f0; text-align: left; width: 50%;">Subject Name</th><th style="padding: 8px; border: 1px solid #ccc; background: #f0f0f0; text-align: left;">Marks / Grade Status</th></tr></thead><tbody>`;
                         allStudentResults.forEach((res, index) => {
-                            if (index > 0) htmlContent += `<div class="html2pdf__page-break"></div>`;
-
                             const rYear = res.CurrentYear || res.Year || res.year || res.Class || (index + 1);
-                            htmlContent += `<div style="background-color: #111; color: #fff; padding: 8px 12px; font-weight: bold; border: 1px solid #000; border-bottom: none; text-align: left; font-size: 15px; margin-top: 15px;">Academic Year / Class: ${rYear}</div>`;
-                            htmlContent += `<table style="width: 100%; border-collapse: collapse; font-size: 14px;"><thead><tr><th style="padding: 8px; border: 1px solid #ccc; background: #f0f0f0; text-align: left; width: 50%;">Subject Name</th><th style="padding: 8px; border: 1px solid #ccc; background: #f0f0f0; text-align: left;">Marks / Grade Status</th></tr></thead><tbody>`;
-
                             let yearPass = true;
                             const detailKeys = ['name', 'enrollno', 'enroll no', 'enroll no.', 'course', 'class', 'password', 'pin', 'currentyear', 'contact', 'email', 'status', 'address', 'photo', 'appid', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
                             const isResEdited = Boolean(res.isEdited || res.edited || (res.editedSubjects && res.editedSubjects.length > 0));
+                            let rowsForYear = '';
 
                             for (const key in res) {
                                 if (!detailKeys.includes(key.trim().toLowerCase())) {
@@ -1697,12 +1386,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     }
                                     const isSubjectEdited = Boolean(res.editedSubjects && res.editedSubjects.includes(key));
                                     const editNotice = isSubjectEdited || isResEdited ? '<span style="font-size: 9px; font-weight: bold; color: #854d0e; background: #fef9c3; border: 1px solid #ca8a04; border-radius: 3px; padding: 1px 4px; margin-left: 5px;">(Edited)</span>' : '';
-                                    htmlContent += `<tr><td style="padding: 8px; border: 1px solid #ccc; font-weight: 600;">${key}</td><td style="padding: 8px; border: 1px solid #ccc; ${isFail ? 'color: #dc3545; font-weight: bold;' : 'font-weight: bold;'}">${markVal} ${isFail ? ' (FAIL)' : ''} ${editNotice}</td></tr>`;
+                                    rowsForYear += `<tr><td style="padding: 7px 8px; border: 1px solid #ccc; font-weight: 600;">${key}</td><td style="padding: 7px 8px; border: 1px solid #ccc; ${isFail ? 'color: #dc3545; font-weight: bold;' : 'font-weight: bold;'}">${markVal}${isSubjectEdited ? ' *' : ''} ${isFail ? ' (FAIL)' : ''} ${editNotice}</td></tr>`;
                                 }
                             }
-                            htmlContent += `</tbody></table>`;
-                            htmlContent += `<div style="border: 1px solid #ccc; border-top: none; padding: 8px; text-align: right; font-weight: bold; background-color: ${yearPass ? '#f8f9fa' : '#f8d7da'}; color: ${yearPass ? '#198754' : '#dc3545'}; margin-bottom: 20px;">Status for Year ${rYear}: ${yearPass ? 'PASSED' : 'FAILED'}</div>`;
+                            htmlContent += `<tr><td colspan="2" style="background-color: #111; color: #fff; padding: 7px 10px; font-weight: bold; border: 1px solid #000; font-size: 13.5px;">Academic Year / Class: ${rYear} &mdash; <span style="color: ${yearPass ? '#75b798' : '#ea868f'};">${yearPass ? 'PASSED' : 'FAILED'}</span></td></tr>`;
+                            htmlContent += rowsForYear;
                         });
+                        htmlContent += `</tbody></table>`;
+                        htmlContent += `<div style="border: 1px solid #ccc; border-top: none; padding: 8px; text-align: right; font-weight: bold; background-color: ${cumulativePass ? '#f8f9fa' : '#f8d7da'}; color: ${cumulativePass ? '#198754' : '#dc3545'}; margin-bottom: 20px;">Overall Progress Card Status: ${cumulativePass ? 'PASSED' : 'FAILED'}</div>`;
 
                         htmlContent += `<div style="margin-top: 50px; display: flex; justify-content: space-between; padding: 0 30px;"><div style="border-top: 1.5px solid #000; width: 180px; text-align: center; padding-top: 5px; font-weight: bold; font-size: 13px;">Date & Stamp</div><div style="border-top: 1.5px solid #000; width: 180px; text-align: center; padding-top: 5px; font-weight: bold; font-size: 13px;">Principal Signature</div></div>`;
 
