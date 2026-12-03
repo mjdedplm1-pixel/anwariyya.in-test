@@ -11,7 +11,69 @@ body {
     margin: 0;
     padding-top: 5rem;
     /* Adjust this value based on your navbar's height */
-    background-color: #f2f2f2;
+    background-color: #f4f9fc;
+    color: #05080B;
+}
+
+/* ==========================================================================
+   Global Brand Palette: Black (#05080B), Slate (#0E1A24), Cyan (#00B4F0), White (#FFFFFF)
+   ========================================================================== */
+:root {
+    --aac-black: #05080B;
+    --aac-slate: #0E1A24;
+    --aac-cyan: #00B4F0;
+    --aac-white: #FFFFFF;
+    --bs-success: #00B4F0;
+    --bs-success-rgb: 0, 180, 240;
+    --bs-primary: #00B4F0;
+    --bs-primary-rgb: 0, 180, 240;
+}
+
+.bg-success {
+    background: linear-gradient(135deg, #05080B 0%, #0E1A24 65%, #00B4F0 160%) !important;
+    background-color: #0E1A24 !important;
+}
+
+.text-success {
+    color: #0099D6 !important;
+}
+
+.border-success {
+    border-color: #00B4F0 !important;
+}
+
+.bg-success-subtle {
+    background-color: rgba(0, 180, 240, 0.12) !important;
+    color: #0E1A24 !important;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #05080B 0%, #0E1A24 55%, #00B4F0 140%) !important;
+    border-color: #0E1A24 !important;
+    color: #FFFFFF !important;
+    --bs-btn-color: #FFFFFF;
+    --bs-btn-hover-color: #FFFFFF;
+    --bs-btn-active-color: #FFFFFF;
+}
+
+.btn-success:hover,
+.btn-success:focus,
+.btn-success:active {
+    background: linear-gradient(135deg, #0E1A24 0%, #00B4F0 100%) !important;
+    border-color: #00B4F0 !important;
+    color: #FFFFFF !important;
+}
+
+.btn-outline-success {
+    color: #0E1A24 !important;
+    border-color: #00B4F0 !important;
+}
+
+.btn-outline-success:hover,
+.btn-outline-success:focus {
+    background-color: #00B4F0 !important;
+    border-color: #00B4F0 !important;
+    color: #05080B !important;
 }
 
 html {
@@ -65,7 +127,7 @@ img.watermark-logo,
     display: block;
 }
 
-/* Dark green overlay to make text readable */
+/* Dark Slate-Cyan overlay to make text readable */
 .banner::after {
     content: "";
     position: absolute;
@@ -73,7 +135,7 @@ img.watermark-logo,
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(16, 83, 33, 0.65);
+    background: linear-gradient(135deg, rgba(5, 8, 11, 0.84) 0%, rgba(14, 26, 36, 0.74) 60%, rgba(0, 180, 240, 0.28) 100%);
     pointer-events: none;
 }
 
@@ -127,8 +189,8 @@ h4 {
 }
 
 footer {
-    background-color: #333;
-    color: #fff;
+    background: linear-gradient(180deg, #0E1A24 0%, #05080B 100%);
+    color: #FFFFFF;
     padding: 20px;
     text-align: center;
     bottom: 0;
@@ -147,14 +209,14 @@ footer {
 /* Custom Table Headings Background Color */
 .table thead th,
 table th {
-    background-color: #105321 !important;
-    color: #ffffff !important;
+    background-color: #0E1A24 !important;
+    color: #FFFFFF !important;
     text-transform: uppercase;
     font-size: 0.8rem;
     letter-spacing: 0.5px;
     font-weight: 600;
     padding: 16px 12px !important;
-    border-bottom: 2px solid #0b3b17 !important;
+    border-bottom: 2px solid #00B4F0 !important;
 }
 
 .table tbody td {
@@ -163,56 +225,28 @@ table th {
 
 .table-hover tbody tr:hover,
 .table-hover tbody tr:hover td {
-    background-color: rgba(16, 83, 33, 0.04) !important;
+    background-color: rgba(0, 180, 240, 0.06) !important;
 }
 
 /* ==========================================================================
    Admission Portal Modern Design System
    ========================================================================== */
 :root {
-    --adm-primary: #105321;
-    --adm-primary-dark: #0b3b17;
-    --adm-primary-light: #1b7a36;
-    --adm-accent: #25d366;
-    --adm-bg-soft: #f4f7f4;
-    --adm-border-soft: #e2e8e2;
+    --adm-primary: #0E1A24;
+    --adm-primary-dark: #05080B;
+    --adm-primary-light: #00B4F0;
+    --adm-accent: #00B4F0;
+    --adm-bg-soft: #f4f9fc;
+    --adm-border-soft: #dce8f0;
 }
 
 .admission-hero {
-    background: linear-gradient(135deg, #07280e 0%, #105321 55%, #1b7a36 100%);
+    background: #ffffff;
+    border-top: 4px solid #00B4F0;
+    border-bottom: 2px solid #0E1A24;
     position: relative;
-    overflow: hidden;
-    color: #ffffff;
-    border-radius: 0 0 28px 28px;
-    box-shadow: 0 12px 30px rgba(11, 59, 23, 0.25);
-}
-
-.admission-hero::before {
-    content: "";
-    position: absolute;
-    top: -50%;
-    right: -20%;
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.admission-hero .hero-badge {
-    background: rgba(255, 255, 255, 0.15);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: #ffffff;
-    padding: 6px 16px;
-    border-radius: 50px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    color: #05080B;
+    box-shadow: 0 2px 10px rgba(14, 26, 36, 0.06);
 }
 
 .admission-nav-pills {
@@ -269,7 +303,7 @@ table th {
     top: 22px;
     left: 10%;
     height: 3px;
-    background: linear-gradient(90deg, #105321, #198754);
+    background: linear-gradient(90deg, #05080B, #0E1A24, #00B4F0);
     z-index: 1;
     transition: width 0.4s ease-in-out;
     width: 0%;
@@ -313,7 +347,7 @@ table th {
     border-color: var(--adm-primary);
     background: var(--adm-primary);
     color: #ffffff;
-    box-shadow: 0 0 0 5px rgba(16, 83, 33, 0.18), 0 6px 15px rgba(16, 83, 33, 0.3);
+    box-shadow: 0 0 0 5px rgba(0, 180, 240, 0.22), 0 6px 15px rgba(14, 26, 36, 0.28);
     transform: scale(1.1);
 }
 
@@ -323,13 +357,13 @@ table th {
 }
 
 .step-item.completed .step-circle {
-    border-color: #198754;
-    background: #198754;
-    color: #ffffff;
+    border-color: #00B4F0;
+    background: #00B4F0;
+    color: #05080B;
 }
 
 .step-item.completed .step-title {
-    color: #198754;
+    color: #0099D6;
 }
 
 /* Card & Form Enhancements */
@@ -448,22 +482,26 @@ table th {
 
 /* Action Buttons */
 .btn-emerald {
-    background: linear-gradient(135deg, #105321 0%, #198754 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, #05080B 0%, #0E1A24 55%, #00B4F0 140%) !important;
+    color: #ffffff !important;
+    --bs-btn-color: #ffffff;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-disabled-color: rgba(255, 255, 255, 0.7);
     border: none;
     font-weight: 700;
     letter-spacing: 0.3px;
     border-radius: 50px;
     padding: 12px 32px;
-    box-shadow: 0 6px 18px rgba(16, 83, 33, 0.25);
+    box-shadow: 0 6px 18px rgba(14, 26, 36, 0.28);
     transition: all 0.3s ease;
 }
 
 .btn-emerald:hover {
-    background: linear-gradient(135deg, #0b3b17 0%, #146c43 100%);
-    color: #ffffff;
+    background: linear-gradient(135deg, #0E1A24 0%, #00B4F0 100%) !important;
+    color: #ffffff !important;
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(16, 83, 33, 0.35);
+    box-shadow: 0 10px 24px rgba(0, 180, 240, 0.32);
 }
 
 .btn-outline-emerald {
@@ -511,7 +549,7 @@ table th {
     align-items: center;
     justify-content: center;
     gap: 28px;
-    background: #0e1d1a;
+    background: #05080B;
     transition: opacity .7s ease, visibility .7s ease;
     opacity: 1;
     visibility: visible;
@@ -591,24 +629,32 @@ table th {
 }
 
 @keyframes aac-breathe {
-    0%, 100% {
+
+    0%,
+    100% {
         transform: scale(1);
     }
+
     50% {
         transform: scale(1.05);
     }
 }
 
 @keyframes aac-dot {
-    0%, 80%, 100% {
+
+    0%,
+    80%,
+    100% {
         opacity: .2;
     }
+
     40% {
         opacity: 1;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .aac-ring,
     .aac-logo {
         animation: none;

@@ -1445,8 +1445,10 @@ const initApp = function () {
                 കോളേജിന്റെ എല്ലാ നിയമങ്ങളും ചട്ടങ്ങളും അനുസരിച്ച് പ്രവർത്തിക്കുവാൻ ഞാൻ സന്നദ്ധനാണെന്നും, മേൽ കാണിച്ച വിവരങ്ങളെല്ലാം സത്യമാണെന്നും ഞാൻ ഇതിനാൽ സാക്ഷ്യപ്പെടുത്തുന്നു.
             </p>
             ${(currentAdmissionFee && currentAdmissionFee !== '0') ? `<div style="border:1px dashed #105321; background:#f8faf9; padding:5px 9px; margin:6px 0 8px 0; font-size:10.5px; line-height:1.4; color:#111;">
-                <strong>Admission Fee: ₹${currentAdmissionFee}</strong> — സൈറ്റിൽ ഓൺലൈൻ പേയ്‌മെന്റ് സൗകര്യം ഇല്ലാത്തതിനാൽ അഡ്മിഷൻ ഫീസ് (₹${currentAdmissionFee}) കോളേജ് ഓഫീസിൽ / ഇന്റർവ്യൂ സമയത്ത് നേരിട്ട് അടക്കേണ്ടതാണ്.
-            </div>` : ''}
+                <strong>Admission Fee: ₹${currentAdmissionFee}</strong> — സൈറ്റിൽ ഓൺലൈൻ പേയ്‌മെന്റ് സൗകര്യം ഇല്ലാത്തതിനാൽ അഡ്മിഷൻ ഫീസ് (₹${currentAdmissionFee}) കോളേജ് ഓഫീസിൽ / ഇന്റർവ്യൂ സമയത്ത് നേരിട്ട് അടക്കേണ്ടതാണ്. <strong>ഈ ഫോം പ്രിന്റ് എടുത്ത് കോളേജ് ഓഫീസിൽ ഏൽപ്പിക്കേണ്ടതാണ്.</strong>
+            </div>` : `<div style="border:1px dashed #105321; background:#f8faf9; padding:5px 9px; margin:6px 0 8px 0; font-size:10.5px; line-height:1.4; color:#111;">
+                <strong>Note:</strong> ഈ ഫോം പ്രിന്റ് എടുത്ത് കോളേജ് ഓഫീസിൽ / ഇന്റർവ്യൂ സമയത്ത് നേരിട്ട് ഏൽപ്പിക്കേണ്ടതാണ്.
+            </div>`}
             <div class="sig-row">
                 <div style="flex:1; display:flex; align-items:flex-end;"><span>തിയ്യതി :</span><span class="sig-val">${app.date || app.admDate || ''}</span></div>
                 <div style="flex:1.4; display:flex; align-items:flex-end; justify-content:center;"><span>അപേക്ഷകന്റെ പേര്:</span><span class="sig-val">${app.name || app.admName || ''}</span></div>
@@ -1457,17 +1459,39 @@ const initApp = function () {
                 <div class="office-col">Application Status : <span class="office-val">${status}</span></div>
                 <div class="office-col">Signature of Principal : <span class="office-val"></span></div>
             </div>
-        </div>
-    </div>
-</body>
-</html>`;
+        </div >
+    </div >
+</body >
+</html > `;
 
-            printWindow.document.write(docHTML);
-            printWindow.document.close();
-            printWindow.focus();
-            setTimeout(function () {
-                printWindow.print();
-            }, 400);
+            try {
+                const safeId = String(appId || 'ADM').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const blob = new Blob([docHTML], { type: 'text/html;charset=utf-8' });
+                const blobUrl = URL.createObjectURL(blob);
+                const dlLink = document.createElement('a');
+                dlLink.href = blobUrl;
+                dlLink.download = `Anwariyya_Admission_${safeId}.html`;
+                document.body.appendChild(dlLink);
+                dlLink.click();
+                document.body.removeChild(dlLink);
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            } catch (dlErr) {
+                console.warn('Auto-download failed:', dlErr);
+            }
+
+            try {
+                const printWindow = window.open('', '_blank', 'height=800,width=900');
+                if (printWindow) {
+                    printWindow.document.write(docHTML);
+                    printWindow.document.close();
+                    printWindow.focus();
+                    setTimeout(function () {
+                        printWindow.print();
+                    }, 400);
+                }
+            } catch (printErr) {
+                console.warn('Auto-print popup blocked:', printErr);
+            }
         };
 
         // Auto fill current date
@@ -1612,6 +1636,61 @@ const initApp = function () {
         document.getElementById('admFullName')?.addEventListener('input', updateDeclarationNames);
         document.getElementById('admFatherName')?.addEventListener('input', updateDeclarationNames);
 
+        // 10-column Phone Digit Grid Sync
+        const admPhoneHidden = document.getElementById('admPhone');
+        const admPhoneDigits = Array.from(document.querySelectorAll('#admPhoneGrid .adm-phone-digit'));
+        function syncPhoneDigitsToHidden() {
+            if (!admPhoneHidden || !admPhoneDigits.length) return;
+            admPhoneHidden.value = admPhoneDigits.map(d => d.value.replace(/\D/g, '')).join('');
+        }
+        function syncHiddenToPhoneDigits() {
+            if (!admPhoneHidden || !admPhoneDigits.length) return;
+            const digits = (admPhoneHidden.value || '').replace(/\D/g, '').slice(-10);
+            admPhoneDigits.forEach((box, idx) => {
+                box.value = digits[idx] || '';
+            });
+        }
+        admPhoneDigits.forEach((box, idx) => {
+            box.addEventListener('input', function () {
+                const clean = this.value.replace(/\D/g, '');
+                if (clean.length > 1) {
+                    const chars = clean.slice(0, 10 - idx).split('');
+                    chars.forEach((ch, offset) => {
+                        if (admPhoneDigits[idx + offset]) admPhoneDigits[idx + offset].value = ch;
+                    });
+                    const nextIdx = Math.min(idx + chars.length, admPhoneDigits.length - 1);
+                    admPhoneDigits[nextIdx]?.focus();
+                } else {
+                    this.value = clean;
+                    if (clean && idx < admPhoneDigits.length - 1) {
+                        admPhoneDigits[idx + 1].focus();
+                    }
+                }
+                syncPhoneDigitsToHidden();
+            });
+            box.addEventListener('keydown', function (e) {
+                if (e.key === 'Backspace' && !this.value && idx > 0) {
+                    admPhoneDigits[idx - 1].value = '';
+                    admPhoneDigits[idx - 1].focus();
+                    syncPhoneDigitsToHidden();
+                } else if (e.key === 'ArrowLeft' && idx > 0) {
+                    admPhoneDigits[idx - 1].focus();
+                } else if (e.key === 'ArrowRight' && idx < admPhoneDigits.length - 1) {
+                    admPhoneDigits[idx + 1].focus();
+                }
+            });
+            box.addEventListener('paste', function (e) {
+                e.preventDefault();
+                const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(-10);
+                pasted.split('').forEach((ch, offset) => {
+                    if (admPhoneDigits[offset]) admPhoneDigits[offset].value = ch;
+                });
+                const nextIdx = Math.min(pasted.length, admPhoneDigits.length - 1);
+                admPhoneDigits[nextIdx]?.focus();
+                syncPhoneDigitsToHidden();
+            });
+        });
+
         const declCheckbox1 = document.getElementById('declaration');
         const declCheckbox2 = document.getElementById('declarationConduct');
         const admSubmitBtn = document.getElementById('admSubmitBtn') || admissionForm.querySelector('button[type="submit"]');
@@ -1683,7 +1762,7 @@ const initApp = function () {
             const progressBar = document.querySelector('.admission-stepper-progress');
             if (progressBar) {
                 const progressPercentage = ((stepIndex - 1) / (totalSteps - 1)) * 80;
-                progressBar.style.width = `${progressPercentage}%`;
+                progressBar.style.width = `${progressPercentage}% `;
             }
 
             // Scroll smoothly to form container top
@@ -1719,6 +1798,7 @@ const initApp = function () {
                     const isMuthawal = String(admCourseSelectEl.value || '').toLowerCase().includes('muthaw');
                     window.setAdmissionCourseType(isMuthawal ? 'Muthawal' : 'General');
                 }
+                syncHiddenToPhoneDigits();
 
                 const savedStep = parseInt(draft.step, 10);
                 isRestoringDraft = false;
@@ -1768,9 +1848,15 @@ const initApp = function () {
                 if (!pane) continue;
                 const requiredInputs = pane.querySelectorAll('input[required], select[required], textarea[required]');
                 for (let input of requiredInputs) {
+                    const hiddenParent = input.closest('#madrasaDetailsBlock, #muthawalDarsBlock, #admPhysicalEduGroup');
+                    if (hiddenParent && hiddenParent.style.display === 'none') continue;
                     if (!input.checkValidity()) {
-                        if (currentStep !== s) showStep(s);
-                        setTimeout(() => input.reportValidity(), 50);
+                        if (currentStep !== s) showStep(s, true);
+                        window.showSnackbar(`Please complete all required fields in Step ${s}.`);
+                        setTimeout(() => {
+                            input.focus({ preventScroll: false });
+                            input.reportValidity();
+                        }, 80);
                         return;
                     }
                 }
@@ -1879,11 +1965,9 @@ const initApp = function () {
 
                         broadcastNewAdmission(printAppObj);
 
-                        window.showSnackbar(`Application Submitted! Your App ID is: ${result.applicationId}`);
-
-                        if (confirm(`Application Submitted Successfully!\nYour Application ID is: ${result.applicationId}\n\nDo you want to download or print your application form now?`)) {
-                            printStudentApplication(printAppObj);
-                        }
+                        window.showSnackbar(`Application Submitted! App ID: ${result.applicationId} — Form downloaded for office submission.`);
+                        printStudentApplication(printAppObj);
+                        alert(`Application Submitted Successfully!\nYour Application ID is: ${result.applicationId} \n\nYour Admission Form has been downloaded automatically.\nPlease print and submit this form at the college office.`);
 
                         admissionForm.reset();
                         localStorage.removeItem(ADMISSION_DRAFT_KEY);
@@ -1899,7 +1983,7 @@ const initApp = function () {
                         processAndSave();
                     }
                 } else {
-                    window.showSnackbar(`Submission failed: ${result.message}`);
+                    window.showSnackbar(`Submission failed: ${result.message} `);
                 }
             } catch (error) {
                 console.error("Admission form submission error:", error);
@@ -1938,10 +2022,9 @@ const initApp = function () {
 
                     broadcastNewAdmission(printAppObj);
 
-                    window.showSnackbar(`Application Submitted! Your App ID is: ${localAppId}`);
-                    if (confirm(`Application Submitted Successfully!\nYour Application ID is: ${localAppId}\n\nDo you want to download or print your application form now?`)) {
-                        printStudentApplication(printAppObj);
-                    }
+                    window.showSnackbar(`Application Submitted! App ID: ${localAppId} — Form downloaded for office submission.`);
+                    printStudentApplication(printAppObj);
+                    alert(`Application Submitted Successfully!\nYour Application ID is: ${localAppId} \n\nYour Admission Form has been downloaded automatically.\nPlease print and submit this form at the college office.`);
                     admissionForm.reset();
                     localStorage.removeItem(ADMISSION_DRAFT_KEY);
                     if (document.getElementById('admDate')) document.getElementById('admDate').value = new Date().toISOString().split('T')[0];
@@ -1986,7 +2069,7 @@ const initApp = function () {
                 return;
             }
 
-            let url = `/api/admission-status?phone=${encodeURIComponent(phone)}&dob=${encodeURIComponent(dob)}&id=${encodeURIComponent(appId)}`;
+            let url = `/ api / admission - status ? phone = ${encodeURIComponent(phone)}& dob=${encodeURIComponent(dob)}& id=${encodeURIComponent(appId)} `;
 
             try {
                 const response = await fetch(getApiUrl(url));
@@ -1999,31 +2082,13 @@ const initApp = function () {
 
                     resultDiv.className = 'alert alert-success border-0 shadow-sm';
                     resultDiv.innerHTML = `
-                        <div class="fw-bold mb-1 fs-5"><i class="bi bi-person-badge me-2 text-success"></i>${result.applicantName || 'Applicant'}</div>
+    < div class="fw-bold mb-1 fs-5" > <i class="bi bi-person-badge me-2 text-success"></i>${result.applicantName || 'Applicant'}</div >
                         <div class="small mb-2 text-secondary"><strong>Application ID:</strong> ${result.applicationId} | <strong>Course:</strong> ${result.course}</div>
-                        <div class="mb-3"><strong>Status:</strong> <span class="badge ${badgeClass} px-3 py-1 fs-6">${result.status}</span></div>
-                        <div class="pt-2 border-top d-flex gap-2 flex-wrap">
-                            <button type="button" class="btn btn-sm btn-primary fw-bold rounded-pill px-3 shadow-sm" id="openEditAdmissionModalBtn">
-                                <i class="bi bi-pencil-square me-1"></i> Edit Application Details
-                            </button>
-                        </div>
-                    `;
-
-                    const editBtn = document.getElementById('openEditAdmissionModalBtn');
-                    if (editBtn) {
-                        editBtn.onclick = function () {
-                            openUserEditAdmissionModal(result.data || {
-                                applicationId: result.applicationId,
-                                name: result.applicantName,
-                                course: result.course,
-                                phone: phone,
-                                dob: dob
-                            });
-                        };
-                    }
+                        <div class="mb-0"><strong>Status:</strong> <span class="badge ${badgeClass} px-3 py-1 fs-6">${result.status}</span></div>
+`;
                 } else {
                     resultDiv.className = 'alert alert-danger border-0 shadow-sm';
-                    resultDiv.innerHTML = `<i class="bi bi-exclamation-triangle me-2"></i>${result.message || 'Application not found.'}`;
+                    resultDiv.innerHTML = `< i class="bi bi-exclamation-triangle me-2" ></i > ${result.message || 'Application not found.'} `;
                 }
             } catch (err) {
                 resultDiv.className = 'alert alert-danger border-0 shadow-sm';
@@ -2049,89 +2114,89 @@ const initApp = function () {
             modalEl.setAttribute('aria-labelledby', 'userEditAdmissionModalLabel');
             modalEl.setAttribute('aria-hidden', 'true');
             modalEl.innerHTML = `
-                <div class="modal-dialog modal-dialog-centered modal-lg">
-                    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                        <div class="modal-header bg-success text-white p-4">
-                            <h5 class="modal-title fw-bold" id="userEditAdmissionModalLabel">
-                                <i class="bi bi-pencil-square me-2"></i>Edit Admission Application Details
-                            </h5>
-                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+    < div class="modal-dialog modal-dialog-centered modal-lg" >
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-success text-white p-4">
+                <h5 class="modal-title fw-bold" id="userEditAdmissionModalLabel">
+                    <i class="bi bi-pencil-square me-2"></i>Edit Admission Application Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="userEditAdmissionForm">
+                <div class="modal-body p-4">
+                    <div class="alert alert-info py-2 small mb-3">
+                        <strong>Application ID:</strong> <span id="userEditAppIdBadge" class="badge bg-dark ms-1"></span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Full Name *</label>
+                            <input type="text" class="form-control" id="userEditFullName" required>
                         </div>
-                        <form id="userEditAdmissionForm">
-                            <div class="modal-body p-4">
-                                <div class="alert alert-info py-2 small mb-3">
-                                    <strong>Application ID:</strong> <span id="userEditAppIdBadge" class="badge bg-dark ms-1"></span>
-                                </div>
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Full Name *</label>
-                                        <input type="text" class="form-control" id="userEditFullName" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">House Name</label>
-                                        <input type="text" class="form-control" id="userEditHouseName">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Father's Name *</label>
-                                        <input type="text" class="form-control" id="userEditFatherName" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Father's Occupation</label>
-                                        <input type="text" class="form-control" id="userEditFatherOccupation">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Mother's Name</label>
-                                        <input type="text" class="form-control" id="userEditMotherName">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Phone / Mobile Number *</label>
-                                        <input type="tel" class="form-control" id="userEditPhone" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Date of Birth *</label>
-                                        <input type="date" class="form-control" id="userEditDob" required>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Course / Class *</label>
-                                        <select class="form-select" id="userEditCourse" required>
-                                            <option value="Hifz">Hifz</option>
-                                            <option value="Shareeath">Shareeath - General</option>
-                                            <option value="Shareeath - Year 1">Year 1 (School 8th)</option>
-                                            <option value="Shareeath - Year 2">Year 2 (School 9th)</option>
-                                            <option value="Shareeath - Year 3">Year 3 (School 10th / SSLC)</option>
-                                            <option value="Shareeath - Year 4">Year 4 (Plus One / +1)</option>
-                                            <option value="Shareeath - Year 5">Year 5 (Plus Two / +2)</option>
-                                            <option value="Shareeath - Year 6">Year 6 (Degree 1 / D1)</option>
-                                            <option value="Shareeath - Year 7">Year 7 (Degree 2 / D2)</option>
-                                            <option value="Shareeath - Year 8">Year 8 (Mukhthasar)</option>
-                                            <option value="Muthawal - Year 9">Year 9 (Muthawal 1)</option>
-                                            <option value="Muthawal - Year 10">Year 10 (Muthawal Final)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-12">
-                                        <label class="form-label fw-semibold">Permanent Address *</label>
-                                        <textarea class="form-control" id="userEditAddress" rows="2" required></textarea>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Pincode</label>
-                                        <input type="text" class="form-control" id="userEditPincode">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-semibold">Place / Town</label>
-                                        <input type="text" class="form-control" id="userEditPlace">
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="modal-footer bg-light px-4 py-3">
-                                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                                <button type="submit" class="btn btn-emerald rounded-pill px-4 fw-bold">
-                                    <i class="bi bi-check-circle me-1"></i> Save & Update Application
-                                </button>
-                            </div>
-                        </form>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">House Name</label>
+                            <input type="text" class="form-control" id="userEditHouseName">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Father's Name *</label>
+                            <input type="text" class="form-control" id="userEditFatherName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Father's Occupation</label>
+                            <input type="text" class="form-control" id="userEditFatherOccupation">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Mother's Name</label>
+                            <input type="text" class="form-control" id="userEditMotherName">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phone / Mobile Number *</label>
+                            <input type="tel" class="form-control" id="userEditPhone" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Date of Birth *</label>
+                            <input type="date" class="form-control" id="userEditDob" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Course / Class *</label>
+                            <select class="form-select" id="userEditCourse" required>
+                                <option value="Hifz">Hifz</option>
+                                <option value="Shareeath">Shareeath - General</option>
+                                <option value="Shareeath - Year 1">Year 1 (School 8th)</option>
+                                <option value="Shareeath - Year 2">Year 2 (School 9th)</option>
+                                <option value="Shareeath - Year 3">Year 3 (School 10th / SSLC)</option>
+                                <option value="Shareeath - Year 4">Year 4 (Plus One / +1)</option>
+                                <option value="Shareeath - Year 5">Year 5 (Plus Two / +2)</option>
+                                <option value="Shareeath - Year 6">Year 6 (Degree 1 / D1)</option>
+                                <option value="Shareeath - Year 7">Year 7 (Degree 2 / D2)</option>
+                                <option value="Shareeath - Year 8">Year 8 (Mukhthasar)</option>
+                                <option value="Muthawal - Year 9">Year 9 (Muthawal 1)</option>
+                                <option value="Muthawal - Year 10">Year 10 (Muthawal Final)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Permanent Address *</label>
+                            <textarea class="form-control" id="userEditAddress" rows="2" required></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Pincode</label>
+                            <input type="text" class="form-control" id="userEditPincode">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Place / Town</label>
+                            <input type="text" class="form-control" id="userEditPlace">
+                        </div>
                     </div>
                 </div>
-            `;
+                <div class="modal-footer bg-light px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-emerald rounded-pill px-4 fw-bold">
+                        <i class="bi bi-check-circle me-1"></i> Save & Update Application
+                    </button>
+                </div>
+            </form>
+        </div>
+                </div >
+    `;
             document.body.appendChild(modalEl);
 
             const form = document.getElementById('userEditAdmissionForm');
@@ -2229,7 +2294,7 @@ const initApp = function () {
         });
 
         function onScanSuccess(decodedText, decodedResult) {
-            console.log(`Scan result: ${decodedText}`, decodedResult);
+            console.log(`Scan result: ${decodedText} `, decodedResult);
             if (html5QrcodeScanner) html5QrcodeScanner.clear().catch(e => { });
 
             let text = decodedText ? decodedText.trim() : '';
@@ -2337,7 +2402,7 @@ const initApp = function () {
             if (container && top3.length > 0) {
                 // Build an automatic slideshow (Bootstrap Carousel)
                 let html = `
-            <div id="topRanksCarousel" class="carousel slide w-100" data-bs-ride="carousel" data-bs-interval="3000">
+    < div id = "topRanksCarousel" class="carousel slide w-100" data - bs - ride="carousel" data - bs - interval="3000" >
                 <div class="carousel-inner pb-4">
             `;
                 const rankColors = ['warning', 'secondary', 'danger']; // Gold, Silver, Bronze
@@ -2371,8 +2436,8 @@ const initApp = function () {
                 </div>
                 <button class="carousel-control-prev" type="button" data-bs-target="#topRanksCarousel" data-bs-slide="prev" style="width: 15%;"><span class="carousel-control-prev-icon" aria-hidden="true" style="width: 3rem; height: 3rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));"></span><span class="visually-hidden">Previous</span></button>
                 <button class="carousel-control-next" type="button" data-bs-target="#topRanksCarousel" data-bs-slide="next" style="width: 15%;"><span class="carousel-control-next-icon" aria-hidden="true" style="width: 3rem; height: 3rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));"></span><span class="visually-hidden">Next</span></button>
-            </div>
-            `;
+            </div >
+    `;
                 container.innerHTML = html;
             } else {
                 if (container) container.innerHTML = '<div class="col-12 text-muted"><i class="bi bi-info-circle me-1"></i>No student records found.</div>';
@@ -2418,7 +2483,7 @@ const initApp = function () {
                     if (yearSelectWrapper) yearSelectWrapper.style.display = 'block';
                     if (yearSelect) {
                         yearSelect.innerHTML = `
-                            <option value="" selected>All Classes</option>
+    < option value = "" selected > All Classes</option >
                             <option value="1">Year 1 (School 8th)</option>
                             <option value="2">Year 2 (School 9th)</option>
                             <option value="3">Year 3 (School 10th / SSLC)</option>
@@ -2429,26 +2494,26 @@ const initApp = function () {
                             <option value="8">Year 8 (Mukhthasar)</option>
                             <option value="9">Year 9 (Muthawal 1)</option>
                             <option value="10">Year 10 (Muthawal Final)</option>
-                        `;
+`;
                     }
                 } else if (selectedCourse === 'Muthawal') {
                     if (yearSelectWrapper) yearSelectWrapper.style.display = 'block';
                     if (yearSelect) {
                         yearSelect.innerHTML = `
-                            <option value="" selected>All Classes</option>
+    < option value = "" selected > All Classes</option >
                             <option value="9">Year 9 (Muthawal 1)</option>
                             <option value="10">Year 10 (Muthawal Final)</option>
-                        `;
+`;
                     }
                 } else if (selectedCourse === 'Hifz') {
                     if (yearSelectWrapper) yearSelectWrapper.style.display = 'block';
                     if (yearSelect) {
                         yearSelect.innerHTML = `
-                            <option value="" selected>All Classes</option>
+    < option value = "" selected > All Classes</option >
                             <option value="1">Hifz Year 1</option>
                             <option value="2">Hifz Year 2</option>
                             <option value="3">Hifz Year 3</option>
-                        `;
+`;
                     }
                 } else {
                     if (yearSelectWrapper) yearSelectWrapper.style.display = 'none';
@@ -2481,7 +2546,7 @@ const initApp = function () {
                         const student = data && data.success ? data.student : null;
 
                         if (student) {
-                            infoBox.innerHTML = `<strong>Student Found:</strong> ${student.Name || 'Unknown'} <span class="badge bg-secondary ms-2">${student.Course || 'N/A'}</span>`;
+                            infoBox.innerHTML = `< strong > Student Found:</strong > ${student.Name || 'Unknown'} <span class="badge bg-secondary ms-2">${student.Course || 'N/A'}</span>`;
                             infoBox.style.display = 'block';
                         } else {
                             infoBox.style.display = 'none';
@@ -2553,7 +2618,7 @@ const initApp = function () {
             if (!apiPayload || !apiPayload.success || !Array.isArray(apiPayload.results) || apiPayload.results.length === 0) {
                 resultMessage.className = 'alert alert-danger mb-0';
                 const errMsg = (apiPayload && apiPayload.message) ? apiPayload.message : 'No result uploaded yet. Please check back later.';
-                resultMessage.innerHTML = `<i class="bi bi-info-circle me-2"></i>${errMsg}`;
+                resultMessage.innerHTML = `< i class="bi bi-info-circle me-2" ></i > ${errMsg} `;
                 return;
             }
 
@@ -2595,20 +2660,20 @@ const initApp = function () {
                 let personalDetailsHTML = '<div class="p-3 bg-light rounded-top border-bottom-0 border">';
                 for (const key in personalDetails) {
                     personalDetailsHTML += `
-                            <div class="row mb-1">
+    < div class="row mb-1" >
                                 <div class="col-5 col-sm-4 fw-semibold text-muted">${key}</div>
                                 <div class="col-7 col-sm-8 fw-bold">${personalDetails[key]}</div>
-                            </div>
-                        `;
+                            </div >
+    `;
                 }
 
                 // Build HTML for subject marks table
                 let subjectMarksHTML = `
-                        <div class="table-responsive">
-                            <table class="table table-bordered mb-0 rounded-bottom">
-                                <thead class="table-dark"><tr><th>Subject</th><th>Marks / Grade</th></tr></thead>
-                                <tbody>
-                    `;
+    < div class="table-responsive" >
+        <table class="table table-bordered mb-0 rounded-bottom">
+            <thead class="table-dark"><tr><th>Subject</th><th>Marks / Grade</th></tr></thead>
+            <tbody>
+                `;
 
                 let overallPass = true;
                 let hasNumericMarks = false;
@@ -2642,11 +2707,11 @@ const initApp = function () {
                 } else {
                     subjectMarksHTML += `<tr><td colspan="2" class="text-center text-muted">No subject marks found.</td></tr>`;
                 }
-                subjectMarksHTML += `</tbody></table></div>`;
+                subjectMarksHTML += `</tbody></table></div > `;
 
                 // Add Overall Pass/Fail Status if marks exist
                 if (hasNumericMarks || Object.keys(subjectMarks).length > 0) {
-                    personalDetailsHTML += `<div class="row mb-1 mt-3 pt-2 border-top"><div class="col-5 col-sm-4 fw-semibold text-muted">Overall Result</div><div class="col-7 col-sm-8 fw-bold ${overallPass ? 'text-success' : 'text-danger'}">${overallPass ? 'PASSED <small class="text-muted fw-normal">(Eligible for Promotion)</small>' : 'FAILED <small class="text-muted fw-normal">(Below 35 Marks)</small>'} ${isResEdited ? '<span class="badge bg-warning text-dark ms-2 edit-res-badge" style="font-size: 10px;">Edited</span>' : ''}</div></div>`;
+                    personalDetailsHTML += `< div class="row mb-1 mt-3 pt-2 border-top" ><div class="col-5 col-sm-4 fw-semibold text-muted">Overall Result</div><div class="col-7 col-sm-8 fw-bold ${overallPass ? 'text-success' : 'text-danger'}">${overallPass ? 'PASSED <small class="text-muted fw-normal">(Eligible for Promotion)</small>' : 'FAILED <small class="text-muted fw-normal">(Below 35 Marks)</small>'} ${isResEdited ? '<span class="badge bg-warning text-dark ms-2 edit-res-badge" style="font-size: 10px;">Edited</span>' : ''}</div></div > `;
                 }
                 personalDetailsHTML += '</div>';
 
@@ -2660,14 +2725,14 @@ const initApp = function () {
 
                 if (classResults.length > 0) {
                     resultMessage.className = 'alert alert-success mb-0';
-                    const yearText = yearInput ? ` - Year ${yearInput}` : '';
-                    resultMessage.innerHTML = `Found ${classResults.length} records for Class/Course: <strong>${searchInput.toUpperCase()}${yearText}</strong>`;
+                    const yearText = yearInput ? ` - Year ${yearInput} ` : '';
+                    resultMessage.innerHTML = `Found ${classResults.length} records for Class / Course: <strong>${searchInput.toUpperCase()}${yearText}</strong>`;
                     // Hide all metadata so only Name, Enroll No, and Subjects/Marks are shown
                     const hiddenFields = ['password', 'pin', 'appid', 'photo', 'course', 'class', 'currentyear', 'contact', 'email', 'status', 'address', 'rank', 'total', 'total marks', 'percentage', 'percentage %', 'result', 'overall status', 'grade', 'gpa', 'cgpa', 'remarks', 'year', 'id', 'sl. no', 'sl.no', 'roll no', 'rollno', 'isedited', 'edited', 'editedat', 'editedsubjects', 'savedtoprogresscardat', 'muthawaltrack', 'updatedat', 'createdat', '_id'];
                     const headers = Object.keys(classResults[0]).filter(k => !hiddenFields.includes(k.trim().toLowerCase()));
-                    const theadHTML = `<thead class="table-dark"><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>`;
+                    const theadHTML = `< thead class="table-dark" > <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead > `;
 
-                    const tbodyHTML = `<tbody>${classResults.map(row => {
+                    const tbodyHTML = `< tbody > ${classResults.map(row => {
                         const isRowEdited = Boolean(row.isEdited || row.edited || (row.editedSubjects && row.editedSubjects.length > 0));
                         return `<tr>${headers.map(h => {
                             let val = row[h] || '-';
@@ -2689,8 +2754,9 @@ const initApp = function () {
 
                             return `<td class="${isFail ? 'text-danger fw-bold' : ''}">${val} ${isFail ? '<span class="badge bg-danger ms-1">F</span>' : ''} ${cellBadge}</td>`;
                         }).join('')}</tr>`;
-                    }).join('')}</tbody>`;
-                    resultContainer.innerHTML = `<div class="table-responsive"><table class="table table-bordered table-hover mb-0">${theadHTML}${tbodyHTML}</table></div>`;
+                    }).join('')
+                        }</tbody > `;
+                    resultContainer.innerHTML = `< div class="table-responsive" > <table class="table table-bordered table-hover mb-0">${theadHTML}${tbodyHTML}</table></div > `;
                     resultDetails.style.display = 'block';
                 } else {
                     resultMessage.className = 'alert alert-danger mb-0';
@@ -2737,13 +2803,13 @@ const initApp = function () {
                     }
                     const isSubEdited = editedSubs.includes(key) || (isResEdited && editedSubs.length === 0);
                     const figHtml = isFail
-                        ? `<span style="color:#c62828; font-weight:800;">${esc(markVal)} FAIL${isSubEdited ? ' *' : ''}</span>`
-                        : `<span style="font-weight:700;">${esc(markVal)}${isSubEdited ? ' *' : ''}</span>`;
+                        ? `< span style = "color:#c62828; font-weight:800;" > ${esc(markVal)} FAIL${isSubEdited ? ' *' : ''}</span > `
+                        : `< span style = "font-weight:700;" > ${esc(markVal)}${isSubEdited ? ' *' : ''}</span > `;
                     const wordStr = !isNaN(numMark) ? toDigitWords(numMark, 3) : esc(String(markVal).toUpperCase());
                     const wordColor = isFail ? '#c62828' : '#111111';
 
                     rowsHtml += `
-                        <tr>
+    < tr >
                             <td style="font-weight:700; text-transform:uppercase;">${esc(key)}</td>
                             <td style="text-align:center; font-weight:600;">${maxM}</td>
                             <td style="padding:7px 14px;">
@@ -2752,7 +2818,7 @@ const initApp = function () {
                                     <span style="font-weight:700; color:${wordColor}; letter-spacing:0.6px; flex:1;">${wordStr}</span>
                                 </div>
                             </td>
-                        </tr>`;
+                        </tr > `;
                 }
             }
 
@@ -2760,159 +2826,159 @@ const initApp = function () {
             const overallText = overallPass ? 'PASSED' : 'FAILED (BELOW 35 MARKS)';
             const statusColor = overallPass ? '#157347' : '#c62828';
             const auditLine = (isResEdited || resObj.editedAt)
-                ? `AUDIT RECORD: isEdited: ${Boolean(resObj.isEdited)} | edited: ${Boolean(resObj.edited)} | editedAt: ${esc(resObj.editedAt || '-')}`
+                ? `AUDIT RECORD: isEdited: ${Boolean(resObj.isEdited)} | edited: ${Boolean(resObj.edited)} | editedAt: ${esc(resObj.editedAt || '-')} `
                 : '';
 
-            return `<!DOCTYPE html>
-<html>
-<head>
-    <title>Official Examination Result Sheet - ${esc(opts.enrollNo)}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        @page { size: A4 portrait; margin: 10mm; }
-        * { box-sizing: border-box; }
-        body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #111; background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        .outer-frame { border: 2.5px solid #6d2236; padding: 4px; position: relative; min-height: 274mm; display: flex; flex-direction: column; }
-        .inner-frame { border: 1.2px solid #6d2236; padding: 14px 18px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-        .micro-bg { position: absolute; inset: 0; font-size: 9px; line-height: 1.75; color: #e2e8e2; font-weight: 700; letter-spacing: 0.6px; overflow: hidden; pointer-events: none; z-index: 0; word-break: break-all; user-select: none; }
-        .content-layer { position: relative; z-index: 1; }
-        .top-meta-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
-        .serial-wrap { display: flex; align-items: center; gap: 6px; }
-        .serial-label { font-size: 11px; font-weight: 700; color: #222; }
-        .serial-box { border: 1.2px solid #6d2236; background: #fff; padding: 3px 16px; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
-        .qr-box { border: 1px solid #6d2236; background: #fff; padding: 3px; text-align: center; width: 62px; margin-top: 8px; }
-        .qr-box img { width: 54px; height: 54px; display: block; margin: 0 auto; }
-        .qr-label { font-size: 7.5px; font-weight: 800; color: #111; margin-top: 2px; }
-        .center-crest { text-align: center; flex: 1; padding: 0 10px; }
-        .center-crest img { width: 58px; height: 58px; border-radius: 50%; border: 1.5px solid #6d2236; object-fit: cover; background: #fff; }
-        .ml-pill { display: inline-block; background: #6d2236; color: #fff; font-family: 'Anek Malayalam', sans-serif; font-size: 10.5px; font-weight: 700; padding: 2px 14px; border-radius: 3px; margin: 5px 0 4px; }
-        .college-title { font-size: 21px; font-weight: 800; color: #6d2236; letter-spacing: 0.4px; margin: 2px 0; text-transform: uppercase; }
-        .college-ml-sub { font-family: 'Anek Malayalam', sans-serif; font-size: 13.5px; font-weight: 800; color: #111; margin-bottom: 4px; }
-        .sheet-title { font-size: 14px; font-weight: 800; color: #111; letter-spacing: 0.4px; margin: 2px 0; }
-        .memo-title { font-size: 12.5px; font-weight: 800; color: #6d2236; letter-spacing: 0.5px; margin-top: 2px; }
-        .right-serial { font-size: 12.5px; font-weight: 700; color: #111; min-width: 90px; text-align: right; }
-        .cert-block { margin-top: 14px; font-size: 11px; font-weight: 700; line-height: 1.85; color: #222; }
-        .cert-grid { display: flex; justify-content: space-between; gap: 16px; }
-        .cert-val { font-weight: 800; color: #000; }
-        .strip-table, .marks-table, .total-table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.92); }
-        .strip-table { margin-top: 8px; border: 1.5px solid #6d2236; }
-        .strip-table td { border: 1px solid #6d2236; text-align: center; padding: 5px 8px; }
-        .strip-lbl { font-size: 9.5px; font-weight: 700; color: #333; display: block; }
-        .strip-val { font-size: 12.5px; font-weight: 800; color: #000; }
-        .marks-table { margin-top: 6px; border: 1.5px solid #6d2236; }
-        .marks-table th { border: 1px solid #6d2236; padding: 7px 10px; font-size: 11px; font-weight: 800; text-align: center; background: #fff; color: #111; }
-        .marks-table td { border-left: 1px solid #6d2236; border-right: 1px solid #6d2236; padding: 7px 12px; font-size: 11.5px; }
-        .marks-footnote { border-top: 1px solid #6d2236; padding: 8px 12px; font-size: 9.5px; color: #222; line-height: 1.5; }
-        .total-table { margin-top: 6px; border: 1.5px solid #6d2236; }
-        .total-table td { padding: 8px 12px; font-size: 11.5px; font-weight: 800; }
-        .footer-area { position: relative; z-index: 1; margin-top: 18px; }
-        .pass-info { font-size: 10px; color: #222; line-height: 1.6; margin-bottom: 10px; }
-        .sig-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 12px; }
-        .date-stamp { font-size: 10.5px; font-weight: 700; color: #222; }
-        .sig-box { text-align: center; min-width: 155px; border-top: 1px solid #111; padding-top: 4px; font-size: 10px; font-weight: 800; color: #111; }
-    </style>
-</head>
-<body>
-    <div class="outer-frame">
-        <div class="inner-frame">
-            <div class="micro-bg">${bgText}</div>
-            <div class="content-layer">
-                <div class="top-meta-row">
-                    <div>
-                        <div class="serial-wrap">
-                            <span class="serial-label">Serial No.</span>
-                            <div class="serial-box">${esc(opts.enrollNo)}</div>
+            return `< !DOCTYPE html >
+    <html>
+        <head>
+            <title>Official Examination Result Sheet - ${esc(opts.enrollNo)}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
+                <style>
+                    @page {size: A4 portrait; margin: 10mm; }
+                    * {box - sizing: border-box; }
+                    body {font - family: 'Plus Jakarta Sans', Arial, sans-serif; color: #111; background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                    .outer-frame {border: 2.5px solid #6d2236; padding: 4px; position: relative; min-height: 274mm; display: flex; flex-direction: column; }
+                    .inner-frame {border: 1.2px solid #6d2236; padding: 14px 18px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+                    .micro-bg {position: absolute; inset: 0; font-size: 9px; line-height: 1.75; color: #e2e8e2; font-weight: 700; letter-spacing: 0.6px; overflow: hidden; pointer-events: none; z-index: 0; word-break: break-all; user-select: none; }
+                    .content-layer {position: relative; z-index: 1; }
+                    .top-meta-row {display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+                    .serial-wrap {display: flex; align-items: center; gap: 6px; }
+                    .serial-label {font - size: 11px; font-weight: 700; color: #222; }
+                    .serial-box {border: 1.2px solid #6d2236; background: #fff; padding: 3px 16px; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+                    .qr-box {border: 1px solid #6d2236; background: #fff; padding: 3px; text-align: center; width: 62px; margin-top: 8px; }
+                    .qr-box img {width: 54px; height: 54px; display: block; margin: 0 auto; }
+                    .qr-label {font - size: 7.5px; font-weight: 800; color: #111; margin-top: 2px; }
+                    .center-crest {text - align: center; flex: 1; padding: 0 10px; }
+                    .center-crest img {width: 58px; height: 58px; border-radius: 50%; border: 1.5px solid #6d2236; object-fit: cover; background: #fff; }
+                    .ml-pill {display: inline-block; background: #6d2236; color: #fff; font-family: 'Anek Malayalam', sans-serif; font-size: 10.5px; font-weight: 700; padding: 2px 14px; border-radius: 3px; margin: 5px 0 4px; }
+                    .college-title {font - size: 21px; font-weight: 800; color: #6d2236; letter-spacing: 0.4px; margin: 2px 0; text-transform: uppercase; }
+                    .college-ml-sub {font - family: 'Anek Malayalam', sans-serif; font-size: 13.5px; font-weight: 800; color: #111; margin-bottom: 4px; }
+                    .sheet-title {font - size: 14px; font-weight: 800; color: #111; letter-spacing: 0.4px; margin: 2px 0; }
+                    .memo-title {font - size: 12.5px; font-weight: 800; color: #6d2236; letter-spacing: 0.5px; margin-top: 2px; }
+                    .right-serial {font - size: 12.5px; font-weight: 700; color: #111; min-width: 90px; text-align: right; }
+                    .cert-block {margin - top: 14px; font-size: 11px; font-weight: 700; line-height: 1.85; color: #222; }
+                    .cert-grid {display: flex; justify-content: space-between; gap: 16px; }
+                    .cert-val {font - weight: 800; color: #000; }
+                    .strip-table, .marks-table, .total-table {width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.92); }
+                    .strip-table {margin - top: 8px; border: 1.5px solid #6d2236; }
+                    .strip-table td {border: 1px solid #6d2236; text-align: center; padding: 5px 8px; }
+                    .strip-lbl {font - size: 9.5px; font-weight: 700; color: #333; display: block; }
+                    .strip-val {font - size: 12.5px; font-weight: 800; color: #000; }
+                    .marks-table {margin - top: 6px; border: 1.5px solid #6d2236; }
+                    .marks-table th {border: 1px solid #6d2236; padding: 7px 10px; font-size: 11px; font-weight: 800; text-align: center; background: #fff; color: #111; }
+                    .marks-table td {border - left: 1px solid #6d2236; border-right: 1px solid #6d2236; padding: 7px 12px; font-size: 11.5px; }
+                    .marks-footnote {border - top: 1px solid #6d2236; padding: 8px 12px; font-size: 9.5px; color: #222; line-height: 1.5; }
+                    .total-table {margin - top: 6px; border: 1.5px solid #6d2236; }
+                    .total-table td {padding: 8px 12px; font-size: 11.5px; font-weight: 800; }
+                    .footer-area {position: relative; z-index: 1; margin-top: 18px; }
+                    .pass-info {font - size: 10px; color: #222; line-height: 1.6; margin-bottom: 10px; }
+                    .sig-row {display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 12px; }
+                    .date-stamp {font - size: 10.5px; font-weight: 700; color: #222; }
+                    .sig-box {text - align: center; min-width: 155px; border-top: 1px solid #111; padding-top: 4px; font-size: 10px; font-weight: 800; color: #111; }
+                </style>
+        </head>
+        <body>
+            <div class="outer-frame">
+                <div class="inner-frame">
+                    <div class="micro-bg">${bgText}</div>
+                    <div class="content-layer">
+                        <div class="top-meta-row">
+                            <div>
+                                <div class="serial-wrap">
+                                    <span class="serial-label">Serial No.</span>
+                                    <div class="serial-box">${esc(opts.enrollNo)}</div>
+                                </div>
+                                <div class="qr-box">
+                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(opts.qrData)}" alt="QR">
+                                        <div class="qr-label">VERIFY QR</div>
+                                </div>
+                            </div>
+                            <div class="center-crest">
+                                <img src="${esc(opts.logoUrl)}" alt="Crest"><br>
+                                    <div class="ml-pill">അൻവരിയ്യ അറബിക് കോളേജ്</div>
+                                    <h1 class="college-title">ANWARIYYA ARABIC COLLEGE</h1>
+                                    <div class="college-ml-sub">അൻവരിയ്യ അറബിക് കോളേജ്</div>
+                                    <div class="sheet-title">OFFICIAL EXAMINATION RESULT SHEET</div>
+                                    <div class="memo-title">MEMORANDUM OF MARKS</div>
+                                </div>
+                                    <div class="right-serial">${esc(opts.enrollNo)}</div>
+                            </div>
+
+                            <div class="cert-block">
+                                <div>THIS IS TO CERTIFY THAT &nbsp; <span class="cert-val" style="font-size:12.5px;">${esc(String(opts.studentName || '-').toUpperCase())}</span></div>
+                                <div class="cert-grid">
+                                    <div>ENROLLMENT NO. : <span class="cert-val">${esc(opts.enrollNo)}</span></div>
+                                    <div>CURRENT YEAR : <span class="cert-val">${esc(opts.currentYear)}</span></div>
+                                </div>
+                                <div class="cert-grid">
+                                    <div>COURSE : <span class="cert-val">${esc(String(opts.course || '-').toUpperCase())}</span></div>
+                                    <div>STATUS : <span style="color:${statusColor}; font-weight:800;">${statusStr}</span></div>
+                                </div>
+                                <div class="cert-grid">
+                                    <div>OVERALL RESULT : <span style="color:${statusColor}; font-weight:800;">${overallText}</span></div>
+                                    <div>EDITED : <span class="cert-val">${isResEdited ? 'TRUE' : 'FALSE'}</span></div>
+                                </div>
+                                <div style="margin-top:4px;">THE MARKS AWARDED TO THE CANDIDATE IN DIFFERENT SUBJECTS ARE AS UNDER :</div>
+                            </div>
+
+                            <table class="strip-table">
+                                <tr>
+                                    <td style="width:32%;"><span class="strip-lbl">ENROLL NO.</span><span class="strip-val">${esc(opts.enrollNo)}</span></td>
+                                    <td style="width:30%;"><span class="strip-lbl">CURRENT YEAR</span><span class="strip-val">${esc(opts.currentYear)}</span></td>
+                                    <td style="width:38%;"><span class="strip-lbl">COURSE</span><span class="strip-val">${esc(String(opts.course || '-').toUpperCase())}</span></td>
+                                </tr>
+                            </table>
+
+                            <table class="marks-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:45%;">SUBJECTS</th>
+                                        <th style="width:14%;">MAX.<br>MARKS</th>
+                                        <th style="width:41%;">MARKS AWARDED</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHtml || '<tr><td colspan="3" style="text-align:center; padding:16px;">No subject marks found.</td></tr>'}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3" class="marks-footnote">
+                                            <em>* Indicates modified/re-evaluated mark (<span style="font-family:\'Anek Malayalam\', sans-serif;">മാർക്ക് പുനർപരിശോധനയിലൂടെ പുതുക്കിയത്</span>).</em>
+                                            ${auditLine ? `<div style="font-style:normal; font-weight:700; margin-top:3px;">${auditLine}</div>` : ''}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+
+                            <table class="total-table">
+                                <tr>
+                                    <td style="width:38%;">GRAND TOTAL</td>
+                                    <td style="width:36%;">IN FIGURES : &nbsp; ${hasNumericMarks ? `${totalObtained} / ${totalMax}` : '-'}</td>
+                                    <td style="width:26%; text-align:right;">RESULT : <span style="color:${statusColor};">${statusStr}</span></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" style="padding-top:2px;">IN WORDS : &nbsp; ${hasNumericMarks ? toDigitWords(totalObtained, 3) : '-'}</td>
+                                </tr>
+                            </table>
                         </div>
-                        <div class="qr-box">
-                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(opts.qrData)}" alt="QR">
-                            <div class="qr-label">VERIFY QR</div>
+
+                        <div class="footer-area">
+                            <div class="pass-info">
+                                <div style="font-weight:800;">PASS MARKS</div>
+                                <div style="display:flex; gap:60px;"><span>Subject Minimum</span><span>35 Marks</span></div>
+                                <div style="display:flex; gap:98px;"><span>Status</span><span>${overallPass ? 'Pass' : 'Fail'}</span></div>
+                            </div>
+                            <div class="sig-row">
+                                <div class="date-stamp">DATE &amp; STAMP : ________________________</div>
+                                <div class="sig-box">PRINCIPAL /<br>COLLEGE SEAL</div>
+                                <div class="sig-box">CONTROLLER OF<br>EXAMINATIONS</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="center-crest">
-                        <img src="${esc(opts.logoUrl)}" alt="Crest"><br>
-                        <div class="ml-pill">അൻവരിയ്യ അറബിക് കോളേജ്</div>
-                        <h1 class="college-title">ANWARIYYA ARABIC COLLEGE</h1>
-                        <div class="college-ml-sub">അൻവരിയ്യ അറബിക് കോളേജ്</div>
-                        <div class="sheet-title">OFFICIAL EXAMINATION RESULT SHEET</div>
-                        <div class="memo-title">MEMORANDUM OF MARKS</div>
-                    </div>
-                    <div class="right-serial">${esc(opts.enrollNo)}</div>
                 </div>
-
-                <div class="cert-block">
-                    <div>THIS IS TO CERTIFY THAT &nbsp; <span class="cert-val" style="font-size:12.5px;">${esc(String(opts.studentName || '-').toUpperCase())}</span></div>
-                    <div class="cert-grid">
-                        <div>ENROLLMENT NO. : <span class="cert-val">${esc(opts.enrollNo)}</span></div>
-                        <div>CURRENT YEAR : <span class="cert-val">${esc(opts.currentYear)}</span></div>
-                    </div>
-                    <div class="cert-grid">
-                        <div>COURSE : <span class="cert-val">${esc(String(opts.course || '-').toUpperCase())}</span></div>
-                        <div>STATUS : <span style="color:${statusColor}; font-weight:800;">${statusStr}</span></div>
-                    </div>
-                    <div class="cert-grid">
-                        <div>OVERALL RESULT : <span style="color:${statusColor}; font-weight:800;">${overallText}</span></div>
-                        <div>EDITED : <span class="cert-val">${isResEdited ? 'TRUE' : 'FALSE'}</span></div>
-                    </div>
-                    <div style="margin-top:4px;">THE MARKS AWARDED TO THE CANDIDATE IN DIFFERENT SUBJECTS ARE AS UNDER :</div>
-                </div>
-
-                <table class="strip-table">
-                    <tr>
-                        <td style="width:32%;"><span class="strip-lbl">ENROLL NO.</span><span class="strip-val">${esc(opts.enrollNo)}</span></td>
-                        <td style="width:30%;"><span class="strip-lbl">CURRENT YEAR</span><span class="strip-val">${esc(opts.currentYear)}</span></td>
-                        <td style="width:38%;"><span class="strip-lbl">COURSE</span><span class="strip-val">${esc(String(opts.course || '-').toUpperCase())}</span></td>
-                    </tr>
-                </table>
-
-                <table class="marks-table">
-                    <thead>
-                        <tr>
-                            <th style="width:45%;">SUBJECTS</th>
-                            <th style="width:14%;">MAX.<br>MARKS</th>
-                            <th style="width:41%;">MARKS AWARDED</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${rowsHtml || '<tr><td colspan="3" style="text-align:center; padding:16px;">No subject marks found.</td></tr>'}
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td colspan="3" class="marks-footnote">
-                                <em>* Indicates modified/re-evaluated mark (<span style="font-family:\'Anek Malayalam\', sans-serif;">മാർക്ക് പുനർപരിശോധനയിലൂടെ പുതുക്കിയത്</span>).</em>
-                                ${auditLine ? `<div style="font-style:normal; font-weight:700; margin-top:3px;">${auditLine}</div>` : ''}
-                            </td>
-                        </tr>
-                    </tfoot>
-                </table>
-
-                <table class="total-table">
-                    <tr>
-                        <td style="width:38%;">GRAND TOTAL</td>
-                        <td style="width:36%;">IN FIGURES : &nbsp; ${hasNumericMarks ? `${totalObtained} / ${totalMax}` : '-'}</td>
-                        <td style="width:26%; text-align:right;">RESULT : <span style="color:${statusColor};">${statusStr}</span></td>
-                    </tr>
-                    <tr>
-                        <td colspan="3" style="padding-top:2px;">IN WORDS : &nbsp; ${hasNumericMarks ? toDigitWords(totalObtained, 3) : '-'}</td>
-                    </tr>
-                </table>
-            </div>
-
-            <div class="footer-area">
-                <div class="pass-info">
-                    <div style="font-weight:800;">PASS MARKS</div>
-                    <div style="display:flex; gap:60px;"><span>Subject Minimum</span><span>35 Marks</span></div>
-                    <div style="display:flex; gap:98px;"><span>Status</span><span>${overallPass ? 'Pass' : 'Fail'}</span></div>
-                </div>
-                <div class="sig-row">
-                    <div class="date-stamp">DATE &amp; STAMP : ________________________</div>
-                    <div class="sig-box">PRINCIPAL /<br>COLLEGE SEAL</div>
-                    <div class="sig-box">CONTROLLER OF<br>EXAMINATIONS</div>
-                </div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>`;
+        </body>
+    </html>`;
         };
 
         const printBtn = document.getElementById('printResultBtn');
@@ -2925,7 +2991,7 @@ const initApp = function () {
                     const sName = studentResult.Name || studentResult.StudentName || (studentRecordForDisplay && studentRecordForDisplay.Name) || '-';
                     const sCourse = studentResult.Course || (studentRecordForDisplay && studentRecordForDisplay.Course) || '-';
                     const sYear = studentResult.CurrentYear || studentResult.Year || (studentRecordForDisplay && studentRecordForDisplay.CurrentYear) || '-';
-                    const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: MEMORANDUM OF MARKS\nNAME: ${String(sName).toUpperCase()}\nENROLL NO: ${enroll}\nCOURSE: ${sCourse}\nSTATUS: VERIFIED`;
+                    const qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: MEMORANDUM OF MARKS\nNAME: ${String(sName).toUpperCase()} \nENROLL NO: ${enroll} \nCOURSE: ${sCourse} \nSTATUS: VERIFIED`;
 
                     const docHTML = buildMemorandumOfMarksDoc({
                         logoUrl: 'assets/images/image.png',
@@ -2961,17 +3027,17 @@ const initApp = function () {
                     const student = studentsDb.find(s => String(s.EnrollNo || s['Enroll No'] || s['Enroll No.'] || s.enrollNo).toLowerCase() === searchInput.toLowerCase());
                     const sName = student ? (student.Name || student.StudentName || 'Student').toUpperCase() : 'STUDENT';
                     const sCourse = student ? (student.Course || '-') : '-';
-                    qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: OFFICIAL RESULT SHEET\nNAME: ${sName}\nENROLL NO: ${searchInput}\nCOURSE: ${sCourse}\nSTATUS: VERIFIED`;
+                    qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: OFFICIAL RESULT SHEET\nNAME: ${sName} \nENROLL NO: ${searchInput} \nCOURSE: ${sCourse} \nSTATUS: VERIFIED`;
 
                     if (student && student.photo) {
-                        studentPhotoHTML = `<div class="photo-box"><img src="${student.photo}" alt="Photo"></div>`;
+                        studentPhotoHTML = `< div class="photo-box" > <img src="${student.photo}" alt="Photo"></div>`;
                     }
                 } else {
                     title = 'Class Results Sheet';
                     qrData = `ANWARIYYA ARABIC COLLEGE\nDOCUMENT: CLASS RESULTS SHEET\nSTATUS: VERIFIED`;
                 }
 
-                const qrHTML = `<div class="qr-box"><img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(qrData)}" alt="QR"><div style="font-size:8px; font-weight:bold; color:#000; text-align:center; padding:1px 0;">VERIFY QR</div></div>`;
+                const qrHTML = `< div class="qr-box" > <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(qrData)}" alt="QR"><div style="font-size:8px; font-weight:bold; color:#000; text-align:center; padding:1px 0;">VERIFY QR</div></div>`;
 
                 // Prepare clean print HTML: replace Edited mark badges with '*' and remove banner badges
                 let cleanDisplayHTML = resultDisplayHTML;
@@ -2984,92 +3050,92 @@ const initApp = function () {
 
                 if (hasEditedMarks) {
                     cleanDisplayHTML += `
-                        <div class="form-footnote" style="margin-top: 10px; font-size: 11px; color: #333; font-style: italic;">
-                            * Indicates modified / re-evaluated mark (മാർക്ക് പുനർപരിശോധനയിലൂടെ പുതുക്കിയത്).
-                        </div>
-                    `;
+    < div class="form-footnote" style = "margin-top: 10px; font-size: 11px; color: #333; font-style: italic;" >
+                            * Indicates modified / re - evaluated mark(മാർക്ക് പുനർപരിശോധനയിലൂടെ പുതുക്കിയത്).
+                        </div >
+    `;
                 }
 
-                const docHTML = `<!DOCTYPE html>
-<html>
-<head>
-    <title>${title}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;600;700&family=Amiri:wght@700;800&display=swap" rel="stylesheet">
-    <style>
-        @page { size: A4 portrait; margin: 8mm 10mm; }
-        * { box-sizing: border-box; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; color: #000; background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        .print-frame { border: 2px solid #000; padding: 18px 20px; position: relative; min-height: 98vh; display: flex; flex-direction: column; justify-content: space-between; }
-        .print-content { flex-grow: 1; }
-        .watermark-logo { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.04; width: 380px; filter: grayscale(100%); pointer-events: none; z-index: 0; border-radius: 50%; }
-        
-        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; position: relative; z-index: 1; }
-        .logo-box { width: 80px; text-align: left; }
-        .logo-box img { width: 70px; height: 70px; border-radius: 50%; border: 1.5px solid #000; filter: grayscale(100%); object-fit: cover; }
-        .title-box { text-align: center; flex-grow: 1; padding: 0 10px; }
-        .college-en { font-size: 19px; font-weight: 800; color: #000; text-transform: uppercase; letter-spacing: 0.5px; margin: 0; }
-        .college-ml { font-family: 'Anek Malayalam', sans-serif; font-size: 14px; color: #222; font-weight: 700; margin: 2px 0 5px; }
-        .doc-badge { display: inline-block; background: #f0f0f0; border: 1.5px solid #000; color: #000; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; padding: 3px 14px; border-radius: 4px; text-transform: uppercase; }
-        
-        .media-box { display: flex; gap: 8px; align-items: center; }
-        .qr-box, .photo-box { border: 1.5px solid #000; border-radius: 4px; overflow: hidden; background: #fff; text-align: center; }
-        .qr-box img { width: 68px; height: 68px; display: block; filter: grayscale(100%); }
-        .photo-box img { width: 78px; height: 92px; object-fit: cover; display: block; }
-        .photo-placeholder { width: 78px; height: 92px; display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: bold; color: #555; background: #f8f9fa; border: 1px dashed #777; text-align: center; padding: 4px; }
+                const docHTML = `< !DOCTYPE html >
+    <html>
+        <head>
+            <title>${title}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Anek+Malayalam:wght@400;600;700&family=Amiri:wght@700;800&display=swap" rel="stylesheet">
+                <style>
+                    @page {size: A4 portrait; margin: 8mm 10mm; }
+                    * {box - sizing: border-box; }
+                    body {font - family: 'Plus Jakarta Sans', sans-serif; color: #000; background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                    .print-frame {border: 2px solid #000; padding: 18px 20px; position: relative; min-height: 98vh; display: flex; flex-direction: column; justify-content: space-between; }
+                    .print-content {flex - grow: 1; }
+                    .watermark-logo {position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.04; width: 380px; filter: grayscale(100%); pointer-events: none; z-index: 0; border-radius: 50%; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 6px; position: relative; z-index: 1; }
-        th, td { border: 1px solid #000; padding: 6px 10px; font-size: 12px; vertical-align: middle; }
-        th { background-color: #f2f2f2 !important; color: #000 !important; font-weight: 800; }
-        .badge { display: inline-block; padding: 2px 6px; font-size: 10px; border-radius: 2px; font-weight: 700; border: 1px solid #000; }
-        .bg-danger { background: #f8f9fa !important; color: #dc3545 !important; }
-        .alert { border-radius: 4px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; border: 1px solid #000; background: #f8f9fa; color: #000; }
-        .alert-success { background: #f8f9fa; color: #000; border: 1px solid #000; }
-        .alert-danger { background: #f8f9fa; color: #000; border: 1px solid #000; }
+                    .header-bar {display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; position: relative; z-index: 1; }
+                    .logo-box {width: 80px; text-align: left; }
+                    .logo-box img {width: 70px; height: 70px; border-radius: 50%; border: 1.5px solid #000; filter: grayscale(100%); object-fit: cover; }
+                    .title-box {text - align: center; flex-grow: 1; padding: 0 10px; }
+                    .college-en {font - size: 19px; font-weight: 800; color: #000; text-transform: uppercase; letter-spacing: 0.5px; margin: 0; }
+                    .college-ml {font - family: 'Anek Malayalam', sans-serif; font-size: 14px; color: #222; font-weight: 700; margin: 2px 0 5px; }
+                    .doc-badge {display: inline-block; background: #f0f0f0; border: 1.5px solid #000; color: #000; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; padding: 3px 14px; border-radius: 4px; text-transform: uppercase; }
 
-        .footer-signatures { display: flex; justify-content: space-between; margin-top: 30px; padding: 0 10px; position: relative; z-index: 1; page-break-inside: avoid; }
-        .sig-block { width: 180px; text-align: center; }
-        .sig-line { border-top: 1.5px solid #000; padding-top: 4px; font-size: 11px; font-weight: 700; color: #000; }
-    </style>
-</head>
-<body>
-    <div class="print-frame">
-        <div class="print-content">
-            <img src="assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
-            
-            <div class="header-bar">
-                <div class="logo-box">
-                    <img src="assets/images/image.png" alt="Logo">
+                    .media-box {display: flex; gap: 8px; align-items: center; }
+                    .qr-box, .photo-box {border: 1.5px solid #000; border-radius: 4px; overflow: hidden; background: #fff; text-align: center; }
+                    .qr-box img {width: 68px; height: 68px; display: block; filter: grayscale(100%); }
+                    .photo-box img {width: 78px; height: 92px; object-fit: cover; display: block; }
+                    .photo-placeholder {width: 78px; height: 92px; display: flex; align-items: center; justify-content: center; font-size: 8.5px; font-weight: bold; color: #555; background: #f8f9fa; border: 1px dashed #777; text-align: center; padding: 4px; }
+
+                    table {width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 6px; position: relative; z-index: 1; }
+                    th, td {border: 1px solid #000; padding: 6px 10px; font-size: 12px; vertical-align: middle; }
+                    th {background - color: #f2f2f2 !important; color: #000 !important; font-weight: 800; }
+                    .badge {display: inline-block; padding: 2px 6px; font-size: 10px; border-radius: 2px; font-weight: 700; border: 1px solid #000; }
+                    .bg-danger {background: #f8f9fa !important; color: #dc3545 !important; }
+                    .alert {border - radius: 4px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; border: 1px solid #000; background: #f8f9fa; color: #000; }
+                    .alert-success {background: #f8f9fa; color: #000; border: 1px solid #000; }
+                    .alert-danger {background: #f8f9fa; color: #000; border: 1px solid #000; }
+
+                    .footer-signatures {display: flex; justify-content: space-between; margin-top: 30px; padding: 0 10px; position: relative; z-index: 1; page-break-inside: avoid; }
+                    .sig-block {width: 180px; text-align: center; }
+                    .sig-line {border - top: 1.5px solid #000; padding-top: 4px; font-size: 11px; font-weight: 700; color: #000; }
+                </style>
+        </head>
+        <body>
+            <div class="print-frame">
+                <div class="print-content">
+                    <img src="assets/images/image.png" class="watermark-logo" alt="Watermark Crest">
+
+                        <div class="header-bar">
+                            <div class="logo-box">
+                                <img src="assets/images/image.png" alt="Logo">
+                            </div>
+                            <div class="title-box">
+                                <h1 class="college-en">Anwariyya Arabic College</h1>
+                                <div class="college-ml">അൻവരിയ്യ അറബിക് കോളേജ്</div>
+                                <div class="doc-badge">${title}</div>
+                            </div>
+                            <div class="media-box">
+                                ${qrHTML}
+                                ${studentPhotoHTML}
+                            </div>
+                        </div>
+
+                        <div style="margin-top:14px;">
+                            ${cleanDisplayHTML}
+                        </div>
                 </div>
-                <div class="title-box">
-                    <h1 class="college-en">Anwariyya Arabic College</h1>
-                    <div class="college-ml">അൻവരിയ്യ അറബിക് കോളേജ്</div>
-                    <div class="doc-badge">${title}</div>
-                </div>
-                <div class="media-box">
-                    ${qrHTML}
-                    ${studentPhotoHTML}
-                </div>
-            </div>
 
-            <div style="margin-top:14px;">
-                ${cleanDisplayHTML}
+                <div class="footer-signatures">
+                    <div class="sig-block">
+                        <div class="sig-line">Date & Stamp</div>
+                    </div>
+                    <div class="sig-block">
+                        <div class="sig-line">Controller of Examinations</div>
+                    </div>
+                    <div class="sig-block">
+                        <div class="sig-line">Principal / College Seal</div>
+                    </div>
+                </div>
             </div>
-        </div>
-
-        <div class="footer-signatures">
-            <div class="sig-block">
-                <div class="sig-line">Date & Stamp</div>
-            </div>
-            <div class="sig-block">
-                <div class="sig-line">Controller of Examinations</div>
-            </div>
-            <div class="sig-block">
-                <div class="sig-line">Principal / College Seal</div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>`;
+        </body>
+    </html>`;
 
                 const printWindow = window.open('', '_blank', 'height=650,width=900');
                 if (!printWindow) {
@@ -3107,8 +3173,8 @@ const initApp = function () {
         const renderFooter = (data) => {
             if (footerElement.querySelector('.row')) return; // Preserve structured multi-column footer in index.html
             footerElement.innerHTML = `
-                <div class="container d-flex flex-column align-items-center">
-                    ${data.logo ? `<img src="${data.logo}" class="footer_img mb-3" alt="College Logo" style="width: 60px; height: 60px; border-radius: 50%;">` : ''}
+        < div class="container d-flex flex-column align-items-center" >
+            ${data.logo ? `<img src="${data.logo}" class="footer_img mb-3" alt="College Logo" style="width: 60px; height: 60px; border-radius: 50%;">` : ''}
                     <h4 class="mb-2 fw-bold">${data.collegeName}</h4>
                     <p class="mb-1"><i class="bi bi-geo-alt-fill text-warning me-2"></i>${data.location}</p>
                     <p class="mb-2">
@@ -3118,8 +3184,8 @@ const initApp = function () {
                     </p>
                     <div class="w-100 border-top border-secondary my-3 opacity-50"></div>
                     <p class="mb-0 small text-light opacity-75">&copy; ${new Date().getFullYear()} ${data.collegeName}. ${data.copyright}</p>
-                </div>
-            `;
+                </div >
+    `;
         };
 
         fetch(footerApiUrl)
